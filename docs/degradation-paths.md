@@ -2,7 +2,9 @@
 
 三条路径的触发步骤、预期文案、可恢复操作与执行结果。文案键名与中文均以 `app/src/main/res/values/strings.xml` 为准。
 
-环境说明：当前 `adb devices` 为空、无 AVD，所有设备执行项标记「未覆盖（无连接设备）」；命令与复现步骤已写入，设备可用后按此执行并改为「通过」。
+环境说明：当前 `adb devices` 为空、无 AVD，所有设备执行项标记「未覆盖（无连接设备）」；命令与复现步骤已写入，设备可用后按 [M6-2](plan/m6-device-release.md) 执行并改为「通过」。
+
+> 适用范围变更：本文件第 1 节记录的是 M3 时点「`MediaSource.Remote` 不支持播放」的现状。M4 将实现远程播放并新增网络错误模型（`PlayerError.RemoteFailed`），届时第 1 节必须改写为「网络不可用 / 远程音频加载失败」并按新文案重测；M4 准出前不得沿用本节结论。
 
 ## 1. 无网络 / 远程音频不可用
 
@@ -55,7 +57,7 @@
 grep -rn "SpeechRecognizer\|RecognitionService\|RecognizerIntent" app/src/main
 ```
 
-命中 0。跟读链路只使用本地 `AudioRecord` 录音 + `MediaPlayer` 回放（`AudioRecordVoiceRecorder`、`MediaPlayerAudioPlayer`），不依赖系统识别服务；M2 的评分/识别（M2-3..M2-7）暂缓，M3 不引入。
+命中 0。跟读链路只使用本地 `AudioRecord` 录音 + `MediaPlayer` 回放（`AudioRecordVoiceRecorder`、`MediaPlayerAudioPlayer`），不依赖系统识别服务；M2 的评分/识别（M2-3、M2-4、M2-5、M2-7）暂缓，M3 不引入，M4–M6 也不引入。
 
 因此本场景没有可复现的失败路径，也不产生额外文案。设备可用后无需演练。
 
@@ -66,3 +68,10 @@ grep -rn "SpeechRecognizer\|RecognitionService\|RecognizerIntent" app/src/main
 | 无网络 / 远程音频 | `playback_error_remote` | 离开重进；跟读页「重试」 | 未覆盖（无连接设备） |
 | 拒绝麦克风权限 | `shadowing_error_permission` | 「重试」「前往设置」 | 未覆盖（无连接设备） |
 | 识别服务缺失 | — | — | 不适用（`grep` 命中 0） |
+
+## 变更记录
+
+| 日期 | 变更 | 说明 |
+|---|---|---|
+| 2026-11-13 | 初版 | 记录三条降级路径、文案与未覆盖状态 |
+| 2026-11-15 | 范围校正 | 修正暂缓任务范围为 M2-3/4/5/7；标注第 1 节在 M4 远程播放落地后必须改写；设备项转 M6 回填；补变更记录表 |

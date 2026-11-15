@@ -2,6 +2,8 @@
 
 发布前逐项核对并勾选；每项附实际命令与预期/实际结果。本文件随每次对外构建更新。
 
+> 本版对应 `1.0.0 (10000)`。设备相关未覆盖项（第 5 节、第 6 节性能项）不在 M3 内关闭，转入 [M6 计划](plan/m6-device-release.md)；`1.1.0 (10100)` 发布时按 M6 更新第 1、2、3、4、7 节。
+
 ## 1. 版本号
 
 - [x] `versionName` = `1.0.0`，`versionCode` = `10000`（`app/build.gradle.kts` 的 `defaultConfig`）。
@@ -74,13 +76,13 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 - [ ] M1 听力闭环：首页「开始练习」→ 课程列表 → 播放 → 作答 → 结果页。
 - [ ] 跟读闭环：首页「口语跟读」→ 跟读列表 → 示范播放 → 录音 → 回放我的录音。
 
-当前结果：**未覆盖（无连接设备）**（`adb devices` 为空，无 AVD）。命令已就绪，设备接入后执行并回填。
+当前结果：**未覆盖（无连接设备）**（`adb devices` 为空，无 AVD）。命令已就绪，设备接入后按 [M6-1](plan/m6-device-release.md) 执行并回填。
 
 ## 6. 已知问题
 
 1. 音频为占位资源 `assets/audio/placeholder_tone.wav`，非真实课程语音。
 2. `MediaSource.Remote` 不支持播放，UI 提示「该音频需要联网播放，当前版本暂不支持」。
-3. 发音评分未实现（M2-3..M2-7 暂缓），无识别服务依赖，见 [degradation-paths.md](degradation-paths.md)。
+3. 发音评分未实现（M2-3、M2-4、M2-5、M2-7 暂缓；M2-6 已交付跟读 UI），无识别服务依赖，见 [degradation-paths.md](degradation-paths.md)。
 4. 冷启动耗时与录音内存峰值为静态基线，未实测，见 [performance-baseline.md](performance-baseline.md)。
 5. release APK 使用本机验证密钥签名，不可分发。
 
@@ -93,3 +95,10 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 > - 统一加载/空态/错误态，播放失败按原因给出提示。
 > - 支持系统深色模式。
 > - 已知限制：发音评分尚未提供；远程音频暂不支持；当前音频为占位素材。
+
+## 变更记录
+
+| 日期 | 变更 | 说明 |
+|---|---|---|
+| 2026-11-13 | 初版 | 记录 1.0.0 版本、签名、产物、命令与已知问题 |
+| 2026-11-15 | 范围澄清 | 设备相关未覆盖项转入 M6；修正评分暂缓任务范围为 M2-3/4/5/7（M2-6 已交付）；补变更记录表 |

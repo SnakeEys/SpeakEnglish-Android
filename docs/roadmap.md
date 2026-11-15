@@ -4,8 +4,8 @@
 
 构建一款英语口语学习应用，覆盖两条主线能力：
 
-1. **听力练习**：播放英文音频/合成语音，配套题目检验理解程度，沉淀错题与进度。
-2. **口语跟读**：播放示范句 → 用户录音跟读 → 系统对发音给出可解释的评分。
+1. **听力练习**：播放英文音频，配套题目检验理解程度，沉淀错题与进度。
+2. **口语跟读**：播放示范句 → 用户录音跟读；可解释的发音评分**暂缓**（见「暂缓与待定项」）。
 
 ## 范围基线（仓库事实）
 
@@ -17,7 +17,8 @@
 | SDK | minSdk 26 / targetSdk 36 / compileSdk 36 | 音频、录音、`SpeechRecognizer` 均可用；无需兼容低版本分支 |
 | 依赖 | core-ktx 1.10.1、appcompat 1.6.1、material 1.10.0、gson 2.11.0（仅树模型解析）、recyclerview 1.3.2、lifecycle 2.6.2（viewmodel-ktx/runtime-ktx）、coroutines 1.7.3；测试 junit 4.13.2、androidx.test.ext:junit 1.1.5、espresso-core 3.5.1 | 任何新增依赖先入 `gradle/libs.versions.toml`，并在阶段设计中说明理由 |
 | 质量设施 | 无 CI、无 lint baseline；release 通过根目录 `keystore.properties` 注入签名（密钥不入库，示例 `keystore.properties.example`） | 质量门槛靠本地命令执行；正式发布密钥由项目负责人替换 |
-| 现状 | M0–M3 全部完成：6 个 Activity（首页/课程列表/练习/结果/跟读列表/跟读页）、asset 课程 JSON、`MediaPlayer` 播放器、`AudioRecord` 录音 + WAV 回放、LRC/句子分段、统一状态组件、release 签名与版本 `1.0.0 (10000)`；评分未实现（M2 范围调整为录制与回放）；JVM 单元测试 53 个 | 后续评分另行立项；设备相关验收（截图/安装走查/降级演练）记录为未覆盖 |
+| 版本控制 | 仓库已进入 git 跟踪（基线 2 次提交、105 个文件）；`docs/temp*` 为 gitignore 的草稿 | 文档与代码同批提交 |
+| 现状 | M0–M3 已完成：6 个 Activity（首页/课程列表/练习/结果/跟读列表/跟读页）、2 门 asset 课程、`MediaPlayer` 播放器、`AudioRecord` 录音 + WAV 回放、LRC/句子分段、统一状态组件、release 签名与版本 `1.0.0 (10000)`；JVM 单元测试 53 个；`app/src/androidTest/` 无测试；无 `INTERNET` 权限，`MediaSource.Remote` 尚不支持播放 | M4 补远程内容与真实音频；M6 补设备证据与仪器测试 |
 
 ## 阶段总览
 
@@ -27,43 +28,70 @@
 | M1 | 听力练习闭环 | 已完成 | 首页、听力课程列表、播放器、题目、结果与进度 | [archive/plan/m1-listening-core.md](archive/plan/m1-listening-core.md) |
 | M2 | 跟读与发音评分 | 已完成（评分暂缓，范围改为录制与回放） | 录音/回放、跟读页；评分管线、评分结果页、评分 Provider 抽象暂缓 | [archive/plan/m2-speaking-scoring.md](archive/plan/m2-speaking-scoring.md) |
 | M3 | 打磨与发布准备 | 已完成（设备相关验收记录为未覆盖） | 体验完善、性能与体积优化、发布物料与检查单 | [archive/plan/m3-polish-release.md](archive/plan/m3-polish-release.md) |
+| M4 | 远程内容库与真实音频 | 未开始 | 远程库拉取/筛选/分页/缓存、远程 MP3 播放、远程 LRC 跟读 | [plan/m4-remote-library.md](plan/m4-remote-library.md) |
+| M5 | 学习体验与练习导航 | 未开始 | 层级返回、题目前后切换、字号层级、题目解析 | [plan/m5-learning-experience.md](plan/m5-learning-experience.md) |
+| M6 | 设备验收与 1.1.0 发布 | 未开始 | 设备走查与截图、降级/性能回填、仪器测试、正式签名发布 | [plan/m6-device-release.md](plan/m6-device-release.md) |
 
 ## 阶段依赖
 
 ```mermaid
 flowchart LR
     M0[M0 工程基线] --> M1[M1 听力闭环]
-    M1 --> M2[M2 跟读评分]
+    M1 --> M2[M2 跟读录制与回放]
     M2 --> M3[M3 打磨发布]
-    M1 -. 复用播放组件 .-> M2
-    M2 -. 评分结果数据 .-> M3
+    M3 --> M4[M4 远程内容库]
+    M4 --> M5[M5 学习体验]
+    M5 --> M6[M6 设备验收与发布]
+    M3 -. 未覆盖的设备验收项 .-> M6
+    M4 -. 播放器与内容库 .-> M6
 ```
 
 依赖说明：
 
-- M1 的音频播放组件是 M2 示范句回放的唯一实现，M2 不得另起一套播放逻辑。
-- M2 的评分结果结构决定 M3 的复习/统计展示，M3 不得改写评分语义。
-- M1 与 M2 之间不设并行阶段：评分需要稳定的跟读目标句来源（课程数据模型）。
+- M4 的远程播放必须扩展既有 `AudioPlayerProvider` / `MediaPlayerAudioPlayer`，不得另起一套播放逻辑；远程 LRC 复用 `LrcParser` 与 `ShadowingSegmentResolver`。
+- M5 只改导航、练习状态与展示层；除可选 `explanation` 字段外不改变课程数据契约。
+- M6 依赖 M4、M5 的功能稳定，并集中关闭 M3 记录的设备相关未覆盖项；设备或正式密钥缺失时不得置为已完成。
+- 发音评分不属于 M4–M6 的依赖链，见下节。
+
+## 暂缓与待定项
+
+### 发音评分（负责人已决定暂缓）
+
+- 状态：**暂缓**，不是遗漏。2026-11-15 由项目负责人确认：M2 只交付录制与回放，评分不在当前路线图内。
+- 保留契约：M2 的 `accuracy` / `completeness` 字段语义与「逐词可解释」要求仍是未来实现的唯一口径（[m2 计划](archive/plan/m2-speaking-scoring.md)）。
+- 暂缓任务：M2-3 评分领域模型、M2-4 文本对齐、M2-5 评分 Provider、M2-7 评分结果页与历史；M2-6 已交付跟读 UI 与状态机（无识别/评分阶段）。
+- 重启条件（需负责人决策后才进入路线图）：确定评分来源（系统 `SpeechRecognizer` / 云端评测 / 本地模型）、离线可用性、单次成本与隐私处理方式。
+- 重启前不得新增评分 UI、分数文案或评分依赖。
+
+### 低优先级待定（不在 M4–M6）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| ViewBinding 迁移 | 暂缓 | `findViewById` 维持现状；等页面数量或维护成本出现证据再评估，禁止 Compose |
+| 多模块化 | 非目标 | 单模块足够，拆分无收益 |
+| 远程题库/自动出题 | 未立项 | 远程库只有音频、文本与 LRC，无题目/答案；自动生成质量不可控 |
+| MP3 离线缓存 | 未立项 | M4 只做流式播放；断网时列表可读、音频报错 |
 
 ## 归档
 
-M0–M3 阶段计划已归档至 [docs/archive/plan/](archive/plan/)，索引见 [archive/README.md](archive/README.md)。归档文档不再改写历史结论，仅追加变更记录。
+M0–M3 阶段计划已归档至 [docs/archive/plan/](archive/plan/)，索引见 [archive/README.md](archive/README.md)。归档文档不再改写历史结论，仅追加变更记录；M4 起的计划位于 [docs/plan/](plan/)。
 
 ## 阶段准入与准出总则
 
 | 关口 | 要求 |
 |---|---|
 | 准入（进入阶段） | 上一阶段准出项全部通过；本阶段计划文档已评审通过；数据/接口契约已写入文档 |
-| 准出（结束阶段） | 阶段计划的"验收标准"逐条有证据；`assembleDebug`、`testDebugUnitTest`、`lintDebug` 全绿；文档已同步更新（见 [doc-update-policy.md](doc-update-policy.md)） |
+| 准出（结束阶段） | 阶段计划的"验收标准"逐条有证据；`assembleDebug`、`testDebugUnitTest`、`lintDebug` 全绿；文档已同步更新（见 [doc-update-policy.md](doc-update-policy.md)）；设备项未覆盖时只能标记「实现完成，验收未覆盖」 |
 
-## 非目标
+## 非目标（M4–M6）
 
-以下内容不在 M0–M3 范围内，除非另行立项：
+以下内容不在当前路线图范围内，除非另行立项：
 
-- 多模块化改造、动态特性、Compose 迁移。
-- 账号体系、社交、付费。
-- 多语言界面（仅英文学习内容 + 中文界面文案）。
-- CI 流水线搭建、应用商店上架运营。
+- 发音评分（暂缓，见上）、自动出题、远程题库。
+- CI 流水线、应用商店上架与运营、灰度发布。
+- Compose 迁移、多模块化、动态特性。
+- 账号体系、社交、付费、收藏、多语言界面。
+- 后台播放、音频焦点精细化、MP3 离线缓存。
 
 日历排期（具体周次/日期）由项目负责人另行确定；本文档只定义顺序、依赖与判据。
 
@@ -76,3 +104,4 @@ M0–M3 阶段计划已归档至 [docs/archive/plan/](archive/plan/)，索引见
 | 2026-11-12 | M2 部分交付 | M2 状态改为进行中（跟读录制与回放完成，评分暂缓）；更新现状基线（2 个跟读页面、`AudioRecord` 录音、LRC 分段、53 个单测） |
 | 2026-11-13 | M3 进行中 | M3 状态改为进行中（视觉/状态/发布物料已落地，设备相关验收待补）；补版本 `1.0.0 (10000)` 与签名配置说明 |
 | 2026-11-15 | M0–M3 收官归档 | M2/M3 置为已完成（记录评分暂缓与设备项未覆盖）；计划文档移至 docs/archive/plan/；新增归档索引 |
+| 2026-11-15 | 新增 M4–M6 与审计修正 | 删除「M2 评分结果数据决定 M3 复习/统计」的失效依赖；新增远程内容库、体验完善、设备验收三阶段；评分明确记为负责人决定暂缓；现状补 git、`INTERNET`、仪器测试事实 |

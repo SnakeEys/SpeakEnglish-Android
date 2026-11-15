@@ -6,7 +6,8 @@
 
 - 执行环境：`adb devices` 返回空列表，未配置 AVD，因此**没有设备侧截图**。
 - 本文件中的「通过」均来自静态核对：布局文件、`values/` 与 `values-night/` 资源、颜色字面量扫描。
-- 设备可用后按下节命令补齐截图，并把「证据」列的静态结论替换为截图文件名。
+- 设备可用后按下节命令补齐截图，并把「证据」列的静态结论替换为截图文件名；截图目录 `docs/evidence/` 由 [M6-2](plan/m6-device-release.md) 创建。
+- 本矩阵只覆盖 M3 时点的 6 个页面。M4（内容库）与 M5（切题/解析/大字号）新增界面必须在 M6-2 追加页面行后重跑，未追加前本文件不能作为新页面的视觉结论。
 
 截图命令（浅色 ↔ 深色）：
 
@@ -81,3 +82,10 @@ grep -rnE "#[0-9A-Fa-f]{6}" app/src/main/res/layout app/src/main/res/values
 - 结果：命中仅存在于 `app/src/main/res/values/colors.xml` 与 `values-night/colors.xml`；`res/layout/` 命中 0。
 - `values/themes.xml` 与 `values-night/themes.xml` 均定义 `Theme.SpeakEnglish`，父主题同为 `Theme.MaterialComponents.DayNight.DarkActionBar`，条目一一对应（`colorPrimary`、`colorPrimaryVariant`、`colorOnPrimary`、`colorSecondary`、`colorSecondaryVariant`、`colorOnSecondary`、`android:statusBarColor`）。
 - `values-night/colors.xml` 只覆盖 `answer_correct` / `answer_wrong`，其余颜色共用浅色定义，属 DayNight 合法配置。
+
+## 变更记录
+
+| 日期 | 变更 | 说明 |
+|---|---|---|
+| 2026-11-13 | 初版 | 6 个页面的静态视觉核对、对比度计算与 3 项修复 |
+| 2026-11-15 | 范围声明 | 标注矩阵仅覆盖 M3 页面；M4/M5 新页面由 M6-2 追加并重跑；截图目录由 M6 创建 |

@@ -1,6 +1,6 @@
 # SpeakEnglish
 
-英语口语学习应用：**听力练习** + **口语跟读与发音评分**。
+英语口语学习应用：**听力练习** + **口语跟读**；发音评分暂缓（负责人决定，不计为遗漏）。
 
 - 包名：`com.english.app`
 - 形态：单模块 `:app`，原生 View 体系（AppCompat + Material 2），Kotlin
@@ -9,9 +9,9 @@
 
 ## 当前状态
 
-M0–M3 已完成：听力闭环（首页 → 课程列表 → 播放 → 作答 → 结果，进度跨会话保留）、跟读录制与回放（示范分段播放 → 录音 / 长按跟读 → 回放；LRC 或 `startMs`/`endMs` 分段）、统一加载/空态/错误态、深色主题适配、release 版本与签名（`1.0.0` / `10000`，本地 `keystore.properties` 注入，示例见 `keystore.properties.example`）。发音评分未实现，另行立项。课程内容来自 `app/src/main/assets/lessons/*.json`，音频暂用 `assets/audio/placeholder_tone.wav` 占位。
+M0–M3 已完成：听力闭环（首页 → 课程列表 → 播放 → 作答 → 结果，进度跨会话保留）、跟读录制与回放（示范分段播放 → 录音 / 长按跟读 → 回放；LRC 或 `startMs`/`endMs` 分段）、统一加载/空态/错误态、深色主题适配、release 版本与签名（`1.0.0` / `10000`，本地 `keystore.properties` 注入，示例见 `keystore.properties.example`）。发音评分暂缓，契约保留在 M2 计划。课程内容来自 `app/src/main/assets/lessons/*.json`，音频暂用 `assets/audio/placeholder_tone.wav` 占位。
 
-阶段计划已归档至 `docs/archive/plan/`，索引见 [docs/archive/README.md](docs/archive/README.md)；设备相关验收（截图、安装走查、降级演练）以「未覆盖（无连接设备）」记录，见 [docs/release-checklist.md](docs/release-checklist.md)。
+当前路线图（M4–M6）：[M4 远程内容库与真实音频](docs/plan/m4-remote-library.md) → [M5 学习体验与练习导航](docs/plan/m5-learning-experience.md) → [M6 设备验收与 1.1.0 发布](docs/plan/m6-device-release.md)。M0–M3 阶段计划已归档至 `docs/archive/plan/`，索引见 [docs/archive/README.md](docs/archive/README.md)；设备相关验收（截图、安装走查、降级演练、性能实测）以「未覆盖（无连接设备）」记录，由 M6 关闭，见 [docs/release-checklist.md](docs/release-checklist.md)。
 
 ## 构建与验证
 
@@ -35,6 +35,10 @@ M0–M3 已完成：听力闭环（首页 → 课程列表 → 播放 → 作答
 | [docs/archive/plan/m1-listening-core.md](docs/archive/plan/m1-listening-core.md) | M1 听力练习闭环的计划与验收标准 |
 | [docs/archive/plan/m2-speaking-scoring.md](docs/archive/plan/m2-speaking-scoring.md) | M2 跟读与发音评分的计划、评分口径与验收标准 |
 | [docs/archive/plan/m3-polish-release.md](docs/archive/plan/m3-polish-release.md) | M3 打磨与发布准备的计划与验收标准 |
+| [docs/plan/m4-remote-library.md](docs/plan/m4-remote-library.md) | M4 远程内容库契约、缓存、远程播放与跟读 |
+| [docs/plan/m5-learning-experience.md](docs/plan/m5-learning-experience.md) | M5 导航、切题、字号与题目解析 |
+| [docs/plan/m6-device-release.md](docs/plan/m6-device-release.md) | M6 设备验收、仪器测试与 1.1.0 发布 |
+| [docs/reference/voa-library-sample.json](docs/reference/voa-library-sample.json) | 远程内容库接口样例（20 条，仅作契约参考） |
 | [docs/archive/README.md](docs/archive/README.md) | 已完成阶段的计划文档归档索引 |
 | [docs/visual-audit.md](docs/visual-audit.md) | 页面 × 主题视觉核对矩阵与对比度计算 |
 | [docs/performance-baseline.md](docs/performance-baseline.md) | 冷启动与录音内存的静态性能基线 |
