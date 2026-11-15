@@ -8,16 +8,18 @@ import androidx.lifecycle.viewModelScope
 import com.english.app.R
 import com.english.app.data.lesson.AssetLessonRepository
 import com.english.app.data.lesson.LessonCatalogResult
+import com.english.app.data.library.RemoteLibraryRepository
 import com.english.app.data.player.AudioPlayer
 import com.english.app.data.player.AudioPlayerProvider
 import com.english.app.data.player.PlaybackStatus
 import com.english.app.data.recorder.AudioRecordVoiceRecorder
 import com.english.app.data.recorder.RecordingResult
 import com.english.app.data.recorder.VoiceRecorder
+import com.english.app.data.shadowing.ShadowingLoadError
 import com.english.app.data.shadowing.ShadowingLoadResult
-import com.english.app.domain.model.Lesson
 import com.english.app.domain.model.MediaSource
 import com.english.app.domain.model.ShadowingSegment
+import com.english.app.domain.model.ShadowingSource
 import com.english.app.ui.common.messageRes
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -31,7 +33,7 @@ import java.io.File
 
 sealed interface ShadowingUiState {
     data object Loading : ShadowingUiState
-    data object LoadError : ShadowingUiState
+    data class LoadError(val messageRes: Int) : ShadowingUiState
     data object Empty : ShadowingUiState
 
     data class Segment(
@@ -46,15 +48,29 @@ sealed interface ShadowingUiState {
 
 enum class ShadowingStage { DEMO_PLAYING, AWAITING, RECORDING, RECORDED, REPLAYING, ALL_DONE }
 
+private sealed interface LoadOutcome {
+    data class Content(val segments: List<ShadowingSegment>) : LoadOutcome
+    data object Empty : LoadOutcome
+    data class Error(val messageRes: Int) : LoadOutcome
+}
+
+private fun ShadowingLoadError.shadowingMessageRes(): Int = when (this) {
+    ShadowingLoadError.LRC_MISSING -> R.string.shadowing_error_lrc_missing
+    ShadowingLoadError.LRC_UNAVAILABLE -> R.string.shadowing_error_lrc_unavailable
+    ShadowingLoadError.ITEM_UNAVAILABLE -> R.string.shadowing_error_item_unavailable
+    ShadowingLoadError.NO_SEGMENTS -> R.string.shadowing_lesson_list_empty
+}
+
 class ShadowingViewModel(
     application: Application,
-    private val lessonId: String,
+    private val source: ShadowingSource,
 ) : AndroidViewModel(application) {
 
     private val mutableState = MutableStateFlow<ShadowingUiState>(ShadowingUiState.Loading)
     val state: StateFlow<ShadowingUiState> = mutableState.asStateFlow()
 
     private val lessonRepository = AssetLessonRepository(application.assets)
+    private val remoteRepository = RemoteLibraryRepository(application.filesDir)
     private val player: AudioPlayer = AudioPlayerProvider.get(application)
     private val recorder: VoiceRecorder = AudioRecordVoiceRecorder()
 
@@ -151,10 +167,9 @@ class ShadowingViewModel(
                 val recording = currentRecording ?: return
                 replayJob?.cancel()
                 replayJob = viewModelScope.launch {
-                    if (!prepareAndWait(MediaSource.LocalFile(recording.file.path))) {
-                        updateSegment {
-                            it.copy(errorTextRes = playbackErrorRes())
-                        }
+                    val recordingSource = MediaSource.LocalFile(recording.file.path)
+                    if (!prepareAndWait(recordingSource)) {
+                        updateSegment { it.copy(errorTextRes = playbackErrorRes(recordingSource)) }
                         return@launch
                     }
                     updateSegment { it.copy(stage = ShadowingStage.REPLAYING, errorTextRes = null) }
@@ -233,16 +248,13 @@ class ShadowingViewModel(
     private fun load() {
         mutableState.value = ShadowingUiState.Loading
         viewModelScope.launch {
-            val lesson = findLesson()
-            if (lesson == null) {
-                mutableState.value = ShadowingUiState.LoadError
-                return@launch
-            }
-            when (val result = lessonRepository.loadShadowing(lesson)) {
-                ShadowingLoadResult.Empty -> mutableState.value = ShadowingUiState.Empty
-                is ShadowingLoadResult.Failure -> mutableState.value = ShadowingUiState.LoadError
-                is ShadowingLoadResult.Success -> {
-                    segments = result.segments
+            when (val outcome = loadSegments()) {
+                LoadOutcome.Empty -> mutableState.value = ShadowingUiState.Empty
+                is LoadOutcome.Error -> {
+                    mutableState.value = ShadowingUiState.LoadError(outcome.messageRes)
+                }
+                is LoadOutcome.Content -> {
+                    segments = outcome.segments
                     currentIndex = 0
                     mutableState.value = ShadowingUiState.Segment(
                         index = 0,
@@ -258,10 +270,32 @@ class ShadowingViewModel(
         }
     }
 
-    private suspend fun findLesson(): Lesson? {
-        return when (val catalog = lessonRepository.loadLessons()) {
-            is LessonCatalogResult.Failure -> null
-            is LessonCatalogResult.Success -> catalog.lessons.firstOrNull { it.id == lessonId }
+    private suspend fun loadSegments(): LoadOutcome = when (source) {
+        is ShadowingSource.AssetLesson -> loadAsset(source.lessonId)
+        is ShadowingSource.RemoteItem -> loadRemote(source.itemId)
+    }
+
+    private suspend fun loadAsset(lessonId: String): LoadOutcome {
+        val lessons = when (val catalog = lessonRepository.loadLessons()) {
+            is LessonCatalogResult.Failure -> {
+                return LoadOutcome.Error(R.string.shadowing_lesson_list_error)
+            }
+            is LessonCatalogResult.Success -> catalog.lessons
+        }
+        val lesson = lessons.firstOrNull { it.id == lessonId }
+            ?: return LoadOutcome.Error(R.string.shadowing_error_item_unavailable)
+        return when (val result = lessonRepository.loadShadowing(lesson)) {
+            ShadowingLoadResult.Empty -> LoadOutcome.Empty
+            is ShadowingLoadResult.Failure -> LoadOutcome.Error(result.error.shadowingMessageRes())
+            is ShadowingLoadResult.Success -> LoadOutcome.Content(result.segments)
+        }
+    }
+
+    private suspend fun loadRemote(itemId: String): LoadOutcome {
+        return when (val result = remoteRepository.loadShadowing(itemId)) {
+            ShadowingLoadResult.Empty -> LoadOutcome.Empty
+            is ShadowingLoadResult.Failure -> LoadOutcome.Error(result.error.shadowingMessageRes())
+            is ShadowingLoadResult.Success -> LoadOutcome.Content(result.segments)
         }
     }
 
@@ -284,7 +318,7 @@ class ShadowingViewModel(
                 updateSegment {
                     it.copy(
                         stage = ShadowingStage.AWAITING,
-                        errorTextRes = playbackErrorRes(),
+                        errorTextRes = playbackErrorRes(segment.audio),
                     )
                 }
                 return@launch
@@ -304,13 +338,24 @@ class ShadowingViewModel(
         }
     }
 
-    private fun playbackErrorRes(): Int {
-        return player.state.value.error?.messageRes() ?: R.string.playback_error_failed
+    private fun playbackErrorRes(source: MediaSource): Int {
+        val error = player.state.value.error
+        if (error != null) return error.messageRes()
+        return if (source is MediaSource.Remote) {
+            R.string.playback_error_network
+        } else {
+            R.string.playback_error_failed
+        }
     }
 
     private suspend fun prepareAndWait(source: MediaSource): Boolean {
         player.prepare(source)
-        val prepared = withTimeoutOrNull(PREPARE_TIMEOUT_MS) {
+        val timeoutMs = if (source is MediaSource.Remote) {
+            REMOTE_PREPARE_TIMEOUT_MS
+        } else {
+            PREPARE_TIMEOUT_MS
+        }
+        val prepared = withTimeoutOrNull(timeoutMs) {
             player.state.first {
                 it.status == PlaybackStatus.PREPARED || it.status == PlaybackStatus.ERROR
             }
@@ -343,12 +388,12 @@ class ShadowingViewModel(
 
     class Factory(
         private val application: Application,
-        private val lessonId: String,
+        private val source: ShadowingSource,
     ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(ShadowingViewModel::class.java)) {
                 @Suppress("UNCHECKED_CAST")
-                return ShadowingViewModel(application, lessonId) as T
+                return ShadowingViewModel(application, source) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
@@ -358,6 +403,7 @@ class ShadowingViewModel(
         const val MAX_RECORDING_MS = 30_000L
         const val MIN_RECORDING_MS = 500L
         const val PREPARE_TIMEOUT_MS = 5_000L
+        const val REMOTE_PREPARE_TIMEOUT_MS = 20_000L
         const val COMPLETION_TIMEOUT_PADDING_MS = 5_000L
     }
 }

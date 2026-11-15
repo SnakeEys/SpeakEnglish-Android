@@ -23,18 +23,18 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.english.app.R
+import com.english.app.domain.model.ShadowingSource
 import com.english.app.ui.common.StateView
 import kotlinx.coroutines.launch
 
 class ShadowingActivity : AppCompatActivity() {
 
+    private lateinit var source: ShadowingSource
+
     private val viewModel: ShadowingViewModel by lazy {
         ViewModelProvider(
             this,
-            ShadowingViewModel.Factory(
-                application,
-                intent.getStringExtra(EXTRA_LESSON_ID).orEmpty(),
-            ),
+            ShadowingViewModel.Factory(application, source),
         )[ShadowingViewModel::class.java]
     }
 
@@ -77,11 +77,12 @@ class ShadowingActivity : AppCompatActivity() {
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val lessonId = intent.getStringExtra(EXTRA_LESSON_ID)
-        if (lessonId.isNullOrBlank()) {
+        val parsedSource = parseSource()
+        if (parsedSource == null) {
             finish()
             return
         }
+        source = parsedSource
         setContentView(R.layout.activity_shadowing)
 
         contentScroll = findViewById(R.id.contentScroll)
@@ -198,9 +199,9 @@ class ShadowingActivity : AppCompatActivity() {
                 contentScroll.isVisible = false
                 stateView.showLoading()
             }
-            ShadowingUiState.LoadError -> {
+            is ShadowingUiState.LoadError -> {
                 contentScroll.isVisible = false
-                stateView.showError(getString(R.string.shadowing_lesson_list_error)) {
+                stateView.showError(getString(state.messageRes)) {
                     viewModel.reload()
                 }
             }
@@ -285,13 +286,32 @@ class ShadowingActivity : AppCompatActivity() {
             if (state.permissionDenied) View.VISIBLE else View.GONE
     }
 
+    private fun parseSource(): ShadowingSource? {
+        val id = intent.getStringExtra(EXTRA_SOURCE_ID)?.takeIf { it.isNotBlank() } ?: return null
+        return when (intent.getStringExtra(EXTRA_SOURCE_KIND)) {
+            SOURCE_KIND_ASSET -> ShadowingSource.AssetLesson(id)
+            SOURCE_KIND_REMOTE -> ShadowingSource.RemoteItem(id)
+            else -> null
+        }
+    }
+
     companion object {
-        private const val EXTRA_LESSON_ID = "extra_lesson_id"
+        private const val EXTRA_SOURCE_KIND = "extra_source_kind"
+        private const val EXTRA_SOURCE_ID = "extra_source_id"
+        private const val SOURCE_KIND_ASSET = "asset"
+        private const val SOURCE_KIND_REMOTE = "remote"
         private const val LONG_PRESS_MS = 300L
 
         fun newIntent(context: Context, lessonId: String): Intent {
             return Intent(context, ShadowingActivity::class.java)
-                .putExtra(EXTRA_LESSON_ID, lessonId)
+                .putExtra(EXTRA_SOURCE_KIND, SOURCE_KIND_ASSET)
+                .putExtra(EXTRA_SOURCE_ID, lessonId)
+        }
+
+        fun newIntentForRemote(context: Context, itemId: String): Intent {
+            return Intent(context, ShadowingActivity::class.java)
+                .putExtra(EXTRA_SOURCE_KIND, SOURCE_KIND_REMOTE)
+                .putExtra(EXTRA_SOURCE_ID, itemId)
         }
     }
 }

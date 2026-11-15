@@ -2,34 +2,30 @@
 
 三条路径的触发步骤、预期文案、可恢复操作与执行结果。文案键名与中文均以 `app/src/main/res/values/strings.xml` 为准。
 
-环境说明：当前 `adb devices` 为空、无 AVD，所有设备执行项标记「未覆盖（无连接设备）」；命令与复现步骤已写入，设备可用后按 [M6-2](plan/m6-device-release.md) 执行并改为「通过」。
+环境说明：2026-11-15 起接入设备 `98895a454f43504c51`（`adb devices` 有 1 台）；第 1 节已在设备复测通过，第 2 节仍未演练，第 3 节不适用。无设备时执行的项继续按 [M6-2](plan/m6-device-release.md) 回填。
 
-> 适用范围变更：本文件第 1 节记录的是 M3 时点「`MediaSource.Remote` 不支持播放」的现状。M4 将实现远程播放并新增网络错误模型（`PlayerError.RemoteFailed`），届时第 1 节必须改写为「网络不可用 / 远程音频加载失败」并按新文案重测；M4 准出前不得沿用本节结论。
+> 适用范围：M4 已实现远程播放与网络错误模型（`PlayerError.RemoteFailed`），第 1 节按新文案 `playback_error_network` 与内容库离线缓存重写，并已在设备复测通过；第 2 节保留待 M6 演练。
 
-## 1. 无网络 / 远程音频不可用
+## 1. 网络不可用 / 远程音频加载失败
 
-当前实现不支持 `MediaSource.Remote`：`MediaPlayerAudioPlayer.kt` 对 `MediaSource.Remote` 直接 `machine.fail(PlayerError.UnsupportedSource(source))`。因此该场景等价于「远程音频不可用」。
+M4 起 `MediaSource.Remote` 由 `MediaPlayerAudioPlayer` 通过 `RemoteUrl.encoded(url)` 流式播放；网络失败、HTTP 错误或 `prepareAsync` 抛出 `IOException` 统一映射为 `PlayerError.RemoteFailed` → `playback_error_network`「网络不可用或音频加载失败，请检查网络后重试」。`library.json` 拉取失败但存在缓存时，内容库沿用缓存并在顶部显示 `library_stale_notice`「内容更新失败，展示离线缓存」。
 
-复现（听力）：
+复现（内容库离线）：
 
-1. 临时把 `app/src/main/assets/lessons/lesson_01_greetings.json` 中任一题目的 `audio` 改为 `"https://example.com/missing.wav"`。
-2. `.\gradlew.bat assembleDebug` → 安装 → 首页「开始练习」→ 进入该课。
-3. 点「播放」。
+1. 首页「内容库」首次加载成功后，打开飞行模式，在 ActionBar 点「刷新」。
+2. 预期：列表保留缓存条目，顶部出现 `library_stale_notice`；类目筛选与「加载更多」仍可用。
 
-预期：题目区下方出现 `playback_error_remote`「该音频需要联网播放，当前版本暂不支持」。
+复现（远程音频）：
 
-复现（跟读）：
+1. 飞行模式下从内容库进入任一可跟读条目（该条 LRC 已缓存）。
+2. 点「重播示范」。
+3. 预期：跟读页显示 `playback_error_network`，不崩溃；可返回内容库再返回首页。
 
-1. 临时把某课 `shadowing.audio` 改为 HTTPS 地址（若该课用 LRC 分段，`lrc` 指向的音频由 `shadowing.audio` 覆盖时同样生效；无 `lrc` 时保留 `sentences[]`）。
-2. 进入「口语跟读」→ 该课。
+复现（URL 失效）：把本机 `filesDir/library/library.json` 中某条 `mp3_url` 改为 `https://invalid.invalid/x.mp3`（或断网服务端不可达），进入该条点「重播示范」，预期同样显示 `playback_error_network`。
 
-预期：示范播放失败后显示同一文案 `playback_error_remote`。
+可恢复操作：恢复网络后点跟读页「重试」（`viewModel.onRetry()`）或返回重新进入；内容库点「刷新」。跟读页不自动重试。
 
-可恢复操作：错误由 `PlaybackState.error` 驱动，点「播放/重听」不会清除文案；离开课程重新进入可复位。跟读页点「重试」（`viewModel.onRetry()`）清除提示。
-
-清理要求：演练后撤销 JSON 修改，并确认 `grep -rn "https://" app/src/main/assets` 命中 0。
-
-执行结果：**未覆盖（无连接设备）**。
+执行结果：**通过（设备 `98895a454f43504c51`，2026-11-15）**。飞行模式下点「刷新」，列表保留 40 条缓存并显示 `library_stale_notice`；进入已缓存 LRC 的条目后，示范播放 20 s 超时显示 `playback_error_network`，应用未崩溃。解析与离线回退的 JVM 证据见 `RemoteLibraryRepositoryTest`、`RemoteLibraryShadowingTest`。
 
 ## 2. 拒绝麦克风权限
 
@@ -65,8 +61,8 @@ grep -rn "SpeechRecognizer\|RecognitionService\|RecognizerIntent" app/src/main
 
 | 路径 | 文案键 | 可恢复操作 | 结果 |
 |---|---|---|---|
-| 无网络 / 远程音频 | `playback_error_remote` | 离开重进；跟读页「重试」 | 未覆盖（无连接设备） |
-| 拒绝麦克风权限 | `shadowing_error_permission` | 「重试」「前往设置」 | 未覆盖（无连接设备） |
+| 无网络 / 远程音频 | `playback_error_network`、`library_stale_notice` | 恢复网络后「刷新」/「重试」 | 通过（设备 `98895a454f43504c51`） |
+| 拒绝麦克风权限 | `shadowing_error_permission` | 「重试」「前往设置」 | 未覆盖（设备已接入，未演练） |
 | 识别服务缺失 | — | — | 不适用（`grep` 命中 0） |
 
 ## 变更记录
@@ -75,3 +71,5 @@ grep -rn "SpeechRecognizer\|RecognitionService\|RecognizerIntent" app/src/main
 |---|---|---|
 | 2026-11-13 | 初版 | 记录三条降级路径、文案与未覆盖状态 |
 | 2026-11-15 | 范围校正 | 修正暂缓任务范围为 M2-3/4/5/7；标注第 1 节在 M4 远程播放落地后必须改写；设备项转 M6 回填；补变更记录表 |
+| 2026-11-15 | M4 改写第 1 节 | 远程播放落地后按 `playback_error_network` 与 `library_stale_notice` 重写网络降级路径；汇总表同步 |
+| 2026-11-15 | 设备复测 | 第 1 节在设备 `98895a454f43504c51` 通过（离线缓存提示与网络音频错误文案）；第 2 节仍未演练 |

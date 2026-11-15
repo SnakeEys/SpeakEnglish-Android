@@ -9,6 +9,7 @@ sealed interface PlayerError {
     data class AssetMissing(val assetPath: String) : PlayerError
     data class FileMissing(val path: String) : PlayerError
     data class UnsupportedSource(val source: MediaSource) : PlayerError
+    data class RemoteFailed(val url: String) : PlayerError
     data class PlaybackFailed(val what: Int, val extra: Int) : PlayerError
 }
 

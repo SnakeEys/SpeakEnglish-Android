@@ -81,7 +81,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 ## 6. 已知问题
 
 1. 音频为占位资源 `assets/audio/placeholder_tone.wav`，非真实课程语音。
-2. `MediaSource.Remote` 不支持播放，UI 提示「该音频需要联网播放，当前版本暂不支持」。
+2. 远程 MP3 为流式播放，不缓存；断网或 URL 失效时音频不可用，提示「网络不可用或音频加载失败，请检查网络后重试」（`playback_error_network`），内容库在离线时展示缓存并提示 `library_stale_notice`。
 3. 发音评分未实现（M2-3、M2-4、M2-5、M2-7 暂缓；M2-6 已交付跟读 UI），无识别服务依赖，见 [degradation-paths.md](degradation-paths.md)。
 4. 冷启动耗时与录音内存峰值为静态基线，未实测，见 [performance-baseline.md](performance-baseline.md)。
 5. release APK 使用本机验证密钥签名，不可分发。
@@ -102,3 +102,4 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 |---|---|---|
 | 2026-11-13 | 初版 | 记录 1.0.0 版本、签名、产物、命令与已知问题 |
 | 2026-11-15 | 范围澄清 | 设备相关未覆盖项转入 M6；修正评分暂缓任务范围为 M2-3/4/5/7（M2-6 已交付）；补变更记录表 |
+| 2026-11-15 | M4 已知问题 | 远程音频改为流式播放并新增 `playback_error_network` 与离线缓存提示；同步已知问题第 2 条 |

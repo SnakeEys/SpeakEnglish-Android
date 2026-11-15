@@ -6,6 +6,7 @@ import android.widget.Button
 import androidx.appcompat.app.AppCompatActivity
 import com.english.app.R
 import com.english.app.ui.lessonlist.LessonListActivity
+import com.english.app.ui.library.LibraryActivity
 import com.english.app.ui.shadowing.ShadowingLessonListActivity
 
 class HomeActivity : AppCompatActivity() {
@@ -20,6 +21,10 @@ class HomeActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.shadowingButton).setOnClickListener {
             startActivity(Intent(this, ShadowingLessonListActivity::class.java))
+        }
+
+        findViewById<Button>(R.id.libraryButton).setOnClickListener {
+            startActivity(Intent(this, LibraryActivity::class.java))
         }
     }
 }

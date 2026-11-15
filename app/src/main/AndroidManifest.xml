@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
@@ -48,6 +49,11 @@
             android:name=".ui.shadowing.ShadowingActivity"
             android:exported="false"
             android:label="@string/shadowing_title" />
+
+        <activity
+            android:name=".ui.library.LibraryActivity"
+            android:exported="false"
+            android:label="@string/library_title" />
 
     </application>
 

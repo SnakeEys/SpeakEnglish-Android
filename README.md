@@ -9,9 +9,11 @@
 
 ## 当前状态
 
-M0–M3 已完成：听力闭环（首页 → 课程列表 → 播放 → 作答 → 结果，进度跨会话保留）、跟读录制与回放（示范分段播放 → 录音 / 长按跟读 → 回放；LRC 或 `startMs`/`endMs` 分段）、统一加载/空态/错误态、深色主题适配、release 版本与签名（`1.0.0` / `10000`，本地 `keystore.properties` 注入，示例见 `keystore.properties.example`）。发音评分暂缓，契约保留在 M2 计划。课程内容来自 `app/src/main/assets/lessons/*.json`，音频暂用 `assets/audio/placeholder_tone.wav` 占位。
+当前状态：M0–M3 已完成——听力闭环（首页 → 课程列表 → 播放 → 作答 → 结果，进度跨会话保留）、跟读录制与回放（示范分段播放 → 录音 / 长按跟读 → 回放；LRC 或 `startMs`/`endMs` 分段）、统一加载/空态/错误态、深色主题适配、release 版本与签名（`1.0.0` / `10000`，本地 `keystore.properties` 注入，示例见 `keystore.properties.example`）。
 
-当前路线图（M4–M6）：[M4 远程内容库与真实音频](docs/plan/m4-remote-library.md) → [M5 学习体验与练习导航](docs/plan/m5-learning-experience.md) → [M6 设备验收与 1.1.0 发布](docs/plan/m6-device-release.md)。M0–M3 阶段计划已归档至 `docs/archive/plan/`，索引见 [docs/archive/README.md](docs/archive/README.md)；设备相关验收（截图、安装走查、降级演练、性能实测）以「未覆盖（无连接设备）」记录，由 M6 关闭，见 [docs/release-checklist.md](docs/release-checklist.md)。
+M4 已实现远程内容库与真实音频：首页新增「内容库」入口，拉取远程 `library.json`（类目筛选、每页 20 条、版本未变不重写缓存、离线回退缓存并提示）、远程 MP3 流式播放（失败提示 `playback_error_network`），以及基于远程 LRC 的跟读（分段数等于有效 LRC 行数，缺少 LRC 的条目不进入跟读）。M4 已于设备 `98895a454f43504c51` 通过验收（线上 40 条 / 7 类目、筛选与分页、远程播放、30 段 LRC 跟读、断网与缺 LRC 提示）。发音评分暂缓，契约保留在 M2 计划。听力课程内容仍来自 `app/src/main/assets/lessons/*.json`，本地课程音频暂用 `assets/audio/placeholder_tone.wav` 占位。
+
+当前路线图（M4–M6）：[M4 远程内容库与真实音频](docs/plan/m4-remote-library.md) → [M5 学习体验与练习导航](docs/plan/m5-learning-experience.md) → [M6 设备验收与 1.1.0 发布](docs/plan/m6-device-release.md)。M0–M3 阶段计划已归档至 `docs/archive/plan/`，索引见 [docs/archive/README.md](docs/archive/README.md)；M3 的设备相关验收（截图、安装走查、降级演练、性能实测）仍以「未覆盖（无连接设备）」记录，由 M6 关闭；M4 的验收 3、4 已在设备验证，见 [docs/release-checklist.md](docs/release-checklist.md)。
 
 ## 构建与验证
 

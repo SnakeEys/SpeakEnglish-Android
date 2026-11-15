@@ -7,5 +7,6 @@ import com.english.app.data.player.PlayerError
 fun PlayerError.messageRes(): Int = when (this) {
     is PlayerError.AssetMissing, is PlayerError.FileMissing -> R.string.playback_error_missing
     is PlayerError.UnsupportedSource -> R.string.playback_error_remote
+    is PlayerError.RemoteFailed -> R.string.playback_error_network
     is PlayerError.PlaybackFailed -> R.string.playback_error_failed
 }

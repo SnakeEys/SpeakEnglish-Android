@@ -9,7 +9,7 @@ sealed interface ShadowingLoadResult {
     data class Failure(val error: ShadowingLoadError) : ShadowingLoadResult
 }
 
-enum class ShadowingLoadError { LRC_MISSING, NO_SEGMENTS }
+enum class ShadowingLoadError { LRC_MISSING, NO_SEGMENTS, LRC_UNAVAILABLE, ITEM_UNAVAILABLE }
 
 /** 把课程跟读声明与 LRC 行合成分段；纯函数，不触碰 Android API。 */
 object ShadowingSegmentResolver {
