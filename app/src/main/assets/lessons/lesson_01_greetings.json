@@ -1,0 +1,35 @@
+{
+  "id": "lesson_01_greetings",
+  "title": "日常问候",
+  "level": "A1",
+  "durationSeconds": 90,
+  "questions": [
+    {
+      "id": "q1",
+      "type": "single_choice",
+      "prompt": "说话人如何问候对方？",
+      "audio": "asset://audio/placeholder_tone.wav",
+      "options": ["Good morning", "Good night", "See you"],
+      "answerIndex": 0
+    },
+    {
+      "id": "q2",
+      "type": "dictation",
+      "prompt": "听写你听到的句子",
+      "audio": "asset://audio/placeholder_tone.wav",
+      "answer": "How are you"
+    },
+    {
+      "id": "q3",
+      "type": "single_choice",
+      "prompt": "对方接下来最可能说什么？",
+      "audio": "asset://audio/placeholder_tone.wav",
+      "options": ["I am fine, thank you", "Goodbye forever"],
+      "answerIndex": 0
+    }
+  ],
+  "shadowing": {
+    "audio": "asset://audio/placeholder_tone.wav",
+    "lrc": "asset://shadowing/lesson_01_greetings.lrc"
+  }
+}

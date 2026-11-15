@@ -1,0 +1,363 @@
+package com.english.app.ui.shadowing
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.english.app.R
+import com.english.app.data.lesson.AssetLessonRepository
+import com.english.app.data.lesson.LessonCatalogResult
+import com.english.app.data.player.AudioPlayer
+import com.english.app.data.player.AudioPlayerProvider
+import com.english.app.data.player.PlaybackStatus
+import com.english.app.data.recorder.AudioRecordVoiceRecorder
+import com.english.app.data.recorder.RecordingResult
+import com.english.app.data.recorder.VoiceRecorder
+import com.english.app.data.shadowing.ShadowingLoadResult
+import com.english.app.domain.model.Lesson
+import com.english.app.domain.model.MediaSource
+import com.english.app.domain.model.ShadowingSegment
+import com.english.app.ui.common.messageRes
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
+
+sealed interface ShadowingUiState {
+    data object Loading : ShadowingUiState
+    data object LoadError : ShadowingUiState
+    data object Empty : ShadowingUiState
+
+    data class Segment(
+        val index: Int,
+        val total: Int,
+        val text: String,
+        val stage: ShadowingStage,
+        val errorTextRes: Int?,
+        val permissionDenied: Boolean,
+    ) : ShadowingUiState
+}
+
+enum class ShadowingStage { DEMO_PLAYING, AWAITING, RECORDING, RECORDED, REPLAYING, ALL_DONE }
+
+class ShadowingViewModel(
+    application: Application,
+    private val lessonId: String,
+) : AndroidViewModel(application) {
+
+    private val mutableState = MutableStateFlow<ShadowingUiState>(ShadowingUiState.Loading)
+    val state: StateFlow<ShadowingUiState> = mutableState.asStateFlow()
+
+    private val lessonRepository = AssetLessonRepository(application.assets)
+    private val player: AudioPlayer = AudioPlayerProvider.get(application)
+    private val recorder: VoiceRecorder = AudioRecordVoiceRecorder()
+
+    private var segments: List<ShadowingSegment> = emptyList()
+    private var currentIndex = 0
+    private var currentRecording: RecordingResult? = null
+    private var segmentJob: Job? = null
+    private var replayJob: Job? = null
+    private var recordTimeoutJob: Job? = null
+
+    init {
+        load()
+    }
+
+    fun reload() {
+        load()
+    }
+
+    fun onRecordStart() {
+        val current = mutableState.value as? ShadowingUiState.Segment ?: return
+        if (current.stage != ShadowingStage.AWAITING && current.stage != ShadowingStage.RECORDED) {
+            return
+        }
+        player.pause()
+        segmentJob?.cancel()
+        replayJob?.cancel()
+        deleteRecording()
+
+        val file = File(
+            getApplication<Application>().cacheDir,
+            "shadowing/attempt_${System.currentTimeMillis()}.wav",
+        )
+        if (recorder.start(file)) {
+            updateSegment {
+                it.copy(
+                    stage = ShadowingStage.RECORDING,
+                    errorTextRes = null,
+                    permissionDenied = false,
+                )
+            }
+            recordTimeoutJob?.cancel()
+            recordTimeoutJob = viewModelScope.launch {
+                delay(MAX_RECORDING_MS)
+                if (currentStage() == ShadowingStage.RECORDING) {
+                    onRecordStop()
+                }
+            }
+        } else {
+            file.delete()
+            updateSegment { it.copy(errorTextRes = R.string.shadowing_error_recorder) }
+        }
+    }
+
+    fun onRecordStop() {
+        if (currentStage() != ShadowingStage.RECORDING) return
+        recordTimeoutJob?.cancel()
+        recordTimeoutJob = null
+
+        val result = recorder.stop()
+        if (result == null || result.durationMs < MIN_RECORDING_MS) {
+            result?.file?.delete()
+            deleteRecording()
+            updateSegment {
+                it.copy(
+                    stage = ShadowingStage.AWAITING,
+                    errorTextRes = R.string.shadowing_error_too_short,
+                )
+            }
+            return
+        }
+        currentRecording = result
+        updateSegment { it.copy(stage = ShadowingStage.RECORDED, errorTextRes = null) }
+    }
+
+    fun onPermissionDenied() {
+        updateSegment {
+            it.copy(
+                errorTextRes = R.string.shadowing_error_permission,
+                permissionDenied = true,
+            )
+        }
+    }
+
+    fun onReplayRecording() {
+        val current = mutableState.value as? ShadowingUiState.Segment ?: return
+        when (current.stage) {
+            ShadowingStage.RECORDING -> Unit
+            ShadowingStage.REPLAYING -> {
+                replayJob?.cancel()
+                player.pause()
+                updateSegment { it.copy(stage = ShadowingStage.RECORDED) }
+            }
+            else -> {
+                val recording = currentRecording ?: return
+                replayJob?.cancel()
+                replayJob = viewModelScope.launch {
+                    if (!prepareAndWait(MediaSource.LocalFile(recording.file.path))) {
+                        updateSegment {
+                            it.copy(errorTextRes = playbackErrorRes())
+                        }
+                        return@launch
+                    }
+                    updateSegment { it.copy(stage = ShadowingStage.REPLAYING, errorTextRes = null) }
+                    player.play()
+                    awaitCompletion()
+                    player.pause()
+                    if (currentStage() == ShadowingStage.REPLAYING) {
+                        updateSegment { it.copy(stage = ShadowingStage.RECORDED) }
+                    }
+                }
+            }
+        }
+    }
+
+    fun onReplayDemo() {
+        val current = mutableState.value as? ShadowingUiState.Segment ?: return
+        if (current.stage == ShadowingStage.RECORDING ||
+            current.stage == ShadowingStage.REPLAYING ||
+            current.stage == ShadowingStage.DEMO_PLAYING
+        ) {
+            return
+        }
+        if (current.stage == ShadowingStage.ALL_DONE) return
+        startSegment()
+    }
+
+    fun onNext() {
+        val current = mutableState.value as? ShadowingUiState.Segment ?: return
+        if (current.stage != ShadowingStage.RECORDED) return
+        deleteRecording()
+        if (currentIndex + 1 < segments.size) {
+            currentIndex += 1
+            startSegment()
+        } else {
+            segmentJob?.cancel()
+            replayJob?.cancel()
+            player.pause()
+            updateSegment { it.copy(stage = ShadowingStage.ALL_DONE, errorTextRes = null) }
+        }
+    }
+
+    fun onRetry() {
+        updateSegment { it.copy(errorTextRes = null, permissionDenied = false) }
+    }
+
+    fun onScreenStopped() {
+        segmentJob?.cancel()
+        segmentJob = null
+        replayJob?.cancel()
+        replayJob = null
+        recordTimeoutJob?.cancel()
+        recordTimeoutJob = null
+        recorder.cancel()
+        player.pause()
+        deleteRecording()
+        val stage = currentStage()
+        if (stage == ShadowingStage.RECORDING ||
+            stage == ShadowingStage.DEMO_PLAYING ||
+            stage == ShadowingStage.REPLAYING ||
+            stage == ShadowingStage.RECORDED
+        ) {
+            updateSegment { it.copy(stage = ShadowingStage.AWAITING, errorTextRes = null) }
+        }
+    }
+
+    override fun onCleared() {
+        segmentJob?.cancel()
+        replayJob?.cancel()
+        recordTimeoutJob?.cancel()
+        recorder.cancel()
+        deleteRecording()
+        AudioPlayerProvider.release()
+        super.onCleared()
+    }
+
+    private fun load() {
+        mutableState.value = ShadowingUiState.Loading
+        viewModelScope.launch {
+            val lesson = findLesson()
+            if (lesson == null) {
+                mutableState.value = ShadowingUiState.LoadError
+                return@launch
+            }
+            when (val result = lessonRepository.loadShadowing(lesson)) {
+                ShadowingLoadResult.Empty -> mutableState.value = ShadowingUiState.Empty
+                is ShadowingLoadResult.Failure -> mutableState.value = ShadowingUiState.LoadError
+                is ShadowingLoadResult.Success -> {
+                    segments = result.segments
+                    currentIndex = 0
+                    mutableState.value = ShadowingUiState.Segment(
+                        index = 0,
+                        total = segments.size,
+                        text = segments.first().text,
+                        stage = ShadowingStage.AWAITING,
+                        errorTextRes = null,
+                        permissionDenied = false,
+                    )
+                    startSegment()
+                }
+            }
+        }
+    }
+
+    private suspend fun findLesson(): Lesson? {
+        return when (val catalog = lessonRepository.loadLessons()) {
+            is LessonCatalogResult.Failure -> null
+            is LessonCatalogResult.Success -> catalog.lessons.firstOrNull { it.id == lessonId }
+        }
+    }
+
+    private fun startSegment() {
+        val segment = segments.getOrNull(currentIndex) ?: return
+        segmentJob?.cancel()
+        replayJob?.cancel()
+        player.pause()
+        updateSegment {
+            it.copy(
+                index = currentIndex,
+                total = segments.size,
+                text = segment.text,
+                stage = ShadowingStage.DEMO_PLAYING,
+                errorTextRes = null,
+            )
+        }
+        segmentJob = viewModelScope.launch {
+            if (!prepareAndWait(segment.audio)) {
+                updateSegment {
+                    it.copy(
+                        stage = ShadowingStage.AWAITING,
+                        errorTextRes = playbackErrorRes(),
+                    )
+                }
+                return@launch
+            }
+            player.seekTo(segment.startMs)
+            player.play()
+            val endMs = segment.endMs
+            if (endMs != null) {
+                delay((endMs - segment.startMs).coerceAtLeast(0L))
+                player.pause()
+            } else {
+                awaitCompletion()
+            }
+            if (currentStage() == ShadowingStage.DEMO_PLAYING) {
+                updateSegment { it.copy(stage = ShadowingStage.AWAITING) }
+            }
+        }
+    }
+
+    private fun playbackErrorRes(): Int {
+        return player.state.value.error?.messageRes() ?: R.string.playback_error_failed
+    }
+
+    private suspend fun prepareAndWait(source: MediaSource): Boolean {
+        player.prepare(source)
+        val prepared = withTimeoutOrNull(PREPARE_TIMEOUT_MS) {
+            player.state.first {
+                it.status == PlaybackStatus.PREPARED || it.status == PlaybackStatus.ERROR
+            }
+        } ?: return false
+        return prepared.status == PlaybackStatus.PREPARED
+    }
+
+    private suspend fun awaitCompletion() {
+        val durationMs = player.state.value.durationMs
+        withTimeoutOrNull(durationMs.coerceAtLeast(1L) + COMPLETION_TIMEOUT_PADDING_MS) {
+            player.state.first {
+                it.status == PlaybackStatus.COMPLETED || it.status == PlaybackStatus.ERROR
+            }
+        }
+    }
+
+    private fun currentStage(): ShadowingStage? {
+        return (mutableState.value as? ShadowingUiState.Segment)?.stage
+    }
+
+    private fun updateSegment(transform: (ShadowingUiState.Segment) -> ShadowingUiState.Segment) {
+        val current = mutableState.value as? ShadowingUiState.Segment ?: return
+        mutableState.value = transform(current)
+    }
+
+    private fun deleteRecording() {
+        currentRecording?.file?.delete()
+        currentRecording = null
+    }
+
+    class Factory(
+        private val application: Application,
+        private val lessonId: String,
+    ) : ViewModelProvider.Factory {
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(ShadowingViewModel::class.java)) {
+                @Suppress("UNCHECKED_CAST")
+                return ShadowingViewModel(application, lessonId) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
+    }
+
+    private companion object {
+        const val MAX_RECORDING_MS = 30_000L
+        const val MIN_RECORDING_MS = 500L
+        const val PREPARE_TIMEOUT_MS = 5_000L
+        const val COMPLETION_TIMEOUT_PADDING_MS = 5_000L
+    }
+}

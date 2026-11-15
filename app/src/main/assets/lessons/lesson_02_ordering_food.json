@@ -1,0 +1,39 @@
+{
+  "id": "lesson_02_ordering_food",
+  "title": "餐厅点单",
+  "level": "A2",
+  "durationSeconds": 75,
+  "questions": [
+    {
+      "id": "q1",
+      "type": "single_choice",
+      "prompt": "说话人想点什么？",
+      "audio": "asset://audio/placeholder_tone.wav",
+      "options": ["A cup of tea", "A glass of water", "A sandwich"],
+      "answerIndex": 1
+    },
+    {
+      "id": "q2",
+      "type": "dictation",
+      "prompt": "听写你听到的句子",
+      "audio": "asset://audio/placeholder_tone.wav",
+      "answer": "I would like a coffee"
+    },
+    {
+      "id": "q3",
+      "type": "single_choice",
+      "prompt": "店员最可能怎么回应？",
+      "audio": "asset://audio/placeholder_tone.wav",
+      "options": ["Here you are", "Please leave", "No coffee today"],
+      "answerIndex": 2
+    }
+  ],
+  "shadowing": {
+    "audio": "asset://audio/placeholder_tone.wav",
+    "sentences": [
+      {"id": "s1", "text": "A table for two, please", "startMs": 0, "endMs": 1000},
+      {"id": "s2", "text": "Can I see the menu", "startMs": 1000, "endMs": 2000},
+      {"id": "s3", "text": "I would like some water", "startMs": 2000, "endMs": 3000}
+    ]
+  }
+}
