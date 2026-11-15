@@ -1,0 +1,95 @@
+# 发布检查单（M3-6 / M3-7）
+
+发布前逐项核对并勾选；每项附实际命令与预期/实际结果。本文件随每次对外构建更新。
+
+## 1. 版本号
+
+- [x] `versionName` = `1.0.0`，`versionCode` = `10000`（`app/build.gradle.kts` 的 `defaultConfig`）。
+- [x] 与 `android.build/outputs/apk/release/output-metadata.json` 一致（实测：`versionCode: 10000`、`versionName: "1.0.0"`）。
+- [x] 与 [archive/plan/m3-polish-release.md](archive/plan/m3-polish-release.md)「版本策略」一致：`versionName = major.minor.patch`，`versionCode = major*10000 + minor*100 + patch`。
+
+## 2. 签名
+
+- [x] 根目录存在 `keystore.properties`（本机文件，不入库）。
+- [x] 密钥文件与口令不入库：`.gitignore` 含 `/keystore.properties`、`/release-keystore.jks`、`*.jks`、`*.keystore`；仓库内只有占位示例 `keystore.properties.example`。
+- [x] `.\gradlew.bat :app:signingReport` 的 `release` 变体输出（实测）：
+
+```
+Variant: release
+Config: release
+Store: D:\WorkSpace\AndroidStudioProjects\SpeakEnglish\release-keystore.jks
+Alias: speakenglish
+SHA-256: 84:8C:FE:F5:73:6A:CC:02:AF:D6:CC:F6:4E:05:71:A0:50:E5:E7:01:C4:EC:34:68:16:A1:10:A5:C2:19:C5:9E
+Valid until: 2036年11月10日星期一
+```
+
+- [x] 产物签名校验（实测 `apksigner verify --print-certs`，退出码 0）：
+
+```
+Signer #1 certificate DN: CN=SpeakEnglish Local Verification, O=SpeakEnglish, C=CN
+Signer #1 certificate SHA-256 digest: 848cfef5736acc02afd6ccf64e0571a050e5e701c4ec346816a110a5c219c59e
+```
+
+> 本机密钥口令为 `localverify`，**仅用于本机验证签名链路，不可用于分发**。正式发布必须由项目负责人用同一 `keystore.properties` 协议替换为正式密钥（格式见 `keystore.properties.example`）。
+
+## 3. 产物路径
+
+| 项 | 路径 / 值 |
+|---|---|
+| Release APK | `app/build/outputs/apk/release/app-release.apk`（已签名，非 `-unsigned`） |
+| 产物元数据 | `app/build/outputs/apk/release/output-metadata.json` |
+| 体积（实测） | 2 789 253 B（约 2.66 MiB） |
+| R8 映射 | `app/build/outputs/mapping/release/mapping.txt` |
+| lint 报告 | `app/build/reports/lint-results-debug.txt` |
+
+## 4. 构建与质量命令
+
+在仓库根目录执行：
+
+```bat
+.\gradlew.bat assembleDebug
+.\gradlew.bat testDebugUnitTest
+.\gradlew.bat lintDebug
+.\gradlew.bat assembleRelease
+.\gradlew.bat :app:signingReport
+```
+
+| 命令 | 结果（实测） |
+|---|---|
+| `assembleDebug` | BUILD SUCCESSFUL |
+| `testDebugUnitTest` | BUILD SUCCESSFUL；53 个用例，0 失败 |
+| `lintDebug` | BUILD SUCCESSFUL；`lint-results-debug.txt`：0 errors, 18 warnings；无 `HardcodedText` |
+| `assembleRelease` | BUILD SUCCESSFUL；产出 `app-release.apk`（已签名） |
+| `:app:signingReport` | release 变体签名信息见第 2 节 |
+
+## 5. 安装与主路径
+
+设备可用时执行：
+
+```bat
+adb uninstall com.english.app
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+- [ ] M1 听力闭环：首页「开始练习」→ 课程列表 → 播放 → 作答 → 结果页。
+- [ ] 跟读闭环：首页「口语跟读」→ 跟读列表 → 示范播放 → 录音 → 回放我的录音。
+
+当前结果：**未覆盖（无连接设备）**（`adb devices` 为空，无 AVD）。命令已就绪，设备接入后执行并回填。
+
+## 6. 已知问题
+
+1. 音频为占位资源 `assets/audio/placeholder_tone.wav`，非真实课程语音。
+2. `MediaSource.Remote` 不支持播放，UI 提示「该音频需要联网播放，当前版本暂不支持」。
+3. 发音评分未实现（M2-3..M2-7 暂缓），无识别服务依赖，见 [degradation-paths.md](degradation-paths.md)。
+4. 冷启动耗时与录音内存峰值为静态基线，未实测，见 [performance-baseline.md](performance-baseline.md)。
+5. release APK 使用本机验证密钥签名，不可分发。
+
+## 7. 发布说明草案
+
+> **SpeakEnglish 1.0.0**
+>
+> - 听力练习：课程列表、音频播放、选择题与听写题、结果与错题回顾，进度跨会话保留。
+> - 口语跟读：示范句分段播放、录音跟读、回放自己的录音；有 LRC 的课程按字幕时间轴分段。
+> - 统一加载/空态/错误态，播放失败按原因给出提示。
+> - 支持系统深色模式。
+> - 已知限制：发音评分尚未提供；远程音频暂不支持；当前音频为占位素材。

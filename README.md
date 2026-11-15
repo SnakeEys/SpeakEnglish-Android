@@ -1,0 +1,56 @@
+# SpeakEnglish
+
+英语口语学习应用：**听力练习** + **口语跟读与发音评分**。
+
+- 包名：`com.english.app`
+- 形态：单模块 `:app`，原生 View 体系（AppCompat + Material 2），Kotlin
+- 工具链：Gradle 9.6.0（wrapper）、AGP 9.5.1 内置 Kotlin、JDK 17
+- SDK：minSdk 26 / targetSdk 36 / compileSdk 36
+
+## 当前状态
+
+M0–M3 已完成：听力闭环（首页 → 课程列表 → 播放 → 作答 → 结果，进度跨会话保留）、跟读录制与回放（示范分段播放 → 录音 / 长按跟读 → 回放；LRC 或 `startMs`/`endMs` 分段）、统一加载/空态/错误态、深色主题适配、release 版本与签名（`1.0.0` / `10000`，本地 `keystore.properties` 注入，示例见 `keystore.properties.example`）。发音评分未实现，另行立项。课程内容来自 `app/src/main/assets/lessons/*.json`，音频暂用 `assets/audio/placeholder_tone.wav` 占位。
+
+阶段计划已归档至 `docs/archive/plan/`，索引见 [docs/archive/README.md](docs/archive/README.md)；设备相关验收（截图、安装走查、降级演练）以「未覆盖（无连接设备）」记录，见 [docs/release-checklist.md](docs/release-checklist.md)。
+
+## 构建与验证
+
+在仓库根目录执行（Windows）：
+
+```bat
+.\gradlew.bat assembleDebug              :: 构建 debug APK
+.\gradlew.bat testDebugUnitTest          :: JVM 单元测试
+.\gradlew.bat lintDebug                  :: Android Lint
+.\gradlew.bat assembleRelease            :: 构建 release APK（需根目录 keystore.properties）
+.\gradlew.bat connectedDebugAndroidTest  :: 仪器测试（需设备/模拟器）
+.\gradlew.bat installDebug               :: 安装到已连接设备
+```
+
+## 文档索引
+
+| 文档 | 内容 |
+|---|---|
+| [docs/roadmap.md](docs/roadmap.md) | 阶段划分、里程碑、依赖关系、范围基线 |
+| [docs/development-process.md](docs/development-process.md) | 需求 → 设计 → 实现 → 验证 → 评审 → 发布流程与质量门槛 |
+| [docs/archive/plan/m1-listening-core.md](docs/archive/plan/m1-listening-core.md) | M1 听力练习闭环的计划与验收标准 |
+| [docs/archive/plan/m2-speaking-scoring.md](docs/archive/plan/m2-speaking-scoring.md) | M2 跟读与发音评分的计划、评分口径与验收标准 |
+| [docs/archive/plan/m3-polish-release.md](docs/archive/plan/m3-polish-release.md) | M3 打磨与发布准备的计划与验收标准 |
+| [docs/archive/README.md](docs/archive/README.md) | 已完成阶段的计划文档归档索引 |
+| [docs/visual-audit.md](docs/visual-audit.md) | 页面 × 主题视觉核对矩阵与对比度计算 |
+| [docs/performance-baseline.md](docs/performance-baseline.md) | 冷启动与录音内存的静态性能基线 |
+| [docs/degradation-paths.md](docs/degradation-paths.md) | 无网络/无麦克风权限/识别服务缺失的降级路径 |
+| [docs/release-checklist.md](docs/release-checklist.md) | 版本、签名、产物路径与发布验证检查单 |
+| [docs/review-checklist.md](docs/review-checklist.md) | 内容审核清单（事实、一致性、可验证性、格式、范围） |
+| [docs/doc-update-policy.md](docs/doc-update-policy.md) | 文档更新触发矩阵与失效校验 |
+
+## 目录结构
+
+```
+app/src/main/java/com/english/app/   Kotlin 源码（ui/、data/、domain/）
+app/src/main/res/                    资源：布局、字符串、颜色、主题（含 values-night/）
+app/src/main/keepRules/rules.keep    R8 keep 规则
+app/src/test/java/com/english/app/   JVM 单元测试
+app/src/androidTest/java/…           仪器测试
+gradle/libs.versions.toml            依赖与版本唯一来源
+docs/                                项目管理文档
+```
