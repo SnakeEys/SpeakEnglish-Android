@@ -14,7 +14,6 @@ import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
@@ -25,9 +24,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.english.app.R
 import com.english.app.domain.model.ShadowingSource
 import com.english.app.ui.common.StateView
+import com.english.app.ui.common.UpNavigableActivity
 import kotlinx.coroutines.launch
 
-class ShadowingActivity : AppCompatActivity() {
+class ShadowingActivity : UpNavigableActivity() {
 
     private lateinit var source: ShadowingSource
 

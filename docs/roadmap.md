@@ -18,7 +18,7 @@
 | 依赖 | core-ktx 1.10.1、appcompat 1.6.1、material 1.10.0、gson 2.11.0（仅树模型解析）、recyclerview 1.3.2、lifecycle 2.6.2（viewmodel-ktx/runtime-ktx）、coroutines 1.7.3；测试 junit 4.13.2、androidx.test.ext:junit 1.1.5、espresso-core 3.5.1 | 任何新增依赖先入 `gradle/libs.versions.toml`，并在阶段设计中说明理由 |
 | 质量设施 | 无 CI、无 lint baseline；release 通过根目录 `keystore.properties` 注入签名（密钥不入库，示例 `keystore.properties.example`） | 质量门槛靠本地命令执行；正式发布密钥由项目负责人替换 |
 | 版本控制 | 仓库已进入 git 跟踪（基线 2 次提交、105 个文件）；`docs/temp*` 为 gitignore 的草稿 | 文档与代码同批提交 |
-| 现状 | M0–M3 已完成；M4 已完成：7 个 Activity（新增内容库）、已声明 `INTERNET`、远程 `library.json` 增量缓存 + 类目筛选 + 每页 20 条、远程 MP3 流式播放（`PlayerError.RemoteFailed`）、远程 LRC 跟读；JVM 单元测试 91 个；验收 3、4 已在设备 `98895a454f43504c51` 通过；`app/src/androidTest/` 无测试 | M5 补学习体验；M6 补 M3 遗留设备项、仪器测试与 1.1.0 发布 |
+| 现状 | M0–M4 已完成；M5 已完成：7 个 Activity（6 个非启动页经 `ui/common/UpNavigableActivity` 支持 ActionBar 出栈返回）、练习页上一题/下一题与按题目 id 保留作答、`styles.xml` 字号层级（题干 20sp、题号/选项/解析 16sp）、题目可选 `explanation` 答后展示；JVM 单元测试 100 个；M5 已用设备 `98895a454f43504c51` 走查导航、切题与解析；`app/src/androidTest/` 无测试 | M6 补 M3 遗留设备项、仪器测试与 1.1.0 发布 |
 
 ## 阶段总览
 
@@ -29,7 +29,7 @@
 | M2 | 跟读与发音评分 | 已完成（评分暂缓，范围改为录制与回放） | 录音/回放、跟读页；评分管线、评分结果页、评分 Provider 抽象暂缓 | [archive/plan/m2-speaking-scoring.md](archive/plan/m2-speaking-scoring.md) |
 | M3 | 打磨与发布准备 | 已完成（设备相关验收记录为未覆盖） | 体验完善、性能与体积优化、发布物料与检查单 | [archive/plan/m3-polish-release.md](archive/plan/m3-polish-release.md) |
 | M4 | 远程内容库与真实音频 | 已完成（验收含设备 3、4） | 远程库拉取/筛选/分页/缓存、远程 MP3 播放、远程 LRC 跟读 | [plan/m4-remote-library.md](plan/m4-remote-library.md) |
-| M5 | 学习体验与练习导航 | 未开始 | 层级返回、题目前后切换、字号层级、题目解析 | [plan/m5-learning-experience.md](plan/m5-learning-experience.md) |
+| M5 | 学习体验与练习导航 | 已完成 | 层级返回、题目前后切换、字号层级、题目解析 | [plan/m5-learning-experience.md](plan/m5-learning-experience.md) |
 | M6 | 设备验收与 1.1.0 发布 | 未开始 | 设备走查与截图、降级/性能回填、仪器测试、正式签名发布 | [plan/m6-device-release.md](plan/m6-device-release.md) |
 
 ## 阶段依赖
@@ -106,3 +106,4 @@ M0–M3 阶段计划已归档至 [docs/archive/plan/](archive/plan/)，索引见
 | 2026-11-15 | M0–M3 收官归档 | M2/M3 置为已完成（记录评分暂缓与设备项未覆盖）；计划文档移至 docs/archive/plan/；新增归档索引 |
 | 2026-11-15 | 新增 M4–M6 与审计修正 | 删除「M2 评分结果数据决定 M3 复习/统计」的失效依赖；新增远程内容库、体验完善、设备验收三阶段；评分明确记为负责人决定暂缓；现状补 git、`INTERNET`、仪器测试事实 |
 | 2026-11-15 | M4 完成 | M4 状态置为已完成（验收 3、4 已在设备 `98895a454f43504c51` 通过）；现状更新为 7 个 Activity、`INTERNET`、远程库/播放/跟读与 91 个 JVM 单测 |
+| 2026-11-15 | M5 完成 | M5 状态置为已完成；现状更新为 6 个非启动页出栈返回、练习前后切题与作答记录、字号层级、可选 `explanation` 与 100 个 JVM 单测；导航/切题/解析已用设备 `98895a454f43504c51` 走查 |

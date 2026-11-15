@@ -13,6 +13,12 @@ sealed interface PracticeAnswer {
 
 data class AnswerOutcome(val correct: Boolean, val correctAnswerText: String)
 
+data class QuestionRecord(val answer: PracticeAnswer, val outcome: AnswerOutcome)
+
+/**
+ * 练习会话：按题目 id 保存作答记录，支持任意顺索引前后切换。
+ * 重复提交同一题抛 [IllegalStateException] 且不重复计分；错题清单始终按题目原始顺序输出。
+ */
 class PracticeSession(private val lesson: Lesson) {
 
     val total: Int = lesson.questions.size
@@ -20,33 +26,34 @@ class PracticeSession(private val lesson: Lesson) {
     var currentIndex: Int = 0
         private set
 
-    var correctCount: Int = 0
-        private set
+    private val recordsByQuestionId = mutableMapOf<String, QuestionRecord>()
 
-    private val mutableWrongPrompts = mutableListOf<String>()
-    val wrongPrompts: List<String> get() = mutableWrongPrompts.toList()
+    val answeredCount: Int get() = recordsByQuestionId.size
 
-    private val mutableWrongAnswers = mutableListOf<String>()
-    val wrongAnswers: List<String> get() = mutableWrongAnswers.toList()
+    val allAnswered: Boolean get() = total > 0 && answeredCount == total
 
-    private var submittedForCurrent = false
+    val correctCount: Int get() = recordsByQuestionId.values.count { it.outcome.correct }
 
-    val isFinished: Boolean get() = currentIndex >= total
+    val wrongPrompts: List<String> get() = wrongQuestions().map { it.prompt }
+
+    val wrongAnswers: List<String> get() = wrongQuestions().map { correctAnswerTextOf(it) }
 
     fun currentQuestion(): Question {
-        check(!isFinished) { "Practice session is finished" }
+        check(currentIndex in lesson.questions.indices) { "No current question" }
         return lesson.questions[currentIndex]
     }
 
-    fun submit(answer: PracticeAnswer): AnswerOutcome {
-        check(!isFinished) { "Practice session is finished" }
-        check(!submittedForCurrent) { "Answer already submitted" }
+    fun recordAt(index: Int): QuestionRecord? =
+        recordsByQuestionId[lesson.questions[index].id]
 
-        val question = lesson.questions[currentIndex]
-        val correctAnswerText = when (question) {
-            is SingleChoiceQuestion -> question.options[question.answerIndex]
-            is DictationQuestion -> question.answer
-        }
+    fun currentRecord(): QuestionRecord? =
+        if (currentIndex in lesson.questions.indices) recordAt(currentIndex) else null
+
+    fun submit(answer: PracticeAnswer): AnswerOutcome {
+        val question = currentQuestion()
+        check(recordsByQuestionId[question.id] == null) { "Answer already submitted" }
+
+        val correctAnswerText = correctAnswerTextOf(question)
         val correct = when (answer) {
             is PracticeAnswer.Choice -> {
                 question is SingleChoiceQuestion && answer.index == question.answerIndex
@@ -56,25 +63,46 @@ class PracticeSession(private val lesson: Lesson) {
             }
         }
 
-        submittedForCurrent = true
-        if (correct) {
-            correctCount++
-        } else {
-            mutableWrongPrompts.add(question.prompt)
-            mutableWrongAnswers.add(correctAnswerText)
-        }
-        return AnswerOutcome(correct = correct, correctAnswerText = correctAnswerText)
+        val outcome = AnswerOutcome(correct = correct, correctAnswerText = correctAnswerText)
+        recordsByQuestionId[question.id] = QuestionRecord(answer, outcome)
+        return outcome
     }
 
-    fun advance(): Boolean {
-        if (isFinished) return false
+    fun goTo(index: Int) {
+        require(index in lesson.questions.indices) { "Question index out of range: $index" }
+        currentIndex = index
+    }
+
+    fun goToNext(): Boolean {
+        if (currentIndex + 1 >= total) return false
         currentIndex++
-        submittedForCurrent = false
-        return !isFinished
+        return true
+    }
+
+    fun goToPrevious(): Boolean {
+        if (currentIndex <= 0) return false
+        currentIndex--
+        return true
+    }
+
+    /** 从当前题之后开始找第一道未作答的题，找不到则回绕到开头；全部已答返回 false。 */
+    fun goToNextUnanswered(): Boolean {
+        if (allAnswered) return false
+        val order = (currentIndex + 1 until total) + (0 until currentIndex)
+        currentIndex = order.first { recordAt(it) == null }
+        return true
     }
 
     fun scorePercent(): Int {
         if (total == 0) return 0
         return (correctCount * 100.0 / total).roundToInt()
+    }
+
+    private fun wrongQuestions(): List<Question> =
+        lesson.questions.filter { recordsByQuestionId[it.id]?.outcome?.correct == false }
+
+    private fun correctAnswerTextOf(question: Question): String = when (question) {
+        is SingleChoiceQuestion -> question.options[question.answerIndex]
+        is DictationQuestion -> question.answer
     }
 }

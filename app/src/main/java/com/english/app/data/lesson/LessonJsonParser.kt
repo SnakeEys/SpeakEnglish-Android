@@ -264,14 +264,24 @@ object LessonJsonParser {
             path = "$path.audio",
             value = json.stringField(sourceId, "audio", "$path.audio"),
         )
+        val explanation = json.optionalNonBlankString(sourceId, "explanation", "$path.explanation")
 
         return when (type) {
-            TYPE_SINGLE_CHOICE -> parseSingleChoice(sourceId, json, path, id, prompt, audio)
+            TYPE_SINGLE_CHOICE -> parseSingleChoice(
+                sourceId = sourceId,
+                json = json,
+                path = path,
+                id = id,
+                prompt = prompt,
+                audio = audio,
+                explanation = explanation,
+            )
             TYPE_DICTATION -> DictationQuestion(
                 id = id,
                 prompt = prompt,
                 audio = audio,
                 answer = json.stringField(sourceId, "answer", "$path.answer"),
+                explanation = explanation,
             )
             else -> throw FieldParseFailure(
                 LessonError.InvalidField(sourceId, "$path.type", FieldErrorReason.UNKNOWN_TYPE),
@@ -286,6 +296,7 @@ object LessonJsonParser {
         id: String,
         prompt: String,
         audio: MediaSource,
+        explanation: String?,
     ): SingleChoiceQuestion {
         val optionsElement = json.get("options")
             ?: throw FieldParseFailure(
@@ -331,6 +342,7 @@ object LessonJsonParser {
             audio = audio,
             options = options,
             answerIndex = answerIndex,
+            explanation = explanation,
         )
     }
 
@@ -368,6 +380,15 @@ object LessonJsonParser {
 
     private fun JsonObject.stringField(sourceId: String, name: String, path: String): String {
         return get(name).nonBlankString(sourceId, path)
+    }
+
+    private fun JsonObject.optionalNonBlankString(
+        sourceId: String,
+        name: String,
+        path: String,
+    ): String? {
+        val element = get(name) ?: return null
+        return element.nonBlankString(sourceId, path)
     }
 
     private fun JsonElement?.nonBlankString(sourceId: String, path: String): String {

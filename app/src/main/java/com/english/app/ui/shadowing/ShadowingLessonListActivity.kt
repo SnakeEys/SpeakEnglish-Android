@@ -1,7 +1,6 @@
 package com.english.app.ui.shadowing
 
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -11,9 +10,10 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.english.app.R
 import com.english.app.ui.common.StateView
+import com.english.app.ui.common.UpNavigableActivity
 import kotlinx.coroutines.launch
 
-class ShadowingLessonListActivity : AppCompatActivity() {
+class ShadowingLessonListActivity : UpNavigableActivity() {
 
     private val viewModel: ShadowingLessonListViewModel by lazy {
         ViewModelProvider(this)[ShadowingLessonListViewModel::class.java]

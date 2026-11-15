@@ -1,6 +1,6 @@
 # M5 计划：学习体验与练习导航
 
-> 状态：**未开始**。上级文档：[roadmap.md](../roadmap.md) · 流程规范：[development-process.md](../development-process.md) · 前置阶段：[M4 远程内容库](m4-remote-library.md)
+> 状态：**已完成**。上级文档：[roadmap.md](../roadmap.md) · 流程规范：[development-process.md](../development-process.md) · 前置阶段：[M4 远程内容库](m4-remote-library.md)
 
 ## 阶段目标
 
@@ -8,9 +8,9 @@
 
 ## 起点事实
 
-- 6 个 Activity 均由 ActionBar 承载标题，但未启用 `setDisplayHomeAsUpEnabled`；系统返回依赖返回栈。
+- 共 7 个 Activity，其中 6 个非启动页（课程列表、内容库、练习、结果、跟读列表、跟读页）均由 ActionBar 承载标题，但未启用 `setDisplayHomeAsUpEnabled`；系统返回依赖返回栈。
 - `PracticeViewModel` 以顺序推进为主，无回看已答题目的入口。
-- 题干预设字号与选项字号相同，长题干可读性不足。
+- 题干使用 `?attr/textAppearanceHeadline6`（20sp）；选项字号来自控件默认样式，未在布局中显式定义。
 - 题目 schema 无解析字段（见 [M1 课程 schema](../archive/plan/m1-listening-core.md)）。
 - `docs/temp.txt` 记录的「项目未进入 git 跟踪」已过期：仓库已跟踪 105 个文件、2 次提交，本条不再列入任务。
 
@@ -45,11 +45,11 @@
 
 | ID | 任务 | 产出 | 依赖 | 验收要点 |
 |---|---|---|---|---|
-| M5-1 | 向上导航 | 5 个非启动页（课程列表、练习、结果、跟读列表、跟读页）启用 ActionBar 返回；`ResultActivity` 返回课程列表而非练习页 | M3 准出 | 每页返回目标可复现；不产生重复 Activity 栈 |
+| M5-1 | 向上导航 | 6 个非启动页（课程列表、内容库、练习、结果、跟读列表、跟读页）经 `ui/common/UpNavigableActivity` 启用 ActionBar 返回；返回语义为出栈，`ResultActivity` 返回课程列表而非练习页 | M4 完成 | 每页返回目标可复现；不产生重复 Activity 栈 |
 | M5-2 | 题目前后切换 | `PracticeViewModel` 增加上一题/下一题与索引状态；作答记录按题目保留 | M5-1 | 单测：前后切换不丢答案；重复提交不重复计分；最终得分等于各题判定之和 |
 | M5-3 | 字号与层级 | `styles.xml` 定义题号/题干/选项文本样式；题干 ≥ 18sp，题号与选项 ≥ 16sp | M5-1 | 布局中无字面 `textSize`；浅/深色下不裁切（设备证据由 M6 回填） |
 | M5-4 | 题目解析 | 解析器支持可选 `explanation`；练习页答后展示；新增 `practice_explanation_*` 文案 | M5-2 | 单测：合法/缺失/空串三类；旧 JSON 不变；答前不泄露解析 |
-| M5-5 | 回归与文档 | 更新课程 schema 引用、README 能力描述；全量命令验证 | 全阶段 | 53+ 用例通过；`lintDebug` 无新增 Error |
+| M5-5 | 回归与文档 | 更新课程 schema 引用、README 能力描述；全量命令验证 | 全阶段 | 100 个用例通过；`lintDebug` 无新增 Error |
 
 ## 验收标准
 
@@ -62,12 +62,25 @@
 
 设备截图（浅/深色、大字号）在 [M6](m6-device-release.md) 统一回填；无设备不影响本阶段的逻辑验收。
 
+## 实施结果与验收证据
+
+| # | 结论 | 证据 |
+|---|---|---|
+| 1 | 通过 | `ui/common/UpNavigableActivity` 在 `onCreate` 启用 `setDisplayHomeAsUpEnabled(true)`，home 事件转 `onBackPressedDispatcher.onBackPressed()`；6 个页面继承，首页保持 `AppCompatActivity`。不声明 `parentActivityName`，跟读页从内容库进入即回内容库。设备 `98895a454f43504c51`：内容库 ActionBar 返回首页；三题答完后结果页系统返回落到课程列表（练习页已 `finish()`） |
+| 2 | 通过 | `PracticeSession` 改为按题目 id 记录 `QuestionRecord` + `goTo/goToNext/goToPrevious/goToNextUnanswered`；未提交草稿按题目 id 存在 ViewModel。`PracticeSessionTest` 12 个用例覆盖往返保真、重复提交抛异常且不重复计分、乱序作答的错题顺序与得分。设备：`1 / 3 → 2 / 3 → 1 / 3`；提交后切走再切回，选中项、反馈与解析保留；三题答完出现「查看结果」，结果页 `100 分` / `答对 3 / 3 题` |
+| 3 | 通过 | `res/values/styles.xml` 定义 `PracticeProgress` 16sp、`PracticePrompt` 20sp、`PracticeOption` 16sp、`PracticeExplanation` 16sp；`res/values/dimens.xml` 定义 3 个间距 token 并替换练习页字面值。选项为运行时创建，字号经 `setTextAppearance(R.style.TextAppearance_SpeakEnglish_PracticeOption)` 应用。`grep android:textSize app/src/main/res/layout/*.xml` 命中 0 |
+| 4 | 通过 | `Question.explanation: String?`（默认 `null`），解析器 `optionalNonBlankString`：缺失 → `null`，空串 → `questions[i].explanation` 的 `BLANK`。未提交时 `PracticeUiState.Question.explanation` 恒为 `null`。设备：`lesson_01` 的 q1/q2 提交后显示「解析：…」；无 `explanation` 的 q3 不显示空块 |
+| 5 | 通过 | `assembleDebug`、`testDebugUnitTest`（100 个用例、0 失败）、`lintDebug`（0 errors / 22 warnings）退出码 0 |
+| 6 | 通过 | 新增 `practice_previous`、`practice_explanation_format`；`assembleDebug` 与 `lintDebug` 均无新 `HardcodedText` |
+
+设备走查命令：`./gradlew.bat installDebug` → `adb shell am start -n com.english.app/.ui.home.HomeActivity` → `adb shell uiautomator dump /sdcard/ui.xml` + `adb pull`，按 dump 中 `bounds` 点击。截图仍按约定由 M6-2 回填。
+
 ## 风险与缓解
 
 | 风险 | 影响 | 缓解 |
 |---|---|---|
 | 前后切题与「提交后立即判分」状态冲突 | 重复计分或答案被覆盖 | 以题目 id 为键保存答案与判定；单测覆盖往返切换 |
-| 结果页返回栈残留练习页 | 返回行为不一致 | 结果页跳转使用 `FLAG_ACTIVITY_CLEAR_TOP` + `SINGLE_TOP` 到课程列表 |
+| 结果页返回栈残留练习页 | 返回行为不一致 | `PracticeActivity` 启动结果页后立即 `finish()`，返回栈无练习页，向上/系统返回均直接回课程列表；不使用 `CLEAR_TOP` |
 | 解析字段诱发课程 JSON 返工 | 旧内容加载失败 | 字段可选且向后兼容；解析失败仅限显式空串 |
 | 字号调整导致小屏裁切 | 布局破损 | 使用 `styles` 统一调整；M6 在最小屏设备/大字号下截图核对 |
 
@@ -80,3 +93,4 @@
 | 日期 | 变更 | 说明 |
 |---|---|---|
 | 2026-11-15 | 初版 | 定义导航、切题、字号、解析 4 项体验任务与 6 条验收标准 |
+| 2026-11-15 | 实施完成 | M5-1..M5-5 全部完成并置为已完成；修正起点事实（非启动页 6 个、题干/选项字号实际来源）、M5-1 依赖（M3 → M4）、M5-5 用例数（53+ → 100）；结果页返回改用「出栈」而非 `CLEAR_TOP`；补充实施结果与验收证据表 |

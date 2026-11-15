@@ -10,14 +10,16 @@
       "prompt": "说话人如何问候对方？",
       "audio": "asset://audio/placeholder_tone.wav",
       "options": ["Good morning", "Good night", "See you"],
-      "answerIndex": 0
+      "answerIndex": 0,
+      "explanation": "Good morning 是早晨问候；Good night 用于道别。"
     },
     {
       "id": "q2",
       "type": "dictation",
       "prompt": "听写你听到的句子",
       "audio": "asset://audio/placeholder_tone.wav",
-      "answer": "How are you"
+      "answer": "How are you",
+      "explanation": "How are you 是常见的问候句式。"
     },
     {
       "id": "q3",

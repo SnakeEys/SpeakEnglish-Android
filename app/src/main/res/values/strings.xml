@@ -24,6 +24,8 @@
     <string name="practice_replay">重听</string>
     <string name="practice_submit">提交答案</string>
     <string name="practice_next">下一题</string>
+    <string name="practice_previous">上一题</string>
+    <string name="practice_explanation_format">解析：%1$s</string>
     <string name="practice_see_result">查看结果</string>
     <string name="practice_feedback_correct">回答正确</string>
     <string name="practice_feedback_wrong">回答错误，正确答案：%1$s</string>

@@ -144,6 +144,37 @@ class LessonJsonParserTest {
         )
     }
 
+    @Test
+    fun parse_explanationOnChoiceQuestion_extracted() {
+        val json = lessonJson(explanation = "A 是最常见的回应。")
+
+        val result = LessonJsonParser.parse(SOURCE_ID, json)
+
+        val lesson = (result as LessonParseResult.Success).lesson
+        assertEquals("A 是最常见的回应。", lesson.questions[0].explanation)
+        assertEquals(null, lesson.questions[1].explanation)
+    }
+
+    @Test
+    fun parse_absentExplanation_isNull() {
+        val result = LessonJsonParser.parse(SOURCE_ID, lessonJson())
+
+        val lesson = (result as LessonParseResult.Success).lesson
+        assertEquals(null, lesson.questions[0].explanation)
+    }
+
+    @Test
+    fun parse_blankExplanation_returnsBlank() {
+        val error = failureOf(
+            LessonJsonParser.parse(SOURCE_ID, lessonJson(explanation = "   ")),
+        )
+
+        assertEquals(
+            LessonError.InvalidField(SOURCE_ID, "questions[0].explanation", FieldErrorReason.BLANK),
+            error,
+        )
+    }
+
     private fun lessonJson(
         id: String = "lesson_01",
         title: String? = "日常问候",
@@ -152,8 +183,10 @@ class LessonJsonParserTest {
         answerIndex: Int = 0,
         dictationId: String = "q2",
         dictationAnswer: String = "How are you",
+        explanation: String? = null,
     ): String {
         val titleLine = title?.let { "  \"title\": \"$it\"," } ?: ""
+        val explanationSuffix = explanation?.let { ",\n          \"explanation\": \"$it\"" }.orEmpty()
         return """
             {
               "id": "$id",
@@ -167,7 +200,7 @@ class LessonJsonParserTest {
                   "prompt": "选一个",
                   "audio": "$audio",
                   "options": ["A", "B"],
-                  "answerIndex": $answerIndex
+                  "answerIndex": $answerIndex$explanationSuffix
                 },
                 {
                   "id": "$dictationId",

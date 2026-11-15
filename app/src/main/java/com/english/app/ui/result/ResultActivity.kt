@@ -5,11 +5,11 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import com.english.app.R
+import com.english.app.ui.common.UpNavigableActivity
 import com.english.app.ui.practice.PracticeActivity
 
-class ResultActivity : AppCompatActivity() {
+class ResultActivity : UpNavigableActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

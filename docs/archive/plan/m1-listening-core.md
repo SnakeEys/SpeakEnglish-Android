@@ -191,3 +191,4 @@ sealed interface PlayerError {
 | 2026-11-11 | 实施完成 | 补充课程 JSON schema、播放器接口（`AudioPlayer`/`PlaybackState`/`PlayerError`）、资源命名约定、当前事实与逐条验收证据；M1-1..M1-7 全部完成，状态置为已完成 |
 | 2026-11-12 | 补齐跟读契约 | 课程 schema 新增可选 `shadowing` 对象（`audio`/`lrc`/`sentences[]` 与 `DUPLICATE_SENTENCE_ID`）；`MediaSource` 新增 `LocalFile`、`PlayerError` 新增 `FileMissing`；补充 LRC 与分段解析规则。M1 既有字段语义不变 |
 | 2026-11-15 | 归档 | 文档移至 docs/archive/plan/，链接深度更新；结论不改写 |
+| 2026-11-15 | 课程 schema 增补 `explanation` | M5-4 为题目对象新增可选字段 `explanation`（存在时必须为非空字符串，空串报 `BLANK`；仅展示，不参与判分）。题目字段表以 [M5 计划](../../plan/m5-learning-experience.md) 为准 |

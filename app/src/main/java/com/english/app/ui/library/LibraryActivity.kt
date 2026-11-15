@@ -7,7 +7,6 @@ import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -18,12 +17,13 @@ import androidx.recyclerview.widget.RecyclerView
 import com.english.app.R
 import com.english.app.domain.model.LibraryItem
 import com.english.app.ui.common.StateView
+import com.english.app.ui.common.UpNavigableActivity
 import com.english.app.ui.shadowing.ShadowingActivity
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import kotlinx.coroutines.launch
 
-class LibraryActivity : AppCompatActivity() {
+class LibraryActivity : UpNavigableActivity() {
 
     private val viewModel: LibraryViewModel by lazy {
         ViewModelProvider(this)[LibraryViewModel::class.java]

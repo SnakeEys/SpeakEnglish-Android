@@ -44,6 +44,10 @@ sealed interface PracticeUiState {
         val submitted: Boolean,
         val correct: Boolean,
         val correctAnswerText: String,
+        val canGoPrevious: Boolean,
+        val canGoNext: Boolean,
+        val allAnswered: Boolean,
+        val explanation: String?,
     ) : PracticeUiState
 }
 
@@ -78,6 +82,9 @@ class PracticeViewModel(
     private var session: PracticeSession? = null
     private var loadJob: Job? = null
 
+    /** 未提交的选择/输入，按题目 id 保存，切题后仍保留。 */
+    private val draftAnswers = mutableMapOf<String, PracticeAnswer>()
+
     init {
         load()
     }
@@ -100,7 +107,8 @@ class PracticeViewModel(
                     }
                     lesson = loaded
                     session = PracticeSession(loaded)
-                    showCurrentQuestion()
+                    draftAnswers.clear()
+                    showQuestion(0)
                 }
             }
         }
@@ -110,12 +118,21 @@ class PracticeViewModel(
         val current = mutableState.value as? PracticeUiState.Question ?: return
         if (current.submitted || !current.isSingleChoice) return
         if (index !in current.options.indices) return
+        val currentSession = session ?: return
+        draftAnswers[currentSession.currentQuestion().id] = PracticeAnswer.Choice(index)
         mutableState.value = current.copy(selectedIndex = index)
     }
 
     fun updateTextAnswer(text: String) {
         val current = mutableState.value as? PracticeUiState.Question ?: return
         if (current.submitted || current.isSingleChoice) return
+        val currentSession = session ?: return
+        val questionId = currentSession.currentQuestion().id
+        if (text.isBlank()) {
+            draftAnswers.remove(questionId)
+        } else {
+            draftAnswers[questionId] = PracticeAnswer.Text(text)
+        }
         mutableState.value = current.copy(textAnswer = text)
     }
 
@@ -133,22 +150,40 @@ class PracticeViewModel(
         }
 
         val outcome: AnswerOutcome = currentSession.submit(answer)
+        val question = currentSession.currentQuestion()
+        draftAnswers.remove(question.id)
         mutableState.value = current.copy(
             submitted = true,
             correct = outcome.correct,
             correctAnswerText = outcome.correctAnswerText,
+            allAnswered = currentSession.allAnswered,
+            explanation = question.explanation,
         )
     }
 
-    fun nextQuestion() {
+    fun goToPrevious() {
         val current = mutableState.value as? PracticeUiState.Question ?: return
-        if (!current.submitted) return
-        val currentSession = session ?: return
+        if (!current.canGoPrevious) return
+        showQuestion(current.index - 1)
+    }
 
-        if (currentSession.advance()) {
-            showCurrentQuestion()
-            return
+    fun goToNext() {
+        val current = mutableState.value as? PracticeUiState.Question ?: return
+        if (!current.canGoNext) return
+        showQuestion(current.index + 1)
+    }
+
+    fun goToNextUnanswered() {
+        if (mutableState.value !is PracticeUiState.Question) return
+        val currentSession = session ?: return
+        if (currentSession.goToNextUnanswered()) {
+            showQuestion(currentSession.currentIndex)
         }
+    }
+
+    fun showResult() {
+        val currentSession = session ?: return
+        if (!currentSession.allAnswered) return
 
         val scorePercent = currentSession.scorePercent()
         progressRepository.save(
@@ -193,23 +228,37 @@ class PracticeViewModel(
         super.onCleared()
     }
 
-    private fun showCurrentQuestion() {
+    private fun showQuestion(index: Int) {
         val currentSession = session ?: return
-        if (currentSession.isFinished) return
+        currentSession.goTo(index)
         val question = currentSession.currentQuestion()
         player.prepare(question.audio)
+        val record = currentSession.currentRecord()
+        val draft = draftAnswers[question.id]
         mutableState.value = PracticeUiState.Question(
             lessonTitle = lesson?.title.orEmpty(),
-            index = currentSession.currentIndex,
+            index = index,
             total = currentSession.total,
             prompt = question.prompt,
             isSingleChoice = question is SingleChoiceQuestion,
             options = (question as? SingleChoiceQuestion)?.options.orEmpty(),
-            selectedIndex = null,
-            textAnswer = "",
-            submitted = false,
-            correct = false,
-            correctAnswerText = "",
+            selectedIndex = when {
+                record?.answer is PracticeAnswer.Choice -> (record.answer as PracticeAnswer.Choice).index
+                draft is PracticeAnswer.Choice -> draft.index
+                else -> null
+            },
+            textAnswer = when {
+                record?.answer is PracticeAnswer.Text -> (record.answer as PracticeAnswer.Text).value
+                draft is PracticeAnswer.Text -> draft.value
+                else -> ""
+            },
+            submitted = record != null,
+            correct = record?.outcome?.correct ?: false,
+            correctAnswerText = record?.outcome?.correctAnswerText.orEmpty(),
+            canGoPrevious = index > 0,
+            canGoNext = index < currentSession.total - 1,
+            allAnswered = currentSession.allAnswered,
+            explanation = if (record != null) question.explanation else null,
         )
     }
 

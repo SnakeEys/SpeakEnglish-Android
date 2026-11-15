@@ -7,7 +7,6 @@ import android.view.View
 import android.widget.Button
 import android.widget.RadioGroup
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -19,6 +18,7 @@ import com.english.app.R
 import com.english.app.data.player.PlaybackState
 import com.english.app.data.player.PlaybackStatus
 import com.english.app.ui.common.StateView
+import com.english.app.ui.common.UpNavigableActivity
 import com.english.app.ui.common.messageRes
 import com.english.app.ui.result.ResultActivity
 import com.google.android.material.radiobutton.MaterialRadioButton
@@ -26,7 +26,7 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.launch
 
-class PracticeActivity : AppCompatActivity() {
+class PracticeActivity : UpNavigableActivity() {
 
     private val viewModel: PracticeViewModel by lazy {
         ViewModelProvider(
@@ -46,7 +46,11 @@ class PracticeActivity : AppCompatActivity() {
     private lateinit var answerInput: TextInputEditText
     private lateinit var feedbackText: TextView
     private lateinit var playbackErrorText: TextView
+    private lateinit var explanationText: TextView
     private lateinit var submitButton: Button
+    private lateinit var previousButton: Button
+    private lateinit var nextButton: Button
+    private var renderedOptions: List<String> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,14 +72,19 @@ class PracticeActivity : AppCompatActivity() {
         answerInput = findViewById(R.id.answerInput)
         feedbackText = findViewById(R.id.feedbackText)
         playbackErrorText = findViewById(R.id.playbackErrorText)
+        explanationText = findViewById(R.id.explanationText)
         submitButton = findViewById(R.id.submitButton)
+        previousButton = findViewById(R.id.previousButton)
+        nextButton = findViewById(R.id.nextButton)
 
         playButton.setOnClickListener { viewModel.onPlayPause() }
         findViewById<Button>(R.id.replayButton).setOnClickListener { viewModel.onReplay() }
+        previousButton.setOnClickListener { viewModel.goToPrevious() }
+        nextButton.setOnClickListener { viewModel.goToNext() }
         submitButton.setOnClickListener {
             val current = viewModel.state.value
             if (current is PracticeUiState.Question && current.submitted) {
-                viewModel.nextQuestion()
+                if (current.allAnswered) viewModel.showResult() else viewModel.goToNextUnanswered()
             } else {
                 viewModel.submitAnswer()
             }
@@ -131,19 +140,21 @@ class PracticeActivity : AppCompatActivity() {
             state.total,
         )
         questionPrompt.text = state.prompt
+        previousButton.isEnabled = state.canGoPrevious
+        nextButton.isEnabled = state.canGoNext
 
         answerGroup.visibility = if (state.isSingleChoice) View.VISIBLE else View.GONE
         answerInputLayout.visibility = if (state.isSingleChoice) View.GONE else View.VISIBLE
         answerInput.isEnabled = !state.submitted
 
         if (state.isSingleChoice) {
-            if (answerGroup.childCount != state.options.size) {
+            if (renderedOptions != state.options) {
                 answerGroup.removeAllViews()
                 state.options.forEachIndexed { index, option ->
                     val radioButton = MaterialRadioButton(this).apply {
                         id = View.generateViewId()
                         text = option
-                        isEnabled = !state.submitted
+                        setTextAppearance(R.style.TextAppearance_SpeakEnglish_PracticeOption)
                         layoutParams = RadioGroup.LayoutParams(
                             RadioGroup.LayoutParams.MATCH_PARENT,
                             RadioGroup.LayoutParams.WRAP_CONTENT,
@@ -152,6 +163,7 @@ class PracticeActivity : AppCompatActivity() {
                     }
                     answerGroup.addView(radioButton)
                 }
+                renderedOptions = state.options
             }
             for (index in 0 until answerGroup.childCount) {
                 val radioButton = answerGroup.getChildAt(index) as MaterialRadioButton
@@ -183,10 +195,16 @@ class PracticeActivity : AppCompatActivity() {
             feedbackText.visibility = View.GONE
         }
 
+        val explanation = state.explanation
+        explanationText.isVisible = explanation != null
+        explanationText.text = explanation?.let {
+            getString(R.string.practice_explanation_format, it)
+        }.orEmpty()
+
         submitButton.text = when {
-            state.submitted && state.index == state.total - 1 -> getString(R.string.practice_see_result)
-            state.submitted -> getString(R.string.practice_next)
-            else -> getString(R.string.practice_submit)
+            !state.submitted -> getString(R.string.practice_submit)
+            state.allAnswered -> getString(R.string.practice_see_result)
+            else -> getString(R.string.practice_next)
         }
         submitButton.isEnabled = state.submitted ||
             if (state.isSingleChoice) {

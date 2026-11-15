@@ -14,12 +14,14 @@ class PracticeSessionTest {
 
     @Test
     fun scorePercent_twoCorrectOfThree_roundsTo67() {
-        val session = PracticeSession(lessonOf(choiceQuestion(), dictationQuestion(), choiceQuestion()))
+        val session = PracticeSession(
+            lessonOf(choiceQuestion(), dictationQuestion(), choiceQuestion(id = "q3", prompt = "再选一个")),
+        )
 
         session.submit(PracticeAnswer.Choice(0))
-        session.advance()
+        session.goToNext()
         session.submit(PracticeAnswer.Text("How are you"))
-        session.advance()
+        session.goToNext()
         session.submit(PracticeAnswer.Choice(1))
 
         assertEquals(2, session.correctCount)
@@ -49,19 +51,17 @@ class PracticeSessionTest {
     }
 
     @Test
-    fun advance_onLastQuestion_returnsFalseAndFinishes() {
-        val session = PracticeSession(lessonOf(choiceQuestion()))
-
-        assertFalse(session.advance())
-        assertTrue(session.isFinished)
-    }
-
-    @Test(expected = IllegalStateException::class)
-    fun submit_twiceForSameQuestion_throws() {
-        val session = PracticeSession(lessonOf(choiceQuestion()))
+    fun submit_twiceForSameQuestion_throwsEvenAfterNavigatingAway() {
+        val session = PracticeSession(lessonOf(choiceQuestion(), dictationQuestion()))
         session.submit(PracticeAnswer.Choice(1))
+        session.goToNext()
+        session.goToPrevious()
 
-        session.submit(PracticeAnswer.Choice(1))
+        val error = runCatching { session.submit(PracticeAnswer.Choice(1)) }.exceptionOrNull()
+
+        assertTrue(error is IllegalStateException)
+        assertEquals(1, session.correctCount)
+        assertEquals(1, session.answeredCount)
     }
 
     @Test
@@ -69,6 +69,98 @@ class PracticeSessionTest {
         val session = PracticeSession(lessonOf())
 
         assertEquals(0, session.scorePercent())
+    }
+
+    @Test
+    fun goToPrevious_afterAnswer_preservesRecordAndOutcome() {
+        val session = PracticeSession(lessonOf(choiceQuestion(), dictationQuestion()))
+
+        session.submit(PracticeAnswer.Choice(1))
+        session.goToNext()
+        session.goToPrevious()
+
+        assertEquals(PracticeAnswer.Choice(1), session.recordAt(0)?.answer)
+        assertEquals(true, session.recordAt(0)?.outcome?.correct)
+        assertEquals(1, session.answeredCount)
+        assertEquals(0, session.currentIndex)
+    }
+
+    @Test
+    fun goToNextUnanswered_skipsAnsweredAndWraps() {
+        val session = PracticeSession(
+            lessonOf(choiceQuestion(), dictationQuestion(), choiceQuestion(id = "q3", prompt = "再选一个")),
+        )
+        session.submit(PracticeAnswer.Choice(1))
+        session.goTo(2)
+        session.submit(PracticeAnswer.Choice(1))
+
+        assertTrue(session.goToNextUnanswered())
+        assertEquals(1, session.currentIndex)
+
+        session.submit(PracticeAnswer.Text("How are you"))
+        assertFalse(session.goToNextUnanswered())
+    }
+
+    @Test
+    fun allAnswered_falseUntilEveryQuestionAnswered() {
+        val session = PracticeSession(lessonOf(choiceQuestion(), dictationQuestion()))
+
+        session.submit(PracticeAnswer.Choice(1))
+        assertFalse(session.allAnswered)
+
+        session.goToNext()
+        session.submit(PracticeAnswer.Text("How are you"))
+        assertTrue(session.allAnswered)
+    }
+
+    @Test
+    fun wrongLists_followQuestionOrderAfterOutOfOrderAnswering() {
+        val session = PracticeSession(
+            lessonOf(choiceQuestion(), dictationQuestion(), choiceQuestion(id = "q3", prompt = "再选一个")),
+        )
+
+        session.goTo(2)
+        session.submit(PracticeAnswer.Choice(0))
+        session.goTo(0)
+        session.submit(PracticeAnswer.Choice(0))
+
+        assertEquals(listOf("选一个", "再选一个"), session.wrongPrompts)
+        assertEquals(listOf("Good night", "Good night"), session.wrongAnswers)
+    }
+
+    @Test
+    fun scorePercent_outOfOrderAnswers_matchesPerQuestionOutcomes() {
+        val session = PracticeSession(
+            lessonOf(choiceQuestion(), dictationQuestion(), choiceQuestion(id = "q3", prompt = "再选一个")),
+        )
+
+        session.goTo(2)
+        session.submit(PracticeAnswer.Choice(1))
+        session.goTo(0)
+        session.submit(PracticeAnswer.Choice(1))
+        session.goTo(1)
+        session.submit(PracticeAnswer.Text("wrong"))
+
+        assertEquals(2, session.correctCount)
+        assertEquals(67, session.scorePercent())
+    }
+
+    @Test
+    fun goTo_outOfRange_throws() {
+        val session = PracticeSession(lessonOf(choiceQuestion()))
+
+        val error = runCatching { session.goTo(1) }.exceptionOrNull()
+
+        assertTrue(error is IllegalArgumentException)
+    }
+
+    @Test
+    fun goToNext_atLastIndexAndPreviousAtFirstIndex_returnFalse() {
+        val session = PracticeSession(lessonOf(choiceQuestion(), dictationQuestion()))
+
+        assertFalse(session.goToPrevious())
+        session.goTo(1)
+        assertFalse(session.goToNext())
     }
 
     private fun lessonOf(vararg questions: Question): Lesson {
@@ -81,10 +173,13 @@ class PracticeSessionTest {
         )
     }
 
-    private fun choiceQuestion(): SingleChoiceQuestion {
+    private fun choiceQuestion(
+        id: String = "q1",
+        prompt: String = "选一个",
+    ): SingleChoiceQuestion {
         return SingleChoiceQuestion(
-            id = "q1",
-            prompt = "选一个",
+            id = id,
+            prompt = prompt,
             audio = MediaSource.Asset("audio/placeholder_tone.wav"),
             options = listOf("Good morning", "Good night"),
             answerIndex = 1,
