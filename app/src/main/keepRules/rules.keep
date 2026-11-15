@@ -5,9 +5,11 @@
 #    JsonObject/JsonElement），不对业务类做反射反序列化，因此字段名不受混淆影响。
 # 2. 播放回调（MediaPlayer.setOnPreparedListener 等）为运行时注册的 lambda，不以反射查找。
 # 3. Manifest 中声明的 Activity 由 AGP 生成的规则保护。
-# 4. release.optimization.packageScope 仅包含 androidx.**、kotlin.**、kotlinx.**（见
-#    app/build.gradle.kts），实测结果与之一致：app/build/outputs/mapping/release/mapping.txt
-#    中没有任何 com.english.app 条目；反编译 release dex 后类名保持
-#    com/english/app/... 原样（未被混淆或裁剪）。
+# 4. release.optimization.enable = true（未限定 packageScope，见 app/build.gradle.kts），
+#    全应用参与 R8 缩减/混淆；app/build/outputs/mapping/release/mapping.txt 中应用自有的
+#    com.english.app 类已被重命名，说明优化确实生效。早期曾用
+#    packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")，实测在 Android 9 设备上
+#    启动即崩（Unable to get provider androidx.startup.InitializationProvider:
+#    NoClassDefFoundError: kotlin/collections/h），因此改为全量作用域；不要退回该写法。
 #
 # 新增反射、序列化、JS 接口或动态类名查找时，必须在此补规则，并写明保护对象与原因。

@@ -9,13 +9,19 @@
 
 ## 当前状态
 
-当前状态：M0–M3 已完成——听力闭环（首页 → 课程列表 → 播放 → 作答 → 结果，进度跨会话保留）、跟读录制与回放（示范分段播放 → 录音 / 长按跟读 → 回放；LRC 或 `startMs`/`endMs` 分段）、统一加载/空态/错误态、深色主题适配、release 版本与签名（`1.0.0` / `10000`，本地 `keystore.properties` 注入，示例见 `keystore.properties.example`）。
+当前状态：M0–M6 全部完成，版本 `1.1.0 (10100)`。
 
-M4 已实现远程内容库与真实音频：首页新增「内容库」入口，拉取远程 `library.json`（类目筛选、每页 20 条、版本未变不重写缓存、离线回退缓存并提示）、远程 MP3 流式播放（失败提示 `playback_error_network`），以及基于远程 LRC 的跟读（分段数等于有效 LRC 行数，缺少 LRC 的条目不进入跟读）。M4 已于设备 `98895a454f43504c51` 通过验收（线上 40 条 / 7 类目、筛选与分页、远程播放、30 段 LRC 跟读、断网与缺 LRC 提示）。发音评分暂缓，契约保留在 M2 计划。听力课程内容仍来自 `app/src/main/assets/lessons/*.json`，本地课程音频暂用 `assets/audio/placeholder_tone.wav` 占位。
+- 听力闭环：首页 → 课程列表 → 播放 → 作答 → 结果（含解析与错题回顾），进度跨会话保留。
+- 跟读录制与回放：示范分段播放 → 录音 / 长按跟读 → 回放；LRC 或 `startMs`/`endMs` 分段。
+- 远程内容库：首页「内容库」入口，拉取远程 `library.json`（类目筛选、每页 20 条、版本未变不重写缓存、离线回退缓存并提示 `library_stale_notice`）；远程 MP3 流式播放（失败提示 `playback_error_network`）；基于远程 LRC 的跟读。
+- 学习体验：6 个非启动页支持 ActionBar 出栈返回、练习页上一题/下一题与按题目保留作答、字号层级（题干 20sp，题号/选项/解析 16sp）、课程 JSON 可选 `explanation`。
+- 质量：JVM 单元测试 100 个（0 失败）、仪器测试 3 个（`HomeActivityTest`）、`lintDebug` 0 error / 22 warning。
+- 设备验收（`98895a454f43504c51`：SM-G9500 / Android 9）：三路径走查、浅色/深色与大字号逐页视觉核对、降级路径演练、冷启动与内存实测全部完成，`logcat` 无 `FATAL`。
+- 签名：release 通过根目录 `keystore.properties` 注入，沿用仓库内 `release-keystore.jks`（`CN=SpeakEnglish Local Verification`）。**该密钥口令弱且不入库分发，只可用于内部/测试分发；对外上架前必须更换**（换后已安装用户需卸载重装）。
 
-M5 已实现学习体验补齐：6 个非启动页支持 ActionBar 返回（出栈语义，跟读页从内容库进入即回内容库）、练习页上一题/下一题且按题目保留作答与判分、`styles.xml` 字号层级（题干 20sp，题号/选项/解析 16sp）、课程 JSON 可选 `explanation` 在提交后展示。JVM 单元测试 100 个；导航、切题与解析已在设备 `98895a454f43504c51` 走查。
+发音评分暂缓（负责人决定，不计为遗漏），契约保留在 M2 计划。听力课程内容仍来自 `app/src/main/assets/lessons/*.json`，本地课程音频暂用 `assets/audio/placeholder_tone.wav` 占位；内容库条目使用真实远端音频。
 
-当前路线图（M4–M6）：[M4 远程内容库与真实音频](docs/plan/m4-remote-library.md)（已完成）→ [M5 学习体验与练习导航](docs/plan/m5-learning-experience.md)（已完成）→ [M6 设备验收与 1.1.0 发布](docs/plan/m6-device-release.md)（下一步）。M0–M3 阶段计划已归档至 `docs/archive/plan/`，索引见 [docs/archive/README.md](docs/archive/README.md)；M3 的设备相关验收（截图、安装走查、降级演练、性能实测）仍以「未覆盖（无连接设备）」记录，由 M6 关闭；M4 的验收 3、4 已在设备验证，见 [docs/release-checklist.md](docs/release-checklist.md)。
+阶段计划全部归档：M0–M6 见 [docs/archive/plan/](docs/archive/plan/)，索引见 [docs/archive/README.md](docs/archive/README.md)；M6 的验收结论与实测数值见 [archive/plan/m6-device-release.md](docs/archive/plan/m6-device-release.md) 与 [docs/release-checklist.md](docs/release-checklist.md)。
 
 ## 构建与验证
 
@@ -39,9 +45,9 @@ M5 已实现学习体验补齐：6 个非启动页支持 ActionBar 返回（出�
 | [docs/archive/plan/m1-listening-core.md](docs/archive/plan/m1-listening-core.md) | M1 听力练习闭环的计划与验收标准 |
 | [docs/archive/plan/m2-speaking-scoring.md](docs/archive/plan/m2-speaking-scoring.md) | M2 跟读与发音评分的计划、评分口径与验收标准 |
 | [docs/archive/plan/m3-polish-release.md](docs/archive/plan/m3-polish-release.md) | M3 打磨与发布准备的计划与验收标准 |
-| [docs/plan/m4-remote-library.md](docs/plan/m4-remote-library.md) | M4 远程内容库契约、缓存、远程播放与跟读 |
-| [docs/plan/m5-learning-experience.md](docs/plan/m5-learning-experience.md) | M5 导航、切题、字号与题目解析 |
-| [docs/plan/m6-device-release.md](docs/plan/m6-device-release.md) | M6 设备验收、仪器测试与 1.1.0 发布 |
+| [docs/archive/plan/m4-remote-library.md](docs/archive/plan/m4-remote-library.md) | M4 远程内容库契约、缓存、远程播放与跟读 |
+| [docs/archive/plan/m5-learning-experience.md](docs/archive/plan/m5-learning-experience.md) | M5 导航、切题、字号与题目解析 |
+| [docs/archive/plan/m6-device-release.md](docs/archive/plan/m6-device-release.md) | M6 设备验收、仪器测试与 1.1.0 发布 |
 | [docs/reference/voa-library-sample.json](docs/reference/voa-library-sample.json) | 远程内容库接口样例（20 条，仅作契约参考） |
 | [docs/archive/README.md](docs/archive/README.md) | 已完成阶段的计划文档归档索引 |
 | [docs/visual-audit.md](docs/visual-audit.md) | 页面 × 主题视觉核对矩阵与对比度计算 |

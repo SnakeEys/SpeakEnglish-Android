@@ -2,9 +2,9 @@
 
 三条路径的触发步骤、预期文案、可恢复操作与执行结果。文案键名与中文均以 `app/src/main/res/values/strings.xml` 为准。
 
-环境说明：2026-11-15 起接入设备 `98895a454f43504c51`（`adb devices` 有 1 台）；第 1 节已在设备复测通过，第 2 节仍未演练，第 3 节不适用。无设备时执行的项继续按 [M6-2](plan/m6-device-release.md) 回填。
+环境说明：2026-11-15 在真机 `98895a454f43504c51`（SM-G9500 / Android 9 / SDK 28）上完成三条结论：第 1 节通过（离线缓存 + 远程音频错误文案）、第 2 节通过（拒绝麦克风权限的错误态与恢复）、第 3 节不适用（识别服务未引入）。
 
-> 适用范围：M4 已实现远程播放与网络错误模型（`PlayerError.RemoteFailed`），第 1 节按新文案 `playback_error_network` 与内容库离线缓存重写，并已在设备复测通过；第 2 节保留待 M6 演练。
+> 适用范围：M4 已实现远程播放与网络错误模型（`PlayerError.RemoteFailed`），第 1 节按新文案 `playback_error_network` 与内容库离线缓存重写，并已在设备复测通过；第 2 节由 M6-2 在设备演练完成。
 
 ## 1. 网络不可用 / 远程音频加载失败
 
@@ -41,7 +41,7 @@ M4 起 `MediaSource.Remote` 由 `MediaPlayerAudioPlayer` 通过 `RemoteUrl.encod
 - 点「重试」→ `ShadowingViewModel.onRetry()` 清除文案与「前往设置」。
 - 点「前往设置」→ `ShadowingActivity.openAppSettings()` 依次尝试应用详情页、系统设置页；授予权限返回后再点录音可正常录制。
 
-执行结果：**未覆盖（无连接设备）**。
+执行结果：**通过（设备 `98895a454f43504c51`，2026-11-15）**。`adb shell pm revoke com.english.app android.permission.RECORD_AUDIO` + `am force-stop` 后从首页「口语跟读」→「日常问候」→「点击/长按跟读」，系统弹窗「是否允许SpeakEnglish录制音频？」选「拒绝」；页面随即显示「需要录音权限才能跟读」+「重试」+「前往设置」。点「重试」后文案与按钮消失，重新点录音会再次弹权限窗；再次拒绝后点「前往设置」跳到 `com.android.settings/.applications.InstalledAppDetails`（应用详情页）。`pm grant` 恢复权限后返回，点录音正常进入「正在录音，点击结束」，可正常结束并回放。
 
 ## 3. 识别服务缺失
 
@@ -62,7 +62,7 @@ grep -rn "SpeechRecognizer\|RecognitionService\|RecognizerIntent" app/src/main
 | 路径 | 文案键 | 可恢复操作 | 结果 |
 |---|---|---|---|
 | 无网络 / 远程音频 | `playback_error_network`、`library_stale_notice` | 恢复网络后「刷新」/「重试」 | 通过（设备 `98895a454f43504c51`） |
-| 拒绝麦克风权限 | `shadowing_error_permission` | 「重试」「前往设置」 | 未覆盖（设备已接入，未演练） |
+| 拒绝麦克风权限 | `shadowing_error_permission`、`shadowing_open_settings`、`state_retry` | 「重试」「前往设置」（`pm grant` 后恢复） | 通过（设备 `98895a454f43504c51`） |
 | 识别服务缺失 | — | — | 不适用（`grep` 命中 0） |
 
 ## 变更记录
@@ -72,4 +72,6 @@ grep -rn "SpeechRecognizer\|RecognitionService\|RecognizerIntent" app/src/main
 | 2026-11-13 | 初版 | 记录三条降级路径、文案与未覆盖状态 |
 | 2026-11-15 | 范围校正 | 修正暂缓任务范围为 M2-3/4/5/7；标注第 1 节在 M4 远程播放落地后必须改写；设备项转 M6 回填；补变更记录表 |
 | 2026-11-15 | M4 改写第 1 节 | 远程播放落地后按 `playback_error_network` 与 `library_stale_notice` 重写网络降级路径；汇总表同步 |
-| 2026-11-15 | 设备复测 | 第 1 节在设备 `98895a454f43504c51` 通过（离线缓存提示与网络音频错误文案）；第 2 节仍未演练 |
+| 2026-11-15 | 设备复测 | 第 1 节在设备 `98895a454f43504c51` 通过（离线缓存提示与网络音频错误文案） |
+| 2026-11-15 | M6-2 第 2 节演练 | `pm revoke` → 点跟读 → 拒绝 → 错误文案 + 「重试」+「前往设置」；「重试」清除错误、「前往设置」跳应用详情页、`pm grant` 后录制恢复 |
+| 2026-11-15 | 证据口径 | 第 2 节与汇总表改为设备操作步骤与界面文案记录，过程材料不纳入仓库 |

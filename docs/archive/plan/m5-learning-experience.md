@@ -1,6 +1,6 @@
 # M5 计划：学习体验与练习导航
 
-> 状态：**已完成**。上级文档：[roadmap.md](../roadmap.md) · 流程规范：[development-process.md](../development-process.md) · 前置阶段：[M4 远程内容库](m4-remote-library.md)
+> 状态：**已完成并归档**（2026-11-15）。上级文档：[roadmap.md\](../../roadmap.md) · 流程规范：[development-process.md\](../../development-process.md) · 前置阶段：[M4 远程内容库](m4-remote-library.md)
 
 ## 阶段目标
 
@@ -11,7 +11,7 @@
 - 共 7 个 Activity，其中 6 个非启动页（课程列表、内容库、练习、结果、跟读列表、跟读页）均由 ActionBar 承载标题，但未启用 `setDisplayHomeAsUpEnabled`；系统返回依赖返回栈。
 - `PracticeViewModel` 以顺序推进为主，无回看已答题目的入口。
 - 题干使用 `?attr/textAppearanceHeadline6`（20sp）；选项字号来自控件默认样式，未在布局中显式定义。
-- 题目 schema 无解析字段（见 [M1 课程 schema](../archive/plan/m1-listening-core.md)）。
+- 题目 schema 无解析字段（见 [M1 课程 schema\](../../archive/plan/m1-listening-core.md)）。
 - `docs/temp.txt` 记录的「项目未进入 git 跟踪」已过期：仓库已跟踪 105 个文件、2 次提交，本条不再列入任务。
 
 ## 范围
@@ -60,7 +60,7 @@
 5. `.\gradlew.bat assembleDebug`、`.\gradlew.bat testDebugUnitTest`、`.\gradlew.bat lintDebug` 全部退出码 0。
 6. 所有新增可见文案位于 `strings.xml`，`HardcodedText` 无新增。
 
-设备截图（浅/深色、大字号）在 [M6](m6-device-release.md) 统一回填；无设备不影响本阶段的逻辑验收。
+浅/深色与大字号视觉核对在 [M6](m6-device-release.md) 统一执行并把结论写入 [visual-audit.md](../../visual-audit.md)；无设备不影响本阶段的逻辑验收。
 
 ## 实施结果与验收证据
 
@@ -73,7 +73,7 @@
 | 5 | 通过 | `assembleDebug`、`testDebugUnitTest`（100 个用例、0 失败）、`lintDebug`（0 errors / 22 warnings）退出码 0 |
 | 6 | 通过 | 新增 `practice_previous`、`practice_explanation_format`；`assembleDebug` 与 `lintDebug` 均无新 `HardcodedText` |
 
-设备走查命令：`./gradlew.bat installDebug` → `adb shell am start -n com.english.app/.ui.home.HomeActivity` → `adb shell uiautomator dump /sdcard/ui.xml` + `adb pull`，按 dump 中 `bounds` 点击。截图仍按约定由 M6-2 回填。
+设备走查命令：`./gradlew.bat installDebug` → `adb shell am start -n com.english.app/.ui.home.HomeActivity` → `adb shell uiautomator dump /sdcard/ui.xml` + `adb pull`，按 dump 中 `bounds` 点击。视觉核对仍按约定由 M6-2 执行。
 
 ## 风险与缓解
 
@@ -82,11 +82,11 @@
 | 前后切题与「提交后立即判分」状态冲突 | 重复计分或答案被覆盖 | 以题目 id 为键保存答案与判定；单测覆盖往返切换 |
 | 结果页返回栈残留练习页 | 返回行为不一致 | `PracticeActivity` 启动结果页后立即 `finish()`，返回栈无练习页，向上/系统返回均直接回课程列表；不使用 `CLEAR_TOP` |
 | 解析字段诱发课程 JSON 返工 | 旧内容加载失败 | 字段可选且向后兼容；解析失败仅限显式空串 |
-| 字号调整导致小屏裁切 | 布局破损 | 使用 `styles` 统一调整；M6 在最小屏设备/大字号下截图核对 |
+| 字号调整导致小屏裁切 | 布局破损 | 使用 `styles` 统一调整；M6 在最小屏设备/大字号下逐页核对 |
 
 ## 文档同步
 
-课程 schema（`explanation`）、导航约定、字号层级变化后，必须同步更新本文档、[m1-listening-core.md](../archive/plan/m1-listening-core.md)（只追加修正行）、[roadmap.md](../roadmap.md)、[visual-audit.md](../visual-audit.md)。规则见 [doc-update-policy.md](../doc-update-policy.md)。
+课程 schema（`explanation`）、导航约定、字号层级变化后，必须同步更新本文档、[m1-listening-core.md\](../../archive/plan/m1-listening-core.md)（只追加修正行）、[roadmap.md\](../../roadmap.md)、[visual-audit.md\](../../visual-audit.md)。规则见 [doc-update-policy.md\](../../doc-update-policy.md)。
 
 ## 变更记录
 
@@ -94,3 +94,5 @@
 |---|---|---|
 | 2026-11-15 | 初版 | 定义导航、切题、字号、解析 4 项体验任务与 6 条验收标准 |
 | 2026-11-15 | 实施完成 | M5-1..M5-5 全部完成并置为已完成；修正起点事实（非启动页 6 个、题干/选项字号实际来源）、M5-1 依赖（M3 → M4）、M5-5 用例数（53+ → 100）；结果页返回改用「出栈」而非 `CLEAR_TOP`；补充实施结果与验收证据表 |
+| 2026-11-15 | 归档 | 计划移入 `docs/archive/plan/`；相对链接深度由 `../` 修正为 `../../`；M6 已在设备复核导航、切题与解析 |
+| 2026-11-15 | 证据口径 | 视觉与字号核对结论统一写入 visual-audit.md，与 M6 最终口径一致 |

@@ -1,6 +1,6 @@
 # M4 计划：远程内容库与真实音频
 
-> 状态：**实现完成，验收 1–7 通过**（验收 2、5 与分页/分段为 JVM 证据；验收 3、4 于设备 `98895a454f43504c51` 实测通过）。上级文档：[roadmap.md](../roadmap.md) · 流程规范：[development-process.md](../development-process.md) · 前置阶段：[M3 打磨与发布](../archive/plan/m3-polish-release.md)
+> 状态：**实现完成，验收 1–7 通过**，并归档（2026-11-15）（验收 2、5 与分页/分段为 JVM 证据；验收 3、4 于设备 `98895a454f43504c51` 实测通过）。上级文档：[roadmap.md\](../../roadmap.md) · 流程规范：[development-process.md\](../../development-process.md) · 前置阶段：[M3 打磨与发布\](../../archive/plan/m3-polish-release.md)
 
 ## 阶段目标
 
@@ -12,7 +12,7 @@
 - `MediaSource.Remote` 已建模，但 `MediaPlayerAudioPlayer.prepare()` 直接返回 `PlayerError.UnsupportedSource`。
 - `AndroidManifest.xml` 未声明 `INTERNET` 权限；`app/src/androidTest/` 无测试文件。
 - 跟读内容模型 `ShadowingContent(audio, lrcAssetPath, sentences)` 只支持 asset 内 LRC；分段解析为纯函数 `ShadowingSegmentResolver`。
-- 远程库样例见 [reference/voa-library-sample.json](../reference/voa-library-sample.json)（20 条，7 个类目），仅作接口样例，正式契约以本文档为准。
+- 远程库样例见 [reference/voa-library-sample.json\](../../reference/voa-library-sample.json)（20 条，7 个类目），仅作接口样例，正式契约以本文档为准。
 - 远程库不提供题目、选项与答案，只有音频、纯文本与 LRC。**因此 M4 不把远程内容接入听力答题**，只接入跟读/精听播放。
 
 ## 远程库数据契约（唯一契约）
@@ -135,7 +135,7 @@ flowchart LR
 
 ## 文档同步
 
-远程库 schema、缓存语义、`PlayerError` 新变体、跟读来源参数变化后，必须同步更新本文档、[roadmap.md](../roadmap.md)、[degradation-paths.md](../degradation-paths.md)、[release-checklist.md](../release-checklist.md)。规则见 [doc-update-policy.md](../doc-update-policy.md)。
+远程库 schema、缓存语义、`PlayerError` 新变体、跟读来源参数变化后，必须同步更新本文档、[roadmap.md\](../../roadmap.md)、[degradation-paths.md\](../../degradation-paths.md)、[release-checklist.md\](../../release-checklist.md)。规则见 [doc-update-policy.md\](../../doc-update-policy.md)。
 
 ## 变更记录
 
@@ -143,3 +143,4 @@ flowchart LR
 |---|---|---|
 | 2026-11-15 | 初版 | 定义远程库契约、缓存语义、7 个任务与 7 条验收标准；明确不接入听力答题 |
 | 2026-11-15 | 实现完成 | M4-1…M4-7 落地；明确版本未变仍需请求 `library.json`；筛选项由 `items` 派生；网络 URL 路径段百分号编码；验收 3、4 已在设备 `98895a454f43504c51` 通过 |
+| 2026-11-15 | 归档 | 计划移入 `docs/archive/plan/`；相对链接深度由 `../` 修正为 `../../`；M6 已在设备复核内容库与远程跟读可用 |

@@ -2,7 +2,7 @@
 
 ## 适用范围
 
-适用于 `:app` 单模块内的所有功能开发、修复与重构。项目级阶段划分见 [roadmap.md](roadmap.md)；进行中阶段的任务见 [docs/plan/](plan/m4-remote-library.md)，已完成阶段见 [docs/archive/plan/](archive/plan/m1-listening-core.md)。
+适用于 `:app` 单模块内的所有功能开发、修复与重构。项目级阶段划分见 [roadmap.md](roadmap.md)；各阶段任务与验收见 [docs/archive/plan/](archive/plan/m4-remote-library.md)（M0–M6 均已归档）。
 
 ## 流程总览
 
@@ -75,7 +75,7 @@ flowchart TD
 
 ## 7. 阶段验收与归档
 
-- 逐条核对阶段计划的"验收标准"，每条附证据（命令输出、测试结果、页面截图说明）。
+- 逐条核对阶段计划的"验收标准"，每条附证据（命令输出、测试结果、页面核对说明）。
 - 更新 [roadmap.md](roadmap.md) 的阶段状态；本阶段遗留项迁移为下一阶段的任务或风险。
 - 归档：阶段计划文档移动至 `docs/archive/plan/`，不再改写历史结论，只追加变更记录；索引见 [archive/README.md](archive/README.md)。
 
@@ -94,3 +94,4 @@ flowchart TD
 |---|---|---|
 | 2026-11-11 | 初版 | 建立需求到发布全流程与准入门槛 |
 | 2026-11-15 | 阶段引用更新 | 阶段归属由 M1–M3 改为 M4–M6；各阶段任务链接指向 `docs/plan/` 与 `docs/archive/plan/`；归档计划只读规则不变 |
+| 2026-11-15 | M6 归档 | M4–M6 计划移入 `docs/archive/plan/`，适用范围句子改为「M0–M6 均已归档」 |

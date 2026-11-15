@@ -13,9 +13,9 @@
 | [archive/plan/m1-listening-core.md](archive/plan/m1-listening-core.md) | M1（已归档） | 听力闭环任务与验收 | 课程 schema、播放器接口变化 |
 | [archive/plan/m2-speaking-scoring.md](archive/plan/m2-speaking-scoring.md) | M2（已归档） | 跟读与评分任务与契约 | 评分字段语义、Provider 接口、权限变化 |
 | [archive/plan/m3-polish-release.md](archive/plan/m3-polish-release.md) | M3（已归档） | 打磨与发布准备 | 版本策略、签名方案、keep 规则约定变化 |
-| [plan/m4-remote-library.md](plan/m4-remote-library.md) | M4 | 远程库契约、缓存语义、远程播放与跟读 | 远程库 schema、`PlayerError` 变体、缓存策略变化 |
-| [plan/m5-learning-experience.md](plan/m5-learning-experience.md) | M5 | 导航、切题、字号、题目解析 | 课程 schema（`explanation`）、导航约定变化 |
-| [plan/m6-device-release.md](plan/m6-device-release.md) | M6 | 设备验收、仪器测试、1.1.0 发布 | 版本号、签名、设备证据与性能数值更新 |
+| [archive/plan/m4-remote-library.md](archive/plan/m4-remote-library.md) | M4（已归档） | 远程库契约、缓存语义、远程播放与跟读 | 远程库 schema、`PlayerError` 变体、缓存策略变化 |
+| [archive/plan/m5-learning-experience.md](archive/plan/m5-learning-experience.md) | M5（已归档） | 导航、切题、字号、题目解析 | 课程 schema（`explanation`）、导航约定变化 |
+| [archive/plan/m6-device-release.md](archive/plan/m6-device-release.md) | M6（已归档） | 设备验收、仪器测试、1.1.0 发布 | 版本号、签名、设备证据与性能数值更新 |
 | [archive/README.md](archive/README.md) | 全局 | 归档索引与归档状态 | 计划文档归档/取消归档 |
 | [visual-audit.md](visual-audit.md) | M3 建立，M6 回填 | 页面 × 主题检查矩阵、对比度计算、修复项 | 新增页面/布局、主题或颜色资源变化 |
 | [performance-baseline.md](performance-baseline.md) | M3 建立，M6 实测回填 | 冷启动、录音内存与内容库加载基线 | 启动路径、录音实现、网络播放或采样参数变化 |
@@ -35,9 +35,9 @@
 | 构建任务名或阈值变化 | development-process.md（质量门槛表） |
 | 新增阶段或调整阶段顺序 | roadmap.md、相关计划文档的开头引用 |
 | 修改跨阶段契约（播放器接口、评分字段、课程 schema） | 契约定义所在文档 + 引用它的计划文档 |
-| 修改远程库 schema、缓存语义或播放错误模型 | plan/m4-remote-library.md、roadmap.md、degradation-paths.md |
+| 修改远程库 schema、缓存语义或播放错误模型 | archive/plan/m4-remote-library.md、roadmap.md、degradation-paths.md |
 | 新增页面/模块 | 对应阶段计划的"任务拆解"与"验收标准" |
-| 发布方式变化（签名、版本号策略） | archive/plan/m3-polish-release.md、release-checklist.md、plan/m6-device-release.md、README.md（若影响构建命令） |
+| 发布方式变化（签名、版本号策略） | archive/plan/m3-polish-release.md、release-checklist.md、archive/plan/m6-device-release.md、README.md（若影响构建命令） |
 | 审核维度变化 | review-checklist.md |
 | 文档增删 | doc-update-policy.md（清单表）、README.md（索引） |
 | 计划文档归档或取消归档 | roadmap.md、README.md、doc-update-policy.md、archive/README.md |
@@ -88,3 +88,4 @@ flowchart LR
 | 2026-11-13 | 增补 M3 文档 | 清单加入 visual-audit、performance-baseline、degradation-paths、release-checklist |
 | 2026-11-15 | 归档 M1–M3 计划 | 文档清单与链接改为 docs/archive/plan/；新增归档索引与归档触发事件 |
 | 2026-11-15 | 新增 M4–M6 文档归属 | 文档清单加入 docs/plan/m4–m6；visual-audit/performance-baseline/degradation-paths 标注 M6 回填；触发矩阵加入远程库契约 |
+| 2026-11-15 | 归档 M4–M6 计划 | 文档清单与触发矩阵路径改为 `archive/plan/m4–m6`，归属标注「已归档」；`docs/plan/` 当前为空 |
