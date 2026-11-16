@@ -16,6 +16,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.addCallback
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.Lifecycle
@@ -80,7 +81,11 @@ class ArticleDetailActivity : UpNavigableActivity() {
         stateView = findViewById(R.id.stateView)
 
         setSupportActionBar(toolbar)
+        supportActionBar?.setDisplayShowTitleEnabled(false)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        toolbar.post {
+            toolbar.navigationIcon?.setTint(ContextCompat.getColor(this, R.color.appbar_on_color))
+        }
         collapsingToolbar.title = LibraryTitle.displayTitle(parsed.title)
 
         playButton.setOnClickListener { viewModel.togglePlayback() }

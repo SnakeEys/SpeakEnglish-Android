@@ -4,7 +4,8 @@
 
     <item
         android:id="@+id/actionCache"
+        android:icon="@drawable/ic_cache"
         android:title="@string/detail_cache"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="always" />
 
 </menu>
