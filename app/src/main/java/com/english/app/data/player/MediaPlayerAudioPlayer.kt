@@ -89,6 +89,13 @@ class MediaPlayerAudioPlayer(private val assets: AssetManager) : AudioPlayer {
         machine.updatePosition(clamped)
     }
 
+    override fun currentPositionMs(): Long =
+        try {
+            player.currentPosition.toLong()
+        } catch (e: IllegalStateException) {
+            0L
+        }
+
     override fun release() {
         player.release()
         machine.released()
