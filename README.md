@@ -17,7 +17,7 @@
 - 学习体验：6 个非启动页支持 ActionBar 出栈返回、练习页上一题/下一题与按题目保留作答、字号层级（题干 20sp，题号/选项/解析 16sp）、课程 JSON 可选 `explanation`。
 - 质量：JVM 单元测试 100 个（0 失败）、仪器测试 3 个（`HomeActivityTest`）、`lintDebug` 0 error / 22 warning。
 - 设备验收（`98895a454f43504c51`：SM-G9500 / Android 9）：三路径走查、浅色/深色与大字号逐页视觉核对、降级路径演练、冷启动与内存实测全部完成，`logcat` 无 `FATAL`。
-- 签名：release 通过根目录 `keystore.properties` 注入，沿用仓库内 `release-keystore.jks`（`CN=SpeakEnglish Local Verification`）。**该密钥口令弱且不入库分发，只可用于内部/测试分发；对外上架前必须更换**（换后已安装用户需卸载重装）。
+- 签名：release 通过根目录 `keystore.properties` 注入，沿用本机根目录 `release-keystore.jks`（gitignore，不入库；`CN=SpeakEnglish Local Verification`）。**该密钥口令弱且不入库分发，只可用于内部/测试分发；对外上架前必须更换**（换后已安装用户需卸载重装）。
 
 发音评分暂缓（负责人决定，不计为遗漏），契约保留在 M2 计划。听力课程内容仍来自 `app/src/main/assets/lessons/*.json`，本地课程音频暂用 `assets/audio/placeholder_tone.wav` 占位；内容库条目使用真实远端音频。
 
@@ -51,7 +51,7 @@
 | [docs/reference/voa-library-sample.json](docs/reference/voa-library-sample.json) | 远程内容库接口样例（20 条，仅作契约参考） |
 | [docs/archive/README.md](docs/archive/README.md) | 已完成阶段的计划文档归档索引 |
 | [docs/visual-audit.md](docs/visual-audit.md) | 页面 × 主题视觉核对矩阵与对比度计算 |
-| [docs/performance-baseline.md](docs/performance-baseline.md) | 冷启动与录音内存的静态性能基线 |
+| [docs/performance-baseline.md](docs/performance-baseline.md) | 冷启动、录音内存与内容库加载的基线及 M6 实测值 |
 | [docs/degradation-paths.md](docs/degradation-paths.md) | 无网络/无麦克风权限/识别服务缺失的降级路径 |
 | [docs/release-checklist.md](docs/release-checklist.md) | 版本、签名、产物路径与发布验证检查单 |
 | [docs/review-checklist.md](docs/review-checklist.md) | 内容审核清单（事实、一致性、可验证性、格式、范围） |
@@ -68,3 +68,10 @@ app/src/androidTest/java/…           仪器测试
 gradle/libs.versions.toml            依赖与版本唯一来源
 docs/                                项目管理文档
 ```
+
+## 变更记录
+
+| 日期 | 变更 | 说明 |
+|---|---|---|
+| 2026-11-15 | 当前状态更新 | M0–M6 完成，版本 `1.1.0 (10100)`；补远程内容库、设备验收与签名的分发限制 |
+| 2026-11-15 | 审计修正 | 签名文件改为本机 gitignore 文件；性能基线说明加入 M6 实测；同步文档索引 |

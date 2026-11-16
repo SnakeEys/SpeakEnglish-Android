@@ -27,7 +27,7 @@
 | M0 | 工程基线 | 已完成 | 可构建的 `:app` 骨架、版本目录、仓库规范 | 本文档（基线章节） |
 | M1 | 听力练习闭环 | 已完成 | 首页、听力课程列表、播放器、题目、结果与进度 | [archive/plan/m1-listening-core.md](archive/plan/m1-listening-core.md) |
 | M2 | 跟读与发音评分 | 已完成（评分暂缓，范围改为录制与回放） | 录音/回放、跟读页；评分管线、评分结果页、评分 Provider 抽象暂缓 | [archive/plan/m2-speaking-scoring.md](archive/plan/m2-speaking-scoring.md) |
-| M3 | 打磨与发布准备 | 已完成（设备相关验收记录为未覆盖） | 体验完善、性能与体积优化、发布物料与检查单 | [archive/plan/m3-polish-release.md](archive/plan/m3-polish-release.md) |
+| M3 | 打磨与发布准备 | 已完成（设备项由 M6 关闭） | 体验完善、性能与体积优化、发布物料与检查单 | [archive/plan/m3-polish-release.md](archive/plan/m3-polish-release.md) |
 | M4 | 远程内容库与真实音频 | 已完成（验收含设备 3、4） | 远程库拉取/筛选/分页/缓存、远程 MP3 播放、远程 LRC 跟读 | [archive/plan/m4-remote-library.md](archive/plan/m4-remote-library.md) |
 | M5 | 学习体验与练习导航 | 已完成 | 层级返回、题目前后切换、字号层级、题目解析 | [archive/plan/m5-learning-experience.md](archive/plan/m5-learning-experience.md) |
 | M6 | 设备验收与 1.1.0 发布 | 已完成 | 设备走查与视觉核对、降级/性能实测、3 个仪器用例、已签名 1.1.0 发布 | [archive/plan/m6-device-release.md](archive/plan/m6-device-release.md) |
@@ -74,7 +74,7 @@ flowchart LR
 
 ## 归档
 
-M0–M6 阶段计划已归档至 [docs/archive/plan/](archive/plan/)，索引见 [archive/README.md](archive/README.md)。归档文档不再改写历史结论，仅追加变更记录；`docs/plan/` 当前为空，新阶段计划重新建立。
+M0–M6 阶段计划已归档至 [docs/archive/plan/](archive/plan/)，索引见 [archive/README.md](archive/README.md)。归档文档的历史结论与验收结果不改写；事实性错误可修正并追加变更记录。当前无进行中的阶段计划（`docs/plan/` 目录不存在，需新立项时创建）。
 
 ## 阶段准入与准出总则
 
@@ -83,9 +83,9 @@ M0–M6 阶段计划已归档至 [docs/archive/plan/](archive/plan/)，索引见
 | 准入（进入阶段） | 上一阶段准出项全部通过；本阶段计划文档已评审通过；数据/接口契约已写入文档 |
 | 准出（结束阶段） | 阶段计划的"验收标准"逐条有证据；`assembleDebug`、`testDebugUnitTest`、`lintDebug` 全绿；文档已同步更新（见 [doc-update-policy.md](doc-update-policy.md)）；设备项未覆盖时只能标记「实现完成，验收未覆盖」 |
 
-## 非目标（M4–M6）
+## 非目标（M0–M6 已交付范围）
 
-以下内容不在当前路线图范围内，除非另行立项：
+以下内容不在 M0–M6 已交付范围内；后续是否纳入由新立项决定：
 
 - 发音评分（暂缓，见上）、自动出题、远程题库。
 - CI 流水线、应用商店上架与运营、灰度发布。
@@ -107,4 +107,5 @@ M0–M6 阶段计划已归档至 [docs/archive/plan/](archive/plan/)，索引见
 | 2026-11-15 | 新增 M4–M6 与审计修正 | 删除「M2 评分结果数据决定 M3 复习/统计」的失效依赖；新增远程内容库、体验完善、设备验收三阶段；评分明确记为负责人决定暂缓；现状补 git、`INTERNET`、仪器测试事实 |
 | 2026-11-15 | M4 完成 | M4 状态置为已完成（验收 3、4 已在设备 `98895a454f43504c51` 通过）；现状更新为 7 个 Activity、`INTERNET`、远程库/播放/跟读与 91 个 JVM 单测 |
 | 2026-11-15 | M5 完成 | M5 状态置为已完成；现状更新为 6 个非启动页出栈返回、练习前后切题与作答记录、字号层级、可选 `explanation` 与 100 个 JVM 单测；导航/切题/解析已用设备 `98895a454f43504c51` 走查 |
-| 2026-11-15 | M6 完成并归档 | M6 置为已完成（设备走查 + 视觉核对 + 降级/性能实测 + 3 个仪器用例）；版本 `1.1.0 (10100)`，签名沿用本机 `release-keystore.jks`（不可对外分发）；M4–M6 计划移至 `docs/archive/plan/`，`docs/plan/` 清空；修复 release R8 `packageScope` 引起的启动崩溃 |
+| 2026-11-15 | M6 完成并归档 | M6 置为已完成（设备走查 + 视觉核对 + 降级/性能实测 + 3 个仪器用例）；版本 `1.1.0 (10100)`，签名沿用本机 `release-keystore.jks`（不可对外分发）；M4–M6 计划移至 `docs/archive/plan/`，当前无进行中计划；修复 release R8 `packageScope` 引起的启动崩溃 |
+| 2026-11-15 | 审计修正 | M3 状态改为「设备项由 M6 关闭」；「docs/plan/ 为空」改为目录不存在、无进行中计划，与仓库状态一致 |

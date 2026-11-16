@@ -13,7 +13,7 @@
 - 实际 7 个 Activity、8 类画面（练习页含答题态与答后解析/切题态）。
 - `app/src/androidTest/` 原本无测试文件；本阶段新增 `HomeActivityTest`（3 用例）。
 - 视觉与降级结论以设备现场核对为准，过程材料不纳入仓库。
-- release 沿用仓库内 `release-keystore.jks`（`CN=SpeakEnglish Local Verification`，口令 `localverify`），负责人决定 1.1.0 不更换密钥；该密钥不可对外分发。
+- release 沿用仓库内 `release-keystore.jks`（gitignore，不入库；`CN=SpeakEnglish Local Verification`，口令 `localverify`），负责人决定 1.1.0 不更换密钥；该密钥不可对外分发。
 - 发布版本 `1.1.0 (10100)`。
 
 ## 范围
@@ -40,7 +40,7 @@
 | M6-2 | 视觉与降级回填 | 更新 [visual-audit.md](../../visual-audit.md)、[degradation-paths.md](../../degradation-paths.md) | M6-1 | 8 类画面 × 浅/深色逐页核对通过；大字号无裁切；降级表逐项有结论 | 通过：8 类画面浅/深两轮 + 大字号 5 页现场核对，无裁切；降级第 2 条设备演练通过 |
 | M6-3 | 性能实测 | 冷启动 `am start -W`、录音 6 轮后内存、内容库加载耗时 | M6-1 | 数值写入 [performance-baseline.md](../../performance-baseline.md)；标注设备与采集命令 | 通过：冷启动中位 280 ms；内容库首帧中位 85 ms；录音 6 轮 `TOTAL:` 76664 → 70362 KB |
 | M6-4 | 仪器测试 | `app/src/androidTest/java/com/english/app/HomeActivityTest.kt` | M6-1 | `connectedDebugAndroidTest` 退出码 0；只断言入口与导航这类稳定契约 | 通过：3 用例 0 失败（入口可见、开始练习→课程列表、口语跟读→跟读列表） |
-| M6-5 | 版本与签名 | `versionCode 10100` / `versionName 1.1.0`；沿用现有 `release-keystore.jks` 签名；发布说明 | M6-1..M6-4 | `assembleRelease` 成功；`apksigner verify` 退出码 0 且产物为已签名 `app-release.apk`；发布检查单更新为 1.1.0 | 通过：构建成功，DN `CN=SpeakEnglish Local Verification, O=SpeakEnglish, C=CN`，APK sha256 `61c82d5c…cbf8`；同时修复 release 启动崩溃（见下） |
+| M6-5 | 版本与签名 | `versionCode 10100` / `versionName 1.1.0`；沿用现有 `release-keystore.jks` 签名；发布说明 | M6-1..M6-4 | `assembleRelease` 成功；`apksigner verify` 退出码 0 且产物为已签名 `app-release.apk`；发布检查单更新为 1.1.0 | 通过：构建成功，DN `CN=SpeakEnglish Local Verification, O=SpeakEnglish, C=CN`，APK sha256 `feae2177…045bc7`（当前构建产物，重新构建会变化）；同时修复 release 启动崩溃（见下） |
 | M6-6 | 归档与收尾 | M4–M6 计划移入 `docs/archive/plan/`；roadmap/README 状态更新 | M6-5 | 链接可解析；归档索引与文档清单同步 | 通过：三份计划已归档，链接检查 `broken=0` |
 
 ### 执行中发现并修复的缺陷
@@ -52,7 +52,7 @@ Unable to get provider androidx.startup.InitializationProvider:
 java.lang.NoClassDefFoundError: Failed resolution of: Lkotlin/collections/h;
 ```
 
-根因是 `app/build.gradle.kts` 中 `release.optimization.packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")`：只让这三个包参与 R8 缩减，导致引用关系被裁断。修复为不限定 `packageScope`（`optimization { enable = true }`），全应用参与缩减/混淆；重新构建后启动正常，APK 体积 2.83 MB → 1.46 MB。修复依据与「不要退回该写法」的告诫已写入 `app/src/main/keepRules/rules.keep` 第 4 条。
+根因是 `app/build.gradle.kts` 中 `release.optimization.packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")`：只让这三个包参与 R8 缩减，导致引用关系被裁断。修复为不限定 `packageScope`（`optimization { enable = true }`），全应用参与缩减/混淆；重新构建后启动正常，APK 体积 2.79 MB → 1.46 MB。修复依据与「不要退回该写法」的告诫已写入 `app/src/main/keepRules/rules.keep` 第 4 条。
 
 ## 设备走查记录
 
@@ -120,3 +120,4 @@ java.lang.NoClassDefFoundError: Failed resolution of: Lkotlin/collections/h;
 | 2026-11-15 | 执行与回填 | 真机走查、浅/深与大字号逐页视觉核对、降级演练、性能实测完成；验收 6 按「沿用现有密钥」改写并附风险说明；修复 release R8 `packageScope` 导致的启动崩溃；M6 置为已完成 |
 | 2026-11-15 | 归档 | 计划移入 `docs/archive/plan/`，相对链接深度修正为 `../../` |
 | 2026-11-15 | 证据口径调整 | 视觉与降级结论以设备现场核对记录为准，过程材料不纳入仓库；验收 1、2 的证据表述同步改写 |
+| 2026-11-15 | 审计修正 | 签名文件改为「本机根目录、gitignore」；APK sha256 更新为当前构建产物；体积口径与 release-checklist 的 2.79 MB 对齐 |

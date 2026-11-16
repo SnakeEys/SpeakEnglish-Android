@@ -1,10 +1,10 @@
 # M4 计划：远程内容库与真实音频
 
-> 状态：**实现完成，验收 1–7 通过**，并归档（2026-11-15）（验收 2、5 与分页/分段为 JVM 证据；验收 3、4 于设备 `98895a454f43504c51` 实测通过）。上级文档：[roadmap.md\](../../roadmap.md) · 流程规范：[development-process.md\](../../development-process.md) · 前置阶段：[M3 打磨与发布\](../../archive/plan/m3-polish-release.md)
+> 状态：**实现完成，验收 1–7 通过**，并归档（2026-11-15）（验收 2、5 与分页/分段为 JVM 证据；验收 3、4 于设备 `98895a454f43504c51` 实测通过）。上级文档：[roadmap.md](../../roadmap.md) · 流程规范：[development-process.md](../../development-process.md) · 前置阶段：[M3 打磨与发布](../../archive/plan/m3-polish-release.md)
 
 ## 阶段目标
 
-把占位音频 `assets/audio/placeholder_tone.wav` 替换为可用的真实学习内容：接入自建 VOA 内容库 `library.json`，支持类目筛选、客户端分页、增量缓存、远程 MP3 流式播放，以及基于远程 LRC 的跟读。听力题库仍由本地 `assets/lessons/*.json` 提供。
+在保留本地听力题库的同时，接入自建 VOA 内容库 `library.json`，为跟读/精听提供真实音频：支持类目筛选、客户端分页、增量缓存、远程 MP3 流式播放，以及基于远程 LRC 的跟读。听力题库仍由本地 `assets/lessons/*.json` 提供，本地课程音频仍是占位资源 `assets/audio/placeholder_tone.wav`。
 
 ## 起点事实
 
@@ -12,7 +12,7 @@
 - `MediaSource.Remote` 已建模，但 `MediaPlayerAudioPlayer.prepare()` 直接返回 `PlayerError.UnsupportedSource`。
 - `AndroidManifest.xml` 未声明 `INTERNET` 权限；`app/src/androidTest/` 无测试文件。
 - 跟读内容模型 `ShadowingContent(audio, lrcAssetPath, sentences)` 只支持 asset 内 LRC；分段解析为纯函数 `ShadowingSegmentResolver`。
-- 远程库样例见 [reference/voa-library-sample.json\](../../reference/voa-library-sample.json)（20 条，7 个类目），仅作接口样例，正式契约以本文档为准。
+- 远程库样例见 [reference/voa-library-sample.json](../../reference/voa-library-sample.json)（20 条，7 个类目），仅作接口样例，正式契约以本文档为准。
 - 远程库不提供题目、选项与答案，只有音频、纯文本与 LRC。**因此 M4 不把远程内容接入听力答题**，只接入跟读/精听播放。
 
 ## 远程库数据契约（唯一契约）
@@ -55,10 +55,12 @@
 | 场景 | 行为 |
 |---|---|
 | 无缓存 | 拉取；成功后原子写入（临时文件 + rename） |
-| 缓存存在且 `updated_at`、`count` 均未变 | 仍请求 `library.json` 对比版本（约 37 KB）；版本未变时不写盘、不重解析磁盘缓存，进程内复用已解析快照 |
+| 缓存存在且 `updated_at`、`count` 均未变 | 仍请求 `library.json` 对比版本（约 37 KB）；版本未变时不写盘；进程内复用已解析快照，冷启动则读取并解析磁盘缓存用于对比 |
 | 任一变化 | 拉取并整体替换缓存 |
 | 拉取失败但有缓存 | 使用缓存并在列表顶部提示「内容更新失败，展示离线缓存」 |
-| 缓存损坏/不可读 | 忽略缓存并重新拉取；失败则空态 + 重试 |
+| 缓存损坏/不可读 | 忽略缓存并重新拉取；失败则进入错误态并允许重试 |
+
+> 实现说明（2026-11-15）：缓存不可写时本次仍展示网络结果；LRC 缓存按 `lrc_url` 原始字符串的 sha256 命名。
 
 LRC：按 `lrc_url` 下载后写入 `filesDir/lrc/<sha256(url)>.lrc`，命中缓存不重复下载；解析复用 `LrcParser`。跟读分段在仓库层归一化：每条 LRC 行生成一个 `ShadowingSentence(startMs=当前行, endMs=下一行起始)`，最后一行 `endMs=null`，`audio=MediaSource.Remote(mp3_url)`。**不修改** `ShadowingSegmentResolver` 的既有语义，远程条目走 `sentences[]` 分支。
 
@@ -116,12 +118,15 @@ flowchart LR
 1. 内容库展示远程库有效条目；类目筛选后条目数与该类目实际条目数一致；每页 20 条，翻页无重复、无遗漏（JVM 单测证据）。
 2. `updated_at` 与 `count` 均未变时不重写缓存；任一变化时整体替换；拉取失败且存在缓存时展示缓存并提示（假 `LibraryFetcher` 的仓库单测）。
 3. 远程 MP3 在设备上可播放、暂停、重听；断网或 URL 失效时展示 `playback_error_network`，不崩溃（设备证据）。
-4. 远程 LRC 条目跟读分段数等于有效 LRC 行数，示范播放、录音、回放复用现有链路；缺 `lrc_url` 的条目不出现在可跟读列表并说明原因（JVM 单测 + 设备证据）。
+4. 远程 LRC 条目跟读分段数等于有效 LRC 行数，示范播放、录音、回放复用现有链路；缺 `lrc_url` 的条目不可进入跟读并说明原因（JVM 单测 + 设备证据）。
+
 5. 缓存目录损坏或 JSON 不合法时，应用回到可重试错误态或空态，不崩溃（JVM 单测）。
 6. `.\gradlew.bat assembleDebug`、`.\gradlew.bat testDebugUnitTest`、`.\gradlew.bat lintDebug` 全部退出码 0。
 7. 全链路只有一套播放实现（`AudioPlayerProvider`）与一套分段解析（`ShadowingSegmentResolver`），无平行实现。
 
-设备证据要求：第 3、4 条需真机或模拟器。若阶段末仍无设备，本阶段只能标记「实现完成，验收未覆盖」，不得置为已完成；设备项由 [M6](m6-device-release.md) 统一回填。**2026-11-15 已在设备 `98895a454f43504c51` 执行第 3、4 条并通过**，M4 不再遗留设备项；M3 的其他设备项仍由 M6 关闭。
+> 实现说明（2026-11-15）：缺 `lrc_url` 的条目仍显示在内容库列表，标记「该内容缺少跟读文本，暂不可跟读」；点击时以 Toast 提示，不进入跟读页。
+
+设备证据要求：第 3、4 条需真机或模拟器。若阶段末仍无设备，本阶段只能标记「实现完成，验收未覆盖」，不得置为已完成；设备项由 [M6](m6-device-release.md) 统一回填。**2026-11-15 已在设备 `98895a454f43504c51` 执行第 3、4 条并通过**，M4 不再遗留设备项；M3 的其他设备项已由 M6 关闭。
 
 ## 风险与缓解
 
@@ -135,7 +140,7 @@ flowchart LR
 
 ## 文档同步
 
-远程库 schema、缓存语义、`PlayerError` 新变体、跟读来源参数变化后，必须同步更新本文档、[roadmap.md\](../../roadmap.md)、[degradation-paths.md\](../../degradation-paths.md)、[release-checklist.md\](../../release-checklist.md)。规则见 [doc-update-policy.md\](../../doc-update-policy.md)。
+远程库 schema、缓存语义、`PlayerError` 新变体、跟读来源参数变化后，必须同步更新本文档、[roadmap.md](../../roadmap.md)、[degradation-paths.md](../../degradation-paths.md)、[release-checklist.md](../../release-checklist.md)。规则见 [doc-update-policy.md](../../doc-update-policy.md)。
 
 ## 变更记录
 
@@ -144,3 +149,4 @@ flowchart LR
 | 2026-11-15 | 初版 | 定义远程库契约、缓存语义、7 个任务与 7 条验收标准；明确不接入听力答题 |
 | 2026-11-15 | 实现完成 | M4-1…M4-7 落地；明确版本未变仍需请求 `library.json`；筛选项由 `items` 派生；网络 URL 路径段百分号编码；验收 3、4 已在设备 `98895a454f43504c51` 通过 |
 | 2026-11-15 | 归档 | 计划移入 `docs/archive/plan/`；相对链接深度由 `../` 修正为 `../../`；M6 已在设备复核内容库与远程跟读可用 |
+| 2026-11-15 | 审计修正 | 修复链接标签中的转义方括号；缓存表按实现校正（冷启动解析磁盘缓存、损坏缓存为错误态）、缺 `lrc_url` 条目展示行为；阶段目标明确本地课程音频仍为占位资源 |

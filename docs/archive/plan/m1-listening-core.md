@@ -1,6 +1,6 @@
 # M1 计划：听力练习闭环
 
-> 状态：**已归档**（2026-11-15 随 M3 收尾归档）。历史结论不再改写，仅追加变更记录。验收证据见"实施结果与验收证据"。
+> 状态：**已归档**（2026-11-15 随 M3 收尾归档）。历史结论与验收结果不改写；事实性错误可修正并追加变更记录。验收证据见"实施结果与验收证据"。
 
 上级文档：[roadmap.md](../../roadmap.md) · 流程规范：[development-process.md](../../development-process.md)
 
@@ -73,7 +73,7 @@ M1-1 至 M1-7 全部落地：4 个 Activity（`ui/home`、`ui/lessonlist`、`ui/
 
 分段解析规则（`data/shadowing/ShadowingSegmentResolver.kt`，纯函数）：`lrc` 存在且解析出至少一行 → 每行一段，段末 = 下一行起始，最后一行播放到结束；否则回退 `sentences[]`；两者皆空 → `ShadowingLoadError.LRC_MISSING`（有 `lrc`）或 `NO_SEGMENTS`。LRC 文本格式支持 `[mm:ss]`、`[mm:ss.f]`、`[mm:ss.ff]`、`[mm:ss.fff]`；`[ar:]`/`[ti:]` 等无时间标签行与空文本行跳过（`data/shadowing/LrcParser.kt`）。
 
-题目对象公共字段：`id`（课内唯一非空）、`type`（`single_choice` \| `dictation`）、`prompt`（非空）、`audio`（媒体 URI）。`single_choice` 额外：`options`（≥2 个非空字符串）、`answerIndex`（`0 ≤ i < options.size`）；`dictation` 额外：`answer`（非空）。未知字段忽略；任何字段不合法则整课加载失败。
+题目对象公共字段：`id`（课内唯一非空）、`type`（`single_choice` \| `dictation`）、`prompt`（非空）、`audio`（媒体 URI）、`explanation`（M5 增补，可选，存在时必须非空，空串 → `BLANK`；仅展示，不参与判分）。`single_choice` 额外：`options`（≥2 个非空字符串）、`answerIndex`（`0 ≤ i < options.size`）；`dictation` 额外：`answer`（非空）。未知字段忽略；任何字段不合法则整课加载失败。
 
 `audio` 映射规则（`MediaSource`，定义于 `domain/model/MediaSource.kt`）：`asset://<相对路径>` → `MediaSource.Asset`；`http://` 或 `https://` → `MediaSource.Remote`；其他 scheme → `FieldErrorReason.UNSUPPORTED_SCHEME`。M1 数据统一写 `asset://audio/placeholder_tone.wav`；后续在线课程可返回 `https://` 地址，模型与解析器无需改动。`MediaSource.LocalFile(path)` 不由课程 JSON 产生，仅由录音回放（M2）创建，用于播放 `cacheDir` 下的 WAV。
 
@@ -138,7 +138,9 @@ sealed interface PlayerError {
 }
 ```
 
-行为约定：`PLAYING` 时再次 `play()` 被状态机拒绝（不叠加音轨）；`COMPLETED` 后 `play()` 从 0 重新开始；`MediaSource.Asset` 走 `AssetManager.openFd`，`MediaSource.LocalFile` 走 `setDataSource(path)` 并在文件不可读时返回 `FileMissing`，`MediaSource.Remote` 返回 `UnsupportedSource`，在线播放/缓存属后续阶段；不处理音频焦点与后台播放，切页由页面在 `onStop` 暂停，`onCleared()` 通过 `AudioPlayerProvider.release()` 释放。单测覆盖纯 JVM 状态机 `PlayerStateMachineTest`。
+> 接口修正（M4）：新增 `PlayerError.RemoteFailed(val url: String)`，`MediaSource.Remote` 改为真实流式播放（`RemoteUrl.encoded` + `MediaPlayer`），不再返回 `UnsupportedSource`；当前实现见 `data/player/AudioPlayer.kt`。
+
+行为约定：`PLAYING` 时再次 `play()` 被状态机拒绝（不叠加音轨）；`COMPLETED` 后 `play()` 从 0 重新开始；`MediaSource.Asset` 走 `AssetManager.openFd`，`MediaSource.LocalFile` 走 `setDataSource(path)` 并在文件不可读时返回 `FileMissing`；`MediaSource.Remote` 在 M1 返回 `UnsupportedSource`，M4 起改为流式播放；不处理音频焦点与后台播放，切页由页面在 `onStop` 暂停，`onCleared()` 通过 `AudioPlayerProvider.release()` 释放。单测覆盖纯 JVM 状态机 `PlayerStateMachineTest`。
 
 ## 资源与文案约定
 
@@ -168,7 +170,7 @@ sealed interface PlayerError {
 | 5 | 通过 | `assembleDebug`、`testDebugUnitTest`、`lintDebug` 均 BUILD SUCCESSFUL（退出码 0）；27 个单元测试 0 失败（解析器 11、状态机 7、进度 3、练习会话 6） |
 | 6 | 通过 | `lint-results-debug.xml` 中 `HardcodedText` 命中数 0；全部界面文案位于 `res/values/strings.xml` |
 
-已知限制：真机验证使用 440 Hz 占位音，未验证真实语音素材；`MediaSource.Remote` 在 M1 明确返回 `UnsupportedSource`（未实现网络播放）。这两项不影响本阶段 6 条验收。
+已知限制：真机验证使用 440 Hz 占位音，未验证真实语音素材；`MediaSource.Remote` 在 M1 明确返回 `UnsupportedSource`（未实现网络播放）。这两项不影响本阶段 6 条验收。后续 M4 已实现远程播放，历史限制仅用于说明 M1 时点。
 
 ## 风险与缓解
 
@@ -192,3 +194,4 @@ sealed interface PlayerError {
 | 2026-11-12 | 补齐跟读契约 | 课程 schema 新增可选 `shadowing` 对象（`audio`/`lrc`/`sentences[]` 与 `DUPLICATE_SENTENCE_ID`）；`MediaSource` 新增 `LocalFile`、`PlayerError` 新增 `FileMissing`；补充 LRC 与分段解析规则。M1 既有字段语义不变 |
 | 2026-11-15 | 归档 | 文档移至 docs/archive/plan/，链接深度更新；结论不改写 |
 | 2026-11-15 | 课程 schema 增补 `explanation` | M5-4 为题目对象新增可选字段 `explanation`（存在时必须为非空字符串，空串报 `BLANK`；仅展示，不参与判分）。题目字段表以 [M5 计划](../../archive/plan/m5-learning-experience.md) 为准 |
+| 2026-11-15 | 审计修正 | 题目字段表补 `explanation`；播放器契约补充 M4 新增的 `PlayerError.RemoteFailed` 与远程播放实现，历史 M1 限制保留说明 |

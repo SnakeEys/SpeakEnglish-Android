@@ -5,7 +5,7 @@
 ## 环境与证据
 
 - 设备：`98895a454f43504c51`（SM-G9500 / `dreamqltezc` / Android 9 / SDK 28 / 1080×2220 / density 480）。
-- 被测产物：release `1.1.0 (10100)`（`app-release.apk`，sha256 `61c82d5c…cbf8`）。
+- 被测产物：release `1.1.0 (10100)`（`app-release.apk`，sha256 `feae2177…045bc7`；当前构建产物，重新构建会变化）。
 - 本文件包含两部分：静态资源核对（M3 时点）与 M6 时点的设备现场核对结论。核对以逐页实际操作为准，过程材料不纳入仓库。
 
 ## 页面进入与主题切换命令（设备实测）
@@ -100,8 +100,8 @@ adb shell cmd uimode night no                  :: 浅色
 ## 修复项
 
 1. **首页不可滚动**：固定居中的 `LinearLayout` 在字体放大或小屏上会裁掉「口语跟读」按钮。已改为 `ScrollView`（`fillViewport=true`）+ 内部居中 `LinearLayout`（`font_scale=1.3` 设备核对通过）。
-2. **状态表现分散**：两个列表页各 4 个状态 View、练习页把加载/错误写进 `progressText`/`feedbackText`、跟读页用独立 `ProgressBar`。已统一为 `ui/common/StateView.kt` + `res/layout/view_state.xml`，四个页面共用。
-3. **播放错误文案不区分原因**：练习页与跟读页都只显示「音频播放失败」。已改为按 `PlayerError` 变体取文案（`ui/common/PlaybackErrorMessage.kt`）：资源缺失、远程音频不支持、播放失败三类。
+2. **状态表现分散**：两个列表页各 4 个状态 View、练习页把加载/错误写进 `progressText`/`feedbackText`、跟读页用独立 `ProgressBar`。已统一为 `ui/common/StateView.kt` + `res/layout/view_state.xml`，当前 5 个页面共用（课程列表、练习、跟读列表、跟读页、内容库）。
+3. **播放错误文案不区分原因**：练习页与跟读页都只显示「音频播放失败」。已改为按 `PlayerError` 变体取文案（`ui/common/PlaybackErrorMessage.kt`）：资源缺失、远程音频不支持、网络失败、其他播放失败四类。
 
 ## 硬编码颜色与主题成对性核对
 
@@ -122,3 +122,4 @@ grep -rnE "#[0-9A-Fa-f]{6}" app/src/main/res/layout app/src/main/res/values
 | 2026-11-15 | M5 字号层级 | 新增 4 个 `TextAppearance.SpeakEnglish.*` 样式（16/20/16/16sp）与 3 个间距 token 的静态说明 |
 | 2026-11-15 | M6 设备复核 | 8 类画面 × 浅/深 + 大字号 5 页 + 权限拒绝态逐页核对；新增内容库、练习答后解析、切题行；修正 `am start` 进入命令（非导出 Activity 不可用）与深色切换方式（该机 night mode 被锁定）；补「两个『下一题』」观察项 |
 | 2026-11-15 | 证据口径调整 | 视觉结论以设备现场核对为准，过程材料不纳入仓库；矩阵改为「核对方式（设备/静态）」列 |
+| 2026-11-15 | 审计修正 | APK sha256 更新为当前产物；播放错误文案由三类改为四类（新增网络失败）；`StateView` 共用页面数更新为 5 |

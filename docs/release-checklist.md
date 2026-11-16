@@ -43,7 +43,7 @@ Signer #1 certificate SHA-256 digest: 848cfef5736acc02afd6ccf64e0571a050e5e701c4
 | Release APK | `app/build/outputs/apk/release/app-release.apk`（已签名，非 `-unsigned`） |
 | 产物元数据 | `app/build/outputs/apk/release/output-metadata.json` |
 | 体积（实测） | 1 457 703 B（约 1.39 MiB） |
-| APK SHA-256（实测） | `61c82d5c0d3925141c4922551d9018ca494e107e998dfc939c3524c844f7cbf8` |
+| APK SHA-256（当前产物实测） | `feae2177419effbe79667188b690f596fad37f6001ea2d069e672af270045bc7` |
 | R8 映射 | `app/build/outputs/mapping/release/mapping.txt` |
 | lint 报告 | `app/build/reports/lint-results-debug.txt` |
 
@@ -118,3 +118,4 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 | 2026-11-15 | M4 已知问题 | 远程音频改为流式播放并新增 `playback_error_network` 与离线缓存提示；同步已知问题第 2 条 |
 | 2026-11-15 | 1.1.0 改版 | 版本/签名/体积/SHA-256/命令结果/安装走查全部更新为 1.1.0 实测；补仪器测试 3 用例；补 release 启动崩溃与修复说明；发布说明改为 1.1.0 |
 | 2026-11-15 | 证据口径 | 第 5 节设备证据改为「设备逐页核对 + visual-audit 结论」，过程材料不纳入仓库 |
+| 2026-11-15 | 审计修正 | APK SHA-256 更新为仓库当前 `app-release.apk` 实测值 `feae2177…045bc7`（此前记录为旧构建） |
