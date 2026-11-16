@@ -27,5 +27,4 @@ interface AudioPlayer {
     fun pause()
     fun seekTo(positionMs: Long)
     fun currentPositionMs(): Long
-    fun release()
 }

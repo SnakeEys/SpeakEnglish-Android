@@ -69,8 +69,4 @@ class PlayerStateMachine {
             error = error,
         )
     }
-
-    fun released() {
-        mutableState.value = PlaybackState()
-    }
 }

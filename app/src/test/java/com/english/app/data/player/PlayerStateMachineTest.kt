@@ -63,19 +63,6 @@ class PlayerStateMachineTest {
     }
 
     @Test
-    fun released_fromPlaying_returnsToIdle() {
-        machine.prepare()
-        machine.prepared(3000L)
-        machine.play()
-
-        machine.released()
-
-        assertEquals(PlaybackStatus.IDLE, machine.state.value.status)
-        assertEquals(0L, machine.state.value.positionMs)
-        assertEquals(0L, machine.state.value.durationMs)
-    }
-
-    @Test
     fun fail_fromAnyState_movesToError() {
         machine.prepare()
         machine.prepared(3000L)

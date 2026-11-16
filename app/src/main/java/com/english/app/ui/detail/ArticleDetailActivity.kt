@@ -134,6 +134,11 @@ class ArticleDetailActivity : UpNavigableActivity() {
         viewModel.load()
     }
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.onScreenStarted()
+    }
+
     override fun onStop() {
         super.onStop()
         if (!isChangingConfigurations) viewModel.onScreenStopped()

@@ -19,6 +19,7 @@ import com.english.app.data.shadowing.LrcLine
 import com.english.app.domain.detail.LrcHighlighter
 import com.english.app.domain.library.LibraryTitle
 import com.english.app.domain.model.LibraryItem
+import com.english.app.domain.model.MediaSource
 import com.english.app.ui.common.OperationThrottle
 import com.english.app.ui.shadowing.ShadowingActivity
 import kotlinx.coroutines.Job
@@ -72,6 +73,11 @@ class ArticleDetailViewModel(
     private var sampleJob: Job? = null
     private var lastSampledPosition = -1L
     private var autoPlayPending = false
+    private var audioSource: MediaSource? = null
+    private var restorePending = false
+    private var handedOff = false
+    private var pendingResumeMs: Long? = null
+    private var resumeOnRestore = false
 
     init {
         viewModelScope.launch {
@@ -103,6 +109,7 @@ class ArticleDetailViewModel(
                             CacheUiState.NONE
                         },
                     )
+                    audioSource = result.audio
                     player.prepare(result.audio)
                     autoPlayPending = true
                     player.play()
@@ -144,7 +151,19 @@ class ArticleDetailViewModel(
     }
 
     fun onScreenStopped() {
+        // 已把播放器交给跟读页时不再暂停，否则会打断跟读页的播放。
+        if (handedOff) return
         player.pause()
+    }
+
+    fun onScreenStarted() {
+        if (!restorePending) return
+        restorePending = false
+        handedOff = false
+        val source = audioSource ?: return
+        if (pendingResumeMs == null) return
+        autoPlayPending = resumeOnRestore
+        player.prepare(source)
     }
 
     fun cacheArticle() {
@@ -169,6 +188,11 @@ class ArticleDetailViewModel(
     fun followIntent(): Intent? {
         if (!throttle.tryAcquire("fab_follow")) return null
         if (lrcLines.isEmpty()) return null
+        restorePending = true
+        handedOff = true
+        val content = mutableState.value as? ArticleDetailUiState.Content
+        pendingResumeMs = content?.positionMs
+        resumeOnRestore = content?.isPlaying == true
         return ShadowingActivity.newIntentForRemote(getApplication(), item.id)
     }
 
@@ -178,6 +202,8 @@ class ArticleDetailViewModel(
     }
 
     private fun onPlaybackState(state: com.english.app.data.player.PlaybackState) {
+        // 跟读页在此期间借用同一个播放器，其状态与本文进度无关，忽略以免污染进度与播放标记。
+        if (handedOff) return
         when (state.status) {
             PlaybackStatus.PLAYING -> {
                 updateContent { it.copy(isPlaying = true, durationMs = state.durationMs) }
@@ -197,6 +223,10 @@ class ArticleDetailViewModel(
                 )
             }
             PlaybackStatus.PREPARED -> {
+                pendingResumeMs?.let { positionMs ->
+                    pendingResumeMs = null
+                    player.seekTo(positionMs)
+                }
                 if (autoPlayPending) {
                     autoPlayPending = false
                     player.play()

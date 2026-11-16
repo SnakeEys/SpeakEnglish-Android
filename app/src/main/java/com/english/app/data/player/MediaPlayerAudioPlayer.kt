@@ -95,9 +95,4 @@ class MediaPlayerAudioPlayer(private val assets: AssetManager) : AudioPlayer {
         } catch (e: IllegalStateException) {
             0L
         }
-
-    override fun release() {
-        player.release()
-        machine.released()
-    }
 }
