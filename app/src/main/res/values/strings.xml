@@ -77,6 +77,7 @@
     <string name="detail_follow">跟读</string>
     <string name="detail_play">播放</string>
     <string name="detail_pause">暂停</string>
+    <string name="detail_time_progress_format">%1$s / %2$s</string>
     <string name="detail_error_data">内容加载失败，请重试</string>
     <string name="detail_empty_offline">该内容尚未缓存，且当前无网络</string>
     <string name="detail_body_empty">暂无正文内容</string>

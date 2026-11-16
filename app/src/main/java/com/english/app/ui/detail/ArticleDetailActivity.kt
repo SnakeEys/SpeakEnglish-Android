@@ -9,6 +9,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
@@ -20,9 +21,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.english.app.R
+import com.english.app.domain.detail.PlaybackTimeFormatter
 import com.english.app.domain.model.LibraryItem
 import com.english.app.ui.common.StateView
 import com.english.app.ui.common.UpNavigableActivity
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
@@ -42,7 +45,10 @@ class ArticleDetailActivity : UpNavigableActivity() {
     private lateinit var articleSubtitle: TextView
     private lateinit var detailScroll: NestedScrollView
     private lateinit var bodyContainer: LinearLayout
-    private lateinit var progressBar: View
+    private lateinit var controlBar: View
+    private lateinit var controlPlay: ImageButton
+    private lateinit var controlTime: TextView
+    private lateinit var controlFollow: MaterialButton
     private lateinit var positionSeek: SeekBar
     private lateinit var stateView: StateView
 
@@ -64,7 +70,10 @@ class ArticleDetailActivity : UpNavigableActivity() {
         val toolbar = findViewById<androidx.appcompat.widget.Toolbar>(R.id.detailToolbar)
         detailScroll = findViewById(R.id.detailScroll)
         bodyContainer = findViewById(R.id.bodyContainer)
-        progressBar = findViewById(R.id.progressBar)
+        controlBar = findViewById(R.id.controlBar)
+        controlPlay = findViewById(R.id.controlPlay)
+        controlTime = findViewById(R.id.controlTime)
+        controlFollow = findViewById(R.id.controlFollow)
         positionSeek = findViewById(R.id.positionSeek)
         stateView = findViewById(R.id.stateView)
 
@@ -74,6 +83,11 @@ class ArticleDetailActivity : UpNavigableActivity() {
         val appbarOnColor = MaterialColors.getColor(toolbar, R.attr.appbarOnColor)
         toolbar.post {
             toolbar.navigationIcon?.setTint(appbarOnColor)
+        }
+
+        controlPlay.setOnClickListener { viewModel.togglePlayback() }
+        controlFollow.setOnClickListener {
+            viewModel.followIntent()?.let { startActivity(it) }
         }
 
         positionSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -159,7 +173,18 @@ class ArticleDetailActivity : UpNavigableActivity() {
             is ArticleDetailUiState.Content -> {
                 stateView.hide()
                 detailScroll.isVisible = true
-                progressBar.isVisible = true
+                controlBar.isVisible = true
+                controlPlay.contentDescription =
+                    getString(if (state.isPlaying) R.string.detail_pause else R.string.detail_play)
+                controlPlay.setImageResource(
+                    if (state.isPlaying) R.drawable.ic_article_pause else R.drawable.ic_article_play,
+                )
+                controlFollow.isVisible = state.followable
+                controlTime.text = getString(
+                    R.string.detail_time_progress_format,
+                    PlaybackTimeFormatter.format(state.positionMs),
+                    PlaybackTimeFormatter.format(state.durationMs),
+                )
                 articleTitle.text = state.title
                 articleSubtitle.text =
                     getString(R.string.article_subtitle_format, state.subtitle, item.date)
@@ -224,7 +249,7 @@ class ArticleDetailActivity : UpNavigableActivity() {
 
     private fun hideContent() {
         detailScroll.isVisible = false
-        progressBar.isVisible = false
+        controlBar.isVisible = false
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

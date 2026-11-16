@@ -9,7 +9,7 @@
     <color name="surface_background">#FF121417</color>
     <color name="divider_color">#FF2A3139</color>
 
-    <color name="fab_icon_color">#FF000000</color>
+    <color name="control_icon_color">#FFE9EDF2</color>
     <color name="chip_text_checked">#FF000000</color>
     <color name="chip_text_unchecked">#FFE9EDF2</color>
 </resources>
