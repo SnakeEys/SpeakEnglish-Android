@@ -198,6 +198,9 @@ class ArticleDetailActivity : UpNavigableActivity() {
                 playButton.isVisible = true
                 playButton.contentDescription =
                     getString(if (state.isPlaying) R.string.detail_pause else R.string.detail_play)
+                playButton.setImageResource(
+                    if (state.isPlaying) R.drawable.ic_article_pause else R.drawable.ic_article_play,
+                )
                 if (!currentFollowable()) followButton.isVisible = false
                 collapsingToolbar.title = state.title
                 renderBody(state)
