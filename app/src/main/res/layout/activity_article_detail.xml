@@ -33,7 +33,7 @@
             android:paddingStart="20dp"
             android:paddingTop="20dp"
             android:paddingEnd="20dp"
-            android:paddingBottom="104dp">
+            android:paddingBottom="16dp">
 
             <TextView
                 android:id="@+id/articleTitle"

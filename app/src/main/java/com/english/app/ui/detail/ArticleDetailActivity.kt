@@ -14,7 +14,10 @@ import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -56,6 +59,7 @@ class ArticleDetailActivity : UpNavigableActivity() {
     private var renderedLines: List<String> = emptyList()
     private var renderedHighlight = -2
     private var userDragging = false
+    private var controlBarInsetPx = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -83,6 +87,18 @@ class ArticleDetailActivity : UpNavigableActivity() {
         val appbarOnColor = MaterialColors.getColor(toolbar, R.attr.appbarOnColor)
         toolbar.post {
             toolbar.navigationIcon?.setTint(appbarOnColor)
+        }
+
+        controlBar.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
+            val height = bottom - top
+            if (height <= 0 || height == controlBarInsetPx) return@addOnLayoutChangeListener
+            controlBarInsetPx = height
+            bodyContainer.updatePadding(bottom = height + dp(16))
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(controlBar) { view, insets ->
+            val bottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            view.updatePadding(bottom = bottom)
+            insets
         }
 
         controlPlay.setOnClickListener { viewModel.togglePlayback() }
