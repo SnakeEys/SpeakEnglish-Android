@@ -24,7 +24,11 @@ class LibraryAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val row = getItem(position)
         holder.title.text = row.displayTitle
-        holder.meta.text = row.subtitle
+        holder.meta.text = holder.itemView.context.getString(
+            R.string.library_item_subtitle_format,
+            row.subtitle,
+            row.item.date,
+        )
         holder.icon.isVisible = row.followable
         holder.itemView.setOnClickListener { onClick(row) }
     }
