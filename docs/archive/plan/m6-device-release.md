@@ -37,8 +37,8 @@
 | ID | 任务 | 产出 | 依赖 | 验收要点 | 结果 |
 |---|---|---|---|---|---|
 | M6-1 | 设备主路径走查 | 真机走查记录（命令、设备型号、系统版本、结果） | M4、M5 准出 | 听力闭环、跟读闭环、内容库→跟读三路径无崩溃；`logcat` 无 FATAL | 通过：三路径全部走通，`FATAL` 命中 0，`versionName=1.1.0` |
-| M6-2 | 视觉与降级回填 | 更新 [visual-audit.md](../../visual-audit.md)、[degradation-paths.md](../../degradation-paths.md) | M6-1 | 8 类画面 × 浅/深色逐页核对通过；大字号无裁切；降级表逐项有结论 | 通过：8 类画面浅/深两轮 + 大字号 5 页现场核对，无裁切；降级第 2 条设备演练通过 |
-| M6-3 | 性能实测 | 冷启动 `am start -W`、录音 6 轮后内存、内容库加载耗时 | M6-1 | 数值写入 [performance-baseline.md](../../performance-baseline.md)；标注设备与采集命令 | 通过：冷启动中位 280 ms；内容库首帧中位 85 ms；录音 6 轮 `TOTAL:` 76664 → 70362 KB |
+| M6-2 | 视觉与降级回填 | 更新 [visual-audit.md](../versions/1.1.0/visual-audit.md)、[degradation-paths.md](../versions/1.1.0/degradation-paths.md) | M6-1 | 8 类画面 × 浅/深色逐页核对通过；大字号无裁切；降级表逐项有结论 | 通过：8 类画面浅/深两轮 + 大字号 5 页现场核对，无裁切；降级第 2 条设备演练通过 |
+| M6-3 | 性能实测 | 冷启动 `am start -W`、录音 6 轮后内存、内容库加载耗时 | M6-1 | 数值写入 [performance-baseline.md](../versions/1.1.0/performance-baseline.md)；标注设备与采集命令 | 通过：冷启动中位 280 ms；内容库首帧中位 85 ms；录音 6 轮 `TOTAL:` 76664 → 70362 KB |
 | M6-4 | 仪器测试 | `app/src/androidTest/java/com/english/app/HomeActivityTest.kt` | M6-1 | `connectedDebugAndroidTest` 退出码 0；只断言入口与导航这类稳定契约 | 通过：3 用例 0 失败（入口可见、开始练习→课程列表、口语跟读→跟读列表） |
 | M6-5 | 版本与签名 | `versionCode 10100` / `versionName 1.1.0`；沿用现有 `release-keystore.jks` 签名；发布说明 | M6-1..M6-4 | `assembleRelease` 成功；`apksigner verify` 退出码 0 且产物为已签名 `app-release.apk`；发布检查单更新为 1.1.0 | 通过：构建成功，DN `CN=SpeakEnglish Local Verification, O=SpeakEnglish, C=CN`，APK sha256 `feae2177…045bc7`（当前构建产物，重新构建会变化）；同时修复 release 启动崩溃（见下） |
 | M6-6 | 归档与收尾 | M4–M6 计划移入 `docs/archive/plan/`；roadmap/README 状态更新 | M6-5 | 链接可解析；归档索引与文档清单同步 | 通过：三份计划已归档，链接检查 `broken=0` |
@@ -72,7 +72,7 @@ java.lang.NoClassDefFoundError: Failed resolution of: Lkotlin/collections/h;
 
 ### 视觉核对范围（现场核对，无留存件）
 
-按浅色、深色两轮逐页核对：首页、课程列表、练习（答题态与答后解析/切题态）、结果页、跟读列表、跟读页（含权限拒绝态）、内容库；另在 `font_scale=1.3` 下核对首页、课程列表、练习答后、跟读页、内容库五页。逐页结论写入 [visual-audit.md](../../visual-audit.md)。大字号核对结果：文本与按钮完整可见，无裁切、无重叠。
+按浅色、深色两轮逐页核对：首页、课程列表、练习（答题态与答后解析/切题态）、结果页、跟读列表、跟读页（含权限拒绝态）、内容库；另在 `font_scale=1.3` 下核对首页、课程列表、练习答后、跟读页、内容库五页。逐页结论写入 [visual-audit.md](../versions/1.1.0/visual-audit.md)。大字号核对结果：文本与按钮完整可见，无裁切、无重叠。
 
 ## 实测数值
 
@@ -90,7 +90,7 @@ java.lang.NoClassDefFoundError: Failed resolution of: Lkotlin/collections/h;
 ## 验收标准
 
 1. `adb devices` 输出至少 1 台在线真机；走查记录包含设备型号、Android 版本、安装命令与三路径结果（证据：命令输出）。模拟器环境本阶段不使用。
-2. 视觉核对覆盖：首页、课程列表、练习、结果、跟读列表、跟读页、内容库、题目解析/切题界面，浅色与深色各一轮；大字号下无裁切（结论见 [visual-audit.md](../../visual-audit.md)）。
+2. 视觉核对覆盖：首页、课程列表、练习、结果、跟读列表、跟读页、内容库、题目解析/切题界面，浅色与深色各一轮；大字号下无裁切（结论见 [visual-audit.md](../versions/1.1.0/visual-audit.md)）。
 3. 降级路径表三条全部有结论：无网络/远程音频、拒绝麦克风权限、识别服务缺失；每条含文案键与可恢复操作（设备执行，非静态推断）。
 4. 冷启动 `TotalTime`、录音 6 轮后内存、内容库加载耗时均有实测值；与 M3 静态基线并列记录，不删除旧基线。
 5. `connectedDebugAndroidTest` 退出码 0，至少 1 个用例通过（实际 3 个）。
@@ -110,7 +110,7 @@ java.lang.NoClassDefFoundError: Failed resolution of: Lkotlin/collections/h;
 
 ## 文档同步
 
-版本号、签名、设备证据、性能数值、降级结论变化后，必须同步更新本文档、[release-checklist.md](../../release-checklist.md)、[visual-audit.md](../../visual-audit.md)、[performance-baseline.md](../../performance-baseline.md)、[degradation-paths.md](../../degradation-paths.md)、[roadmap.md](../../roadmap.md)、README。规则见 [doc-update-policy.md](../../doc-update-policy.md)。
+版本号、签名、设备证据、性能数值、降级结论变化后，必须同步更新本文档、[release-checklist.md](../../release-checklist.md)、[visual-audit.md](../versions/1.1.0/visual-audit.md)、[performance-baseline.md](../versions/1.1.0/performance-baseline.md)、[degradation-paths.md](../versions/1.1.0/degradation-paths.md)、[roadmap.md](../../roadmap.md)、README。规则见 [doc-update-policy.md](../../doc-update-policy.md)。
 
 ## 变更记录
 
@@ -120,4 +120,4 @@ java.lang.NoClassDefFoundError: Failed resolution of: Lkotlin/collections/h;
 | 2026-11-15 | 执行与回填 | 真机走查、浅/深与大字号逐页视觉核对、降级演练、性能实测完成；验收 6 按「沿用现有密钥」改写并附风险说明；修复 release R8 `packageScope` 导致的启动崩溃；M6 置为已完成 |
 | 2026-11-15 | 归档 | 计划移入 `docs/archive/plan/`，相对链接深度修正为 `../../` |
 | 2026-11-15 | 证据口径调整 | 视觉与降级结论以设备现场核对记录为准，过程材料不纳入仓库；验收 1、2 的证据表述同步改写 |
-| 2026-11-15 | 审计修正 | 签名文件改为「本机根目录、gitignore」；APK sha256 更新为当前构建产物；体积口径与 release-checklist 的 2.79 MB 对齐 |
+| 2026-11-15 | 审计修正 | 签名文件改为「本机根目录、gitignore」；APK sha256 更新为当前构建产物；体积口径按当时构建记录 |

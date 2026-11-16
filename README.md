@@ -9,7 +9,7 @@
 
 ## 当前状态
 
-当前状态：M0–M6 全部完成，版本 `1.1.0 (10100)`。
+当前状态：`1.1.0 (10100)` 已完成；版本范围与后续 BACKLOG 见 [docs/roadmap.md](docs/roadmap.md)。
 
 - 听力闭环：首页 → 课程列表 → 播放 → 作答 → 结果（含解析与错题回顾），进度跨会话保留。
 - 跟读录制与回放：示范分段播放 → 录音 / 长按跟读 → 回放；LRC 或 `startMs`/`endMs` 分段。
@@ -21,7 +21,7 @@
 
 发音评分暂缓（负责人决定，不计为遗漏），契约保留在 M2 计划。听力课程内容仍来自 `app/src/main/assets/lessons/*.json`，本地课程音频暂用 `assets/audio/placeholder_tone.wav` 占位；内容库条目使用真实远端音频。
 
-阶段计划全部归档：M0–M6 见 [docs/archive/plan/](docs/archive/plan/)，索引见 [docs/archive/README.md](docs/archive/README.md)；M6 的验收结论与实测数值见 [archive/plan/m6-device-release.md](docs/archive/plan/m6-device-release.md) 与 [docs/release-checklist.md](docs/release-checklist.md)。
+版本计划与 1.1.0 验收证据已归档：M1–M6 见 [docs/archive/plan/](docs/archive/plan/)，索引见 [docs/archive/README.md](docs/archive/README.md)；1.1.0 的验收结论与实测数值见 [archive/plan/m6-device-release.md](docs/archive/plan/m6-device-release.md)、[archive/versions/1.1.0/performance-baseline.md](docs/archive/versions/1.1.0/performance-baseline.md) 与 [docs/release-checklist.md](docs/release-checklist.md)。
 
 ## 构建与验证
 
@@ -40,7 +40,7 @@
 
 | 文档 | 内容 |
 |---|---|
-| [docs/roadmap.md](docs/roadmap.md) | 阶段划分、里程碑、依赖关系、范围基线 |
+| [docs/roadmap.md](docs/roadmap.md) | 产品目标、版本目标、BACKLOG、工程约束与版本准入/准出 |
 | [docs/development-process.md](docs/development-process.md) | 需求 → 设计 → 实现 → 验证 → 评审 → 发布流程与质量门槛 |
 | [docs/archive/plan/m1-listening-core.md](docs/archive/plan/m1-listening-core.md) | M1 听力练习闭环的计划与验收标准 |
 | [docs/archive/plan/m2-speaking-scoring.md](docs/archive/plan/m2-speaking-scoring.md) | M2 跟读与发音评分的计划、评分口径与验收标准 |
@@ -49,11 +49,12 @@
 | [docs/archive/plan/m5-learning-experience.md](docs/archive/plan/m5-learning-experience.md) | M5 导航、切题、字号与题目解析 |
 | [docs/archive/plan/m6-device-release.md](docs/archive/plan/m6-device-release.md) | M6 设备验收、仪器测试与 1.1.0 发布 |
 | [docs/reference/voa-library-sample.json](docs/reference/voa-library-sample.json) | 远程内容库接口样例（20 条，仅作契约参考） |
-| [docs/archive/README.md](docs/archive/README.md) | 已完成阶段的计划文档归档索引 |
-| [docs/visual-audit.md](docs/visual-audit.md) | 页面 × 主题视觉核对矩阵与对比度计算 |
-| [docs/performance-baseline.md](docs/performance-baseline.md) | 冷启动、录音内存与内容库加载的基线及 M6 实测值 |
-| [docs/degradation-paths.md](docs/degradation-paths.md) | 无网络/无麦克风权限/识别服务缺失的降级路径 |
-| [docs/release-checklist.md](docs/release-checklist.md) | 版本、签名、产物路径与发布验证检查单 |
+| [docs/archive/README.md](docs/archive/README.md) | 已完成版本的计划与验收证据归档索引 |
+| [docs/archive/versions/1.1.0/visual-audit.md](docs/archive/versions/1.1.0/visual-audit.md) | 1.1.0 页面 × 主题视觉核对与对比度证据 |
+| [docs/archive/versions/1.1.0/performance-baseline.md](docs/archive/versions/1.1.0/performance-baseline.md) | 1.1.0 冷启动、内存与内容库加载验收证据 |
+| [docs/archive/versions/1.1.0/degradation-paths.md](docs/archive/versions/1.1.0/degradation-paths.md) | 1.1.0 网络/权限/识别服务降级验收证据 |
+| [docs/release-checklist.md](docs/release-checklist.md) | 版本、签名、安装运行与发布验证检查单 |
+| [docs/bug-report.md](docs/bug-report.md) | 已确认缺陷、优化项与已知限制 |
 | [docs/review-checklist.md](docs/review-checklist.md) | 内容审核清单（事实、一致性、可验证性、格式、范围） |
 | [docs/doc-update-policy.md](docs/doc-update-policy.md) | 文档更新触发矩阵与失效校验 |
 
@@ -75,3 +76,4 @@ docs/                                项目管理文档
 |---|---|---|
 | 2026-11-15 | 当前状态更新 | M0–M6 完成，版本 `1.1.0 (10100)`；补远程内容库、设备验收与签名的分发限制 |
 | 2026-11-15 | 审计修正 | 签名文件改为本机 gitignore 文件；性能基线说明加入 M6 实测；同步文档索引 |
+| 2026-11-15 | 版本化调整 | 当前状态改为版本口径；性能/降级文档链接改到 1.1.0 归档证据；新增 bug-report 索引 |

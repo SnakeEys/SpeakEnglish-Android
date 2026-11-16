@@ -140,7 +140,7 @@ flowchart LR
 
 ## 文档同步
 
-远程库 schema、缓存语义、`PlayerError` 新变体、跟读来源参数变化后，必须同步更新本文档、[roadmap.md](../../roadmap.md)、[degradation-paths.md](../../degradation-paths.md)、[release-checklist.md](../../release-checklist.md)。规则见 [doc-update-policy.md](../../doc-update-policy.md)。
+远程库 schema、缓存语义、`PlayerError` 新变体、跟读来源参数变化后，必须同步更新本文档、[roadmap.md](../../roadmap.md)、[degradation-paths.md](../versions/1.1.0/degradation-paths.md)、[release-checklist.md](../../release-checklist.md)。规则见 [doc-update-policy.md](../../doc-update-policy.md)。
 
 ## 变更记录
 

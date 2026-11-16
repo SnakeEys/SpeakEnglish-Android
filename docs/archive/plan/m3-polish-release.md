@@ -43,8 +43,8 @@
 
 ## 验收标准
 
-1. 逐页面核对清单完成，深色/浅色主题下均无不可读文本；证据形式为 [visual-audit.md](../../visual-audit.md) 的逐页矩阵 + 对比度计算，设备可用时现场核对并把结论写入矩阵。
-2. 无网络（远程音频）与拒绝麦克风权限两场景各有一条可复现操作路径与对应文案；识别服务缺失一条标注不适用并附 `grep` 证据（见 [degradation-paths.md](../../degradation-paths.md)）。
+1. 逐页面核对清单完成，深色/浅色主题下均无不可读文本；证据形式为 [visual-audit.md](../versions/1.1.0/visual-audit.md) 的逐页矩阵 + 对比度计算，设备可用时现场核对并把结论写入矩阵。
+2. 无网络（远程音频）与拒绝麦克风权限两场景各有一条可复现操作路径与对应文案；识别服务缺失一条标注不适用并附 `grep` 证据（见 [degradation-paths.md](../versions/1.1.0/degradation-paths.md)）。
 3. release 构建 `.\gradlew.bat assembleRelease` 成功且产物已签名（`app-release.apk`）；安装后 M1 听力闭环与跟读录制/回放可用，无设备时在 [release-checklist.md](../../release-checklist.md) 标注未覆盖。
 4. `.\gradlew.bat assembleDebug`、`.\gradlew.bat testDebugUnitTest`、`.\gradlew.bat lintDebug` 在阶段末全部退出码 0，且 lint 无 Error。
 5. `app/src/main/keepRules/rules.keep` 中每条 keep 规则都有注释说明其保护的对象与原因，无"预防性"兜底规则。

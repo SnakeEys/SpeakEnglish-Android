@@ -2,45 +2,35 @@
 
 ## 目的
 
-保证文档与仓库事实不漂移：任何使文档失效的代码/配置变更，都必须触发对应文档更新，且失效可被发现。
+保证全局文档与仓库事实不漂移：任何使全局规则、工具链或版本结构失效的变更，都必须触发对应文档更新，且失效可被发现。
 
-## 文档清单与归属
+本文件是约束性规则，不描述具体迭代或功能；具体功能文档由对应版本维护。
 
-| 文档 | 归属阶段 | 主要内容 | 失效信号 |
-|---|---|---|---|
-| [roadmap.md](roadmap.md) | 全局 | 阶段划分、依赖、现状基线 | 阶段新增/合并/取消；技术栈基线变化 |
-| [development-process.md](development-process.md) | 全局 | 需求到发布流程、质量门槛命令 | 构建任务名变化（AGP/Gradle 升级）；测试分层调整 |
-| [archive/plan/m1-listening-core.md](archive/plan/m1-listening-core.md) | M1（已归档） | 听力闭环任务与验收 | 课程 schema、播放器接口变化 |
-| [archive/plan/m2-speaking-scoring.md](archive/plan/m2-speaking-scoring.md) | M2（已归档） | 跟读与评分任务与契约 | 评分字段语义、Provider 接口、权限变化 |
-| [archive/plan/m3-polish-release.md](archive/plan/m3-polish-release.md) | M3（已归档） | 打磨与发布准备 | 版本策略、签名方案、keep 规则约定变化 |
-| [archive/plan/m4-remote-library.md](archive/plan/m4-remote-library.md) | M4（已归档） | 远程库契约、缓存语义、远程播放与跟读 | 远程库 schema、`PlayerError` 变体、缓存策略变化 |
-| [archive/plan/m5-learning-experience.md](archive/plan/m5-learning-experience.md) | M5（已归档） | 导航、切题、字号、题目解析 | 课程 schema（`explanation`）、导航约定变化 |
-| [archive/plan/m6-device-release.md](archive/plan/m6-device-release.md) | M6（已归档） | 设备验收、仪器测试、1.1.0 发布 | 版本号、签名、设备证据与性能数值更新 |
-| [archive/README.md](archive/README.md) | 全局 | 归档索引与归档状态 | 计划文档归档/取消归档 |
-| [visual-audit.md](visual-audit.md) | M3 建立，M6 回填 | 页面 × 主题检查矩阵、对比度计算、修复项 | 新增页面/布局、主题或颜色资源变化 |
-| [performance-baseline.md](performance-baseline.md) | M3 建立，M6 实测回填 | 冷启动、录音内存与内容库加载基线 | 启动路径、录音实现、网络播放或采样参数变化 |
-| [degradation-paths.md](degradation-paths.md) | M3 建立，M4/M6 更新 | 降级路径与文案 | 权限、网络/播放错误模型或识别能力变化 |
-| [release-checklist.md](release-checklist.md) | M3 建立，M6 更新 | 版本、签名、产物与验证结果 | 版本号、签名配置或构建命令变化 |
-| [review-checklist.md](review-checklist.md) | 全局 | 内容审核维度 | 新增审核维度（如无障碍、隐私） |
-| [doc-update-policy.md](doc-update-policy.md) | 全局 | 本文档 | 文档清单增删 |
+## 全局文档
 
-根目录 `README.md` 只承担入口职责：项目简介、当前状态摘要、构建命令、文档索引。它不承载细节，细节一律进 `docs/`。
+| 文档 | 主要内容 | 失效信号 |
+|---|---|---|
+| [roadmap.md](roadmap.md) | 产品目标、版本目标、BACKLOG、全局约束与版本准入/准出 | 版本新增/完成；版本结构或全局约束变化 |
+| [development-process.md](development-process.md) | 需求到发布的流程与质量门槛 | 构建任务名、测试分层或流程变化 |
+| [review-checklist.md](review-checklist.md) | 文档与需求内容审核维度 | 审核维度或审计范围变化 |
+| [doc-update-policy.md](doc-update-policy.md) | 本文档 | 全局文档清单或更新规则变化 |
+
+根目录 `README.md` 是入口，只维护项目简介、当前状态摘要、构建命令与文档索引，不承载细节。
+
+版本计划、版本验收证据、发布检查单、缺陷/优化清单等属于版本或运行文档，不进入本清单；由对应版本按本文档的归档与更新规则维护。
 
 ## 触发事件矩阵
 
 | 变更类型 | 必须更新的文档 |
 |---|---|
-| 升级 Gradle / AGP / JDK / SDK | roadmap.md（基线表）、development-process.md（命令与约束） |
-| 新增/移除依赖 | roadmap.md（依赖现状）、对应阶段的计划（理由与替代方案） |
-| 构建任务名或阈值变化 | development-process.md（质量门槛表） |
-| 新增阶段或调整阶段顺序 | roadmap.md、相关计划文档的开头引用 |
-| 修改跨阶段契约（播放器接口、评分字段、课程 schema） | 契约定义所在文档 + 引用它的计划文档 |
-| 修改远程库 schema、缓存语义或播放错误模型 | archive/plan/m4-remote-library.md、roadmap.md、degradation-paths.md |
-| 新增页面/模块 | 对应阶段计划的"任务拆解"与"验收标准" |
-| 发布方式变化（签名、版本号策略） | archive/plan/m3-polish-release.md、release-checklist.md、archive/plan/m6-device-release.md、README.md（若影响构建命令） |
-| 审核维度变化 | review-checklist.md |
-| 文档增删 | doc-update-policy.md（清单表）、README.md（索引） |
-| 计划文档归档或取消归档 | roadmap.md、README.md、doc-update-policy.md、archive/README.md |
+| 升级 Gradle / AGP / JDK / SDK，或改变模块/UI 技术路线 | roadmap.md（工程约束）、development-process.md（命令与约束） |
+| 新增/移除依赖策略 | roadmap.md（工程约束）、development-process.md |
+| 构建任务名、质量门槛或测试分层变化 | development-process.md |
+| 新增/完成/取消版本，或调整版本顺序与依赖 | roadmap.md |
+| 修改跨版本契约（播放器接口、课程 schema、评分字段语义） | 契约定义所在文档 + 引用它的文档 |
+| 改变文档审计范围或审核维度 | review-checklist.md、doc-update-policy.md |
+| 文档增删或全局文档职责变化 | doc-update-policy.md、README.md |
+| 版本完成并归档 | roadmap.md、archive 索引；版本文档按归档规则处理 |
 
 ## 更新流程
 
@@ -50,20 +40,24 @@ flowchart LR
     B -- 否 --> Z[无需更新]
     B -- 是 --> C[更新对应文档]
     C --> D[按 review-checklist 自检]
-    D --> E[文档变更记录追加一行]
+    D --> E[追加变更记录]
     E --> F[与代码同批评审]
 ```
 
 规则：
 
-1. 文档更新与代码变更**同批**评审，不允许"随后补文档"。
-2. 每次实质修改在对应文档末尾"变更记录"表追加一行（日期、摘要、影响范围）。
-3. 已归档阶段的历史结论与验收结果不改写；链接、路径、字段/接口、文案、命令等事实性错误可直接修正，并在变更记录追加一行说明修正原因。
+1. 文档更新与代码变更同批评审，不允许「随后补文档」。
+2. 每次实质修改在对应文档末尾追加变更记录（日期、摘要、影响范围）。
+3. 全局文档只在全局规则变化时更新，避免把具体功能写入规则文档。
 4. 文档内容以仓库事实为准；文档与实现冲突时，先改文档说明现状，再讨论是否改实现。
 
-## 失效识别与校验
+## 归档
 
-文档失效的四个可机检信号（阶段验收前与每次文档变更后执行）：
+- 归档文档不进入全局文档清单，不参与常规审计。
+- 历史结论与验收结果不改写；链接、路径、字段/接口、命令、文案等事实性错误可修正，并在变更记录说明原因。
+- 归档索引与归档状态由 [archive/README.md](archive/README.md) 维护。
+
+## 失效识别与校验
 
 | 信号 | 检查方式 | 判据 |
 |---|---|---|
@@ -72,21 +66,17 @@ flowchart LR
 | 图表破损 | 统计 Mermaid 开启与闭合栅栏 | 一一配对 |
 | 必备章节缺失 | 按文档类型检查必需章节标题 | 全覆盖 |
 
-人工信号：评审发现文档中出现仓库不存在的文件、任务或版本号（对应 [review-checklist.md](review-checklist.md) 的 A 组）。
+人工信号：文档中出现仓库不存在的文件、任务、版本号或命令。
 
-## 版本与归档
+## 版本边界
 
-- 文档不单独打版本号；以"变更记录"表的时间顺序作为历史。
-- 阶段准出时，该阶段计划文档进入只读状态（仅允许追加变更记录与修正行）。
-- 全局文档（roadmap、development-process、review-checklist、doc-update-policy）在阶段切换时必须重新核对一遍基线表与命令表。
+- 版本目标确认、版本启动、版本完成是 roadmap 的三个更新时点。
+- 版本文档在版本边界更新；全局文档在全局规则或工具链变化时更新。
+- 文档不单独打版本号；以变更记录的时间顺序作为历史。
 
 ## 变更记录
 
 | 日期 | 变更 | 说明 |
 |---|---|---|
 | 2026-11-11 | 初版 | 建立文档清单、触发矩阵、校验信号 |
-| 2026-11-13 | 增补 M3 文档 | 清单加入 visual-audit、performance-baseline、degradation-paths、release-checklist |
-| 2026-11-15 | 归档 M1–M3 计划 | 文档清单与链接改为 docs/archive/plan/；新增归档索引与归档触发事件 |
-| 2026-11-15 | 新增 M4–M6 文档归属 | 文档清单加入 docs/plan/m4–m6；visual-audit/performance-baseline/degradation-paths 标注 M6 回填；触发矩阵加入远程库契约 |
-| 2026-11-15 | 归档 M4–M6 计划 | 文档清单与触发矩阵路径改为 `archive/plan/m4–m6`，归属标注「已归档」；当前无进行中计划 |
-| 2026-11-15 | 审计修正 | 计划目录表述改为「目录不存在、无进行中计划」；README 职责加入当前状态摘要；归档文档允许附带变更记录的事实性修正 |
+| 2026-11-15 | 版本化调整 | 仅保留全局文档；移除具体阶段/功能引用；归档规则改为「不纳入常规审计、事实性错误可修正」；增加版本边界更新规则 |

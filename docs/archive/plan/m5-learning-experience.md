@@ -60,7 +60,7 @@
 5. `.\gradlew.bat assembleDebug`、`.\gradlew.bat testDebugUnitTest`、`.\gradlew.bat lintDebug` 全部退出码 0。
 6. 所有新增可见文案位于 `strings.xml`，`HardcodedText` 无新增。
 
-浅/深色与大字号视觉核对在 [M6](m6-device-release.md) 统一执行并把结论写入 [visual-audit.md](../../visual-audit.md)；无设备不影响本阶段的逻辑验收。
+浅/深色与大字号视觉核对在 [M6](m6-device-release.md) 统一执行并把结论写入 [visual-audit.md](../versions/1.1.0/visual-audit.md)；无设备不影响本阶段的逻辑验收。
 
 ## 实施结果与验收证据
 
@@ -86,7 +86,7 @@
 
 ## 文档同步
 
-课程 schema（`explanation`）、导航约定、字号层级变化后，必须同步更新本文档、[m1-listening-core.md](../../archive/plan/m1-listening-core.md)（只追加修正行）、[roadmap.md](../../roadmap.md)、[visual-audit.md](../../visual-audit.md)。规则见 [doc-update-policy.md](../../doc-update-policy.md)。
+课程 schema（`explanation`）、导航约定、字号层级变化后，必须同步更新本文档、[m1-listening-core.md](../../archive/plan/m1-listening-core.md)（只追加修正行）、[roadmap.md](../../roadmap.md)、[visual-audit.md](../versions/1.1.0/visual-audit.md)。规则见 [doc-update-policy.md](../../doc-update-policy.md)。
 
 ## 变更记录
 
