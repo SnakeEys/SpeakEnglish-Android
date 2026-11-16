@@ -14,6 +14,10 @@
         <item name="android:windowBackground">@color/surface_background</item>
         <item name="android:statusBarColor">@color/brand_primary_dark</item>
         <item name="android:windowLightStatusBar">true</item>
+
+        <!-- 自绘 Toolbar：深色下对齐 Material 深色 ActionBar（colorSurface #121212）+ 白图标。 -->
+        <item name="appbarBackground">#FF121212</item>
+        <item name="appbarOnColor">@color/white</item>
     </style>
 
     <!-- 详情页自绘 Toolbar：关闭窗口自带 ActionBar，颜色沿用主主题。 -->

@@ -16,7 +16,6 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.addCallback
-import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.Lifecycle
@@ -82,8 +81,9 @@ class ArticleDetailActivity : UpNavigableActivity() {
         setSupportActionBar(toolbar)
         supportActionBar?.setDisplayShowTitleEnabled(false)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        val appbarOnColor = MaterialColors.getColor(toolbar, R.attr.appbarOnColor)
         toolbar.post {
-            toolbar.navigationIcon?.setTint(ContextCompat.getColor(this, R.color.appbar_on_color))
+            toolbar.navigationIcon?.setTint(appbarOnColor)
         }
 
         playButton.setOnClickListener { viewModel.togglePlayback() }
@@ -153,8 +153,12 @@ class ArticleDetailActivity : UpNavigableActivity() {
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
         val state = viewModel.state.value
-        menu.findItem(R.id.actionCache)?.isEnabled =
+        val cacheItem = menu.findItem(R.id.actionCache)
+        cacheItem?.isEnabled =
             state is ArticleDetailUiState.Content && state.cacheState != CacheUiState.CACHING
+        cacheItem?.icon?.setTint(
+            MaterialColors.getColor(findViewById(R.id.detailToolbar), R.attr.appbarOnColor),
+        )
         return super.onPrepareOptionsMenu(menu)
     }
 
