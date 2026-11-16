@@ -78,4 +78,17 @@
     <string name="library_item_meta_format">%1$s · %2$s</string>
     <string name="library_item_followable">可跟读</string>
     <string name="library_item_no_lrc">该内容缺少跟读文本，暂不可跟读</string>
+
+    <string name="detail_follow">跟读</string>
+    <string name="detail_play">播放</string>
+    <string name="detail_pause">暂停</string>
+    <string name="detail_error_data">内容加载失败，请重试</string>
+    <string name="detail_empty_offline">该内容尚未缓存，且当前无网络</string>
+    <string name="detail_body_empty">暂无正文内容</string>
+    <string name="detail_cache">缓存</string>
+    <string name="detail_cache_confirm_title">缓存本篇文章</string>
+    <string name="detail_cache_confirm_message">将缓存文本、音频和 LRC 到应用内目录，会占用一定存储空间</string>
+    <string name="detail_cache_confirm_ok">缓存</string>
+    <string name="detail_cache_done">缓存完成</string>
+    <string name="detail_cache_failed">缓存失败，请重试</string>
 </resources>

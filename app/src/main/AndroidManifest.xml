@@ -55,6 +55,11 @@
             android:exported="false"
             android:label="@string/library_title" />
 
-    </application>
+        <activity
+            android:name=".ui.detail.ArticleDetailActivity"
+            android:exported="false"
+            android:label="@string/library_title"
+            android:theme="@style/Theme.SpeakEnglish.Detail" />
 
+    </application>
 </manifest>
