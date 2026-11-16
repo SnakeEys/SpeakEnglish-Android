@@ -163,7 +163,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     private fun categoryOptions(source: List<LibraryItem>): List<LibraryCategoryOption> {
         return source.distinctBy { it.category }.map {
-            LibraryCategoryOption(key = it.category, label = it.categoryCn)
+            LibraryCategoryOption(key = it.category, label = it.category)
         }
     }
 }
