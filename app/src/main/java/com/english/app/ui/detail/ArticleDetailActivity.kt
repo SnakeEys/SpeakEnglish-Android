@@ -24,11 +24,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.english.app.R
-import com.english.app.domain.library.LibraryTitle
 import com.english.app.domain.model.LibraryItem
 import com.english.app.ui.common.StateView
 import com.english.app.ui.common.UpNavigableActivity
-import com.google.android.material.appbar.CollapsingToolbarLayout
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
@@ -46,7 +44,8 @@ class ArticleDetailActivity : UpNavigableActivity() {
         )[ArticleDetailViewModel::class.java]
     }
 
-    private lateinit var collapsingToolbar: CollapsingToolbarLayout
+    private lateinit var articleTitle: TextView
+    private lateinit var articleSubtitle: TextView
     private lateinit var detailScroll: NestedScrollView
     private lateinit var bodyContainer: LinearLayout
     private lateinit var progressBar: View
@@ -63,14 +62,14 @@ class ArticleDetailActivity : UpNavigableActivity() {
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val parsed = parseItem()
-        if (parsed == null) {
+        if (parseItem() == null) {
             finish()
             return
         }
         setContentView(R.layout.activity_article_detail)
 
-        collapsingToolbar = findViewById(R.id.collapsingToolbar)
+        articleTitle = findViewById(R.id.articleTitle)
+        articleSubtitle = findViewById(R.id.articleSubtitle)
         val toolbar = findViewById<androidx.appcompat.widget.Toolbar>(R.id.detailToolbar)
         detailScroll = findViewById(R.id.detailScroll)
         bodyContainer = findViewById(R.id.bodyContainer)
@@ -86,7 +85,6 @@ class ArticleDetailActivity : UpNavigableActivity() {
         toolbar.post {
             toolbar.navigationIcon?.setTint(ContextCompat.getColor(this, R.color.appbar_on_color))
         }
-        collapsingToolbar.title = LibraryTitle.displayTitle(parsed.title)
 
         playButton.setOnClickListener { viewModel.togglePlayback() }
         playButton.setOnLongClickListener {
@@ -202,7 +200,9 @@ class ArticleDetailActivity : UpNavigableActivity() {
                     if (state.isPlaying) R.drawable.ic_article_pause else R.drawable.ic_article_play,
                 )
                 if (!currentFollowable()) followButton.isVisible = false
-                collapsingToolbar.title = state.title
+                articleTitle.text = state.title
+                articleSubtitle.text =
+                    getString(R.string.article_subtitle_format, state.subtitle, item.date)
                 renderBody(state)
                 invalidateOptionsMenu()
             }
@@ -212,7 +212,9 @@ class ArticleDetailActivity : UpNavigableActivity() {
     private fun renderBody(state: ArticleDetailUiState.Content) {
         if (state.lines != renderedLines) {
             renderedLines = state.lines
-            bodyContainer.removeAllViews()
+            while (bodyContainer.childCount > 2) {
+                bodyContainer.removeViewAt(2)
+            }
             bodyLines.clear()
             state.lines.forEach { line ->
                 val view = TextView(this).apply {

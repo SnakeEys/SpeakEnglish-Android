@@ -81,6 +81,7 @@
     <string name="detail_empty_offline">该内容尚未缓存，且当前无网络</string>
     <string name="detail_body_empty">暂无正文内容</string>
     <string name="detail_cache">缓存</string>
+    <string name="article_subtitle_format">%1$s · %2$s</string>
     <string name="detail_cache_confirm_title">缓存本篇文章</string>
     <string name="detail_cache_confirm_message">将缓存文本、音频和 LRC 到应用内目录，会占用一定存储空间</string>
     <string name="detail_cache_confirm_ok">缓存</string>
