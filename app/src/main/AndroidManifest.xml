@@ -51,15 +51,11 @@
             android:label="@string/shadowing_title" />
 
         <activity
-            android:name=".ui.library.LibraryActivity"
-            android:exported="false"
-            android:label="@string/library_title" />
-
-        <activity
             android:name=".ui.detail.ArticleDetailActivity"
             android:exported="false"
             android:label="@string/library_title"
             android:theme="@style/Theme.SpeakEnglish.Detail" />
 
     </application>
+
 </manifest>
