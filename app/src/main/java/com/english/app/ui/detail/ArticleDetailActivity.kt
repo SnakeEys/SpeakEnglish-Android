@@ -143,7 +143,7 @@ class ArticleDetailActivity : UpNavigableActivity() {
 
     override fun onStop() {
         super.onStop()
-        viewModel.onScreenStopped()
+        if (!isChangingConfigurations) viewModel.onScreenStopped()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

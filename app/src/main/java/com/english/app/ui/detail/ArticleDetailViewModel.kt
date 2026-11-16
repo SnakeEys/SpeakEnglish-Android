@@ -68,6 +68,7 @@ class ArticleDetailViewModel(
     val events: SharedFlow<Int> = mutableEvents.asSharedFlow()
 
     private var lrcLines: List<LrcLine> = emptyList()
+    private var loadJob: Job? = null
     private var sampleJob: Job? = null
     private var lastSampledPosition = -1L
     private var autoPlayPending = false
@@ -79,8 +80,10 @@ class ArticleDetailViewModel(
     }
 
     fun load() {
+        if (loadJob?.isActive == true) return
+        if (mutableState.value is ArticleDetailUiState.Content) return
         mutableState.value = ArticleDetailUiState.Loading
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             when (val result = repository.load(item)) {
                 is ArticleLoadResult.Content -> {
                     lrcLines = result.lrcLines
