@@ -10,4 +10,9 @@
     <color name="brand_secondary">#FF2F6F5E</color>
     <color name="surface_background">#FFFBFCFE</color>
     <color name="divider_color">#FFE1E6EC</color>
+
+    <color name="appbar_on_color">#FFFFFFFF</color>
+    <color name="fab_icon_color">#FFFFFFFF</color>
+    <color name="chip_text_checked">#FFFFFFFF</color>
+    <color name="chip_text_unchecked">#FF1B1F23</color>
 </resources>

@@ -174,7 +174,16 @@ class HomeActivity : AppCompatActivity() {
         val chip = Chip(this).apply {
             id = View.generateViewId()
             isCheckable = true
+            setCheckedIconVisible(false)
             text = label
+            setChipStrokeWidth(resources.displayMetrics.density)
+            setChipStrokeColor(
+                ContextCompat.getColorStateList(context, R.color.chip_stroke_color),
+            )
+            setChipBackgroundColor(
+                ContextCompat.getColorStateList(context, R.color.chip_background_color),
+            )
+            setTextColor(ContextCompat.getColorStateList(context, R.color.chip_text_color))
         }
         idToKey[chip.id] = key
         categoryChips.addView(chip)
