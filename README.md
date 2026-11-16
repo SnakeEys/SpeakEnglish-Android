@@ -9,19 +9,20 @@
 
 ## 当前状态
 
-当前状态：`1.1.0 (10100)` 已完成；版本范围与后续 BACKLOG 见 [docs/roadmap.md](docs/roadmap.md)。
+当前状态：`1.2.0 (10200)` 已完成；首页即内容库列表，新增文章详情页（LRC 高亮、播放/跟读）、手动缓存与每日 9:30 内容日拉取，范围见 [docs/plan/1.2.0-library-home.md](docs/plan/1.2.0-library-home.md)。下一版本待确认，版本范围与 BACKLOG 见 [docs/roadmap.md](docs/roadmap.md)。
 
-- 听力闭环：首页 → 课程列表 → 播放 → 作答 → 结果（含解析与错题回顾），进度跨会话保留。
+- 内容库首页：启动即列表（类目筛选、每页 20 条、标题剥离日期与类目段、可跟读图标）；首次进入按「内容日」（09:30 分界）拉取远程 `library.json`，此后展示本地 SQLite 缓存。
+- 文章详情页：折叠标题、正文按 LRC 行显示并随播放高亮、右下 FAB 播放/暂停（长按弹出「跟读」）、底部可拖动进度条、右上「缓存」。
+- 手动缓存与离线：缓存 txt/mp3/lrc 到应用内目录；已缓存条目断网仍可阅读、播放、跟读，未缓存条目断网显示「该内容尚未缓存，且当前无网络」空态。
 - 跟读录制与回放：示范分段播放 → 录音 / 长按跟读 → 回放；LRC 或 `startMs`/`endMs` 分段。
-- 远程内容库：首页「内容库」入口，拉取远程 `library.json`（类目筛选、每页 20 条、版本未变不重写缓存、离线回退缓存并提示 `library_stale_notice`）；远程 MP3 流式播放（失败提示 `playback_error_network`）；基于远程 LRC 的跟读。
-- 学习体验：6 个非启动页支持 ActionBar 出栈返回、练习页上一题/下一题与按题目保留作答、字号层级（题干 20sp，题号/选项/解析 16sp）、课程 JSON 可选 `explanation`。
-- 质量：JVM 单元测试 100 个（0 失败）、仪器测试 3 个（`HomeActivityTest`）、`lintDebug` 0 error / 22 warning。
-- 设备验收（`98895a454f43504c51`：SM-G9500 / Android 9）：三路径走查、浅色/深色与大字号逐页视觉核对、降级路径演练、冷启动与内存实测全部完成，`logcat` 无 `FATAL`。
+- 配色：浅色/深色两套语义色板（`brand_primary`、`brand_secondary`、`divider_color` 等），主题不再引用 `purple_*`/`teal_*`。
+- 质量：JVM 单元测试 123 个（0 失败）、仪器测试 5 个（`HomeActivityTest`、`LibraryItemStoreTest`）、`lintDebug` 0 error / 25 warning。
+- 设备验收（`98895a454f43504c51`：SM-G9500 / Android 9）：列表首屏、详情自动播放与 LRC 高亮跟随、拖动进度条 seek、长按 FAB 卫星菜单与「跟读」跳转、缓存写入 `files/{audio,text,lrc}`、断网已缓存/未缓存两种路径、内容日 prefs 与 `library.db` 持久化、浅色/深色首页与详情页截图核对；`logcat` 无 `FATAL`（三星 ROM 锁定 `mNightModeLocked=true`，深色模式经 `AppCompatDelegate` 夜间模式截图验证）。
 - 签名：release 通过根目录 `keystore.properties` 注入，沿用本机根目录 `release-keystore.jks`（gitignore，不入库；`CN=SpeakEnglish Local Verification`）。**该密钥口令弱且不入库分发，只可用于内部/测试分发；对外上架前必须更换**（换后已安装用户需卸载重装）。
 
 发音评分暂缓（负责人决定，不计为遗漏），契约保留在 M2 计划。听力课程内容仍来自 `app/src/main/assets/lessons/*.json`，本地课程音频暂用 `assets/audio/placeholder_tone.wav` 占位；内容库条目使用真实远端音频。
 
-版本计划与 1.1.0 验收证据已归档：M1–M6 见 [docs/archive/plan/](docs/archive/plan/)，索引见 [docs/archive/README.md](docs/archive/README.md)；1.1.0 的验收结论与实测数值见 [archive/plan/m6-device-release.md](docs/archive/plan/m6-device-release.md)、[archive/versions/1.1.0/performance-baseline.md](docs/archive/versions/1.1.0/performance-baseline.md) 与 [docs/release-checklist.md](docs/release-checklist.md)。
+版本计划与 1.1.0 验收证据统一归档索引在 [docs/archive/README.md](docs/archive/README.md)（按版本分组）；1.1.0 的验收结论与实测数值见 [archive/plan/m6-device-release.md](docs/archive/plan/m6-device-release.md)、[archive/versions/1.1.0/performance-baseline.md](docs/archive/versions/1.1.0/performance-baseline.md) 与 [docs/release-checklist.md](docs/release-checklist.md)。
 
 ## 构建与验证
 
@@ -48,6 +49,7 @@
 | [docs/archive/plan/m4-remote-library.md](docs/archive/plan/m4-remote-library.md) | M4 远程内容库契约、缓存、远程播放与跟读 |
 | [docs/archive/plan/m5-learning-experience.md](docs/archive/plan/m5-learning-experience.md) | M5 导航、切题、字号与题目解析 |
 | [docs/archive/plan/m6-device-release.md](docs/archive/plan/m6-device-release.md) | M6 设备验收、仪器测试与 1.1.0 发布 |
+| [docs/plan/1.2.0-library-home.md](docs/plan/1.2.0-library-home.md) | 1.2.0 计划：内容库首页、文章详情、缓存与时间窗拉取 |
 | [docs/reference/voa-library-sample.json](docs/reference/voa-library-sample.json) | 远程内容库接口样例（20 条，仅作契约参考） |
 | [docs/archive/README.md](docs/archive/README.md) | 已完成版本的计划与验收证据归档索引 |
 | [docs/archive/versions/1.1.0/visual-audit.md](docs/archive/versions/1.1.0/visual-audit.md) | 1.1.0 页面 × 主题视觉核对与对比度证据 |
@@ -77,3 +79,5 @@ docs/                                项目管理文档
 | 2026-11-15 | 当前状态更新 | M0–M6 完成，版本 `1.1.0 (10100)`；补远程内容库、设备验收与签名的分发限制 |
 | 2026-11-15 | 审计修正 | 签名文件改为本机 gitignore 文件；性能基线说明加入 M6 实测；同步文档索引 |
 | 2026-11-15 | 版本化调整 | 当前状态改为版本口径；性能/降级文档链接改到 1.1.0 归档证据；新增 bug-report 索引 |
+| 2026-11-16 | 登记 1.2.0 | 当前状态补充下一版本 `1.2.0`（已确认、未启动）与计划链接；文档索引新增 1.2.0 计划；归档目录链接改为指向索引文件（原链接指向目录，非文件） |
+| 2026-11-16 | 1.2.0 完成 | 当前状态改为 `1.2.0 (10200)`；能力清单改为内容库首页、文章详情、手动缓存与离线、语义配色；质量与设备验收数据更新 |
