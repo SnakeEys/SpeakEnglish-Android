@@ -1,6 +1,5 @@
 package com.english.app.ui.detail
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
@@ -8,14 +7,12 @@ import android.os.Bundle
 import android.util.TypedValue
 import android.view.Menu
 import android.view.MenuItem
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.addCallback
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.Lifecycle
@@ -28,8 +25,6 @@ import com.english.app.ui.common.StateView
 import com.english.app.ui.common.UpNavigableActivity
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-import com.google.android.material.floatingactionbutton.FloatingActionButton
 import kotlinx.coroutines.launch
 
 class ArticleDetailActivity : UpNavigableActivity() {
@@ -49,8 +44,6 @@ class ArticleDetailActivity : UpNavigableActivity() {
     private lateinit var bodyContainer: LinearLayout
     private lateinit var progressBar: View
     private lateinit var positionSeek: SeekBar
-    private lateinit var playButton: FloatingActionButton
-    private lateinit var followButton: ExtendedFloatingActionButton
     private lateinit var stateView: StateView
 
     private val bodyLines = mutableListOf<TextView>()
@@ -58,7 +51,6 @@ class ArticleDetailActivity : UpNavigableActivity() {
     private var renderedHighlight = -2
     private var userDragging = false
 
-    @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (parseItem() == null) {
@@ -74,8 +66,6 @@ class ArticleDetailActivity : UpNavigableActivity() {
         bodyContainer = findViewById(R.id.bodyContainer)
         progressBar = findViewById(R.id.progressBar)
         positionSeek = findViewById(R.id.positionSeek)
-        playButton = findViewById(R.id.playButton)
-        followButton = findViewById(R.id.followButton)
         stateView = findViewById(R.id.stateView)
 
         setSupportActionBar(toolbar)
@@ -84,33 +74,6 @@ class ArticleDetailActivity : UpNavigableActivity() {
         val appbarOnColor = MaterialColors.getColor(toolbar, R.attr.appbarOnColor)
         toolbar.post {
             toolbar.navigationIcon?.setTint(appbarOnColor)
-        }
-
-        playButton.setOnClickListener { viewModel.togglePlayback() }
-        playButton.setOnLongClickListener {
-            showFollowButton()
-            true
-        }
-        followButton.setOnClickListener {
-            viewModel.followIntent()?.let { startActivity(it) }
-        }
-
-        val root = findViewById<View>(R.id.detailRoot)
-        root.setOnTouchListener { _, event ->
-            if (event.actionMasked == MotionEvent.ACTION_DOWN && followButton.isVisible) {
-                hideFollowButton()
-                true
-            } else {
-                false
-            }
-        }
-        onBackPressedDispatcher.addCallback(this) {
-            if (followButton.isVisible) {
-                hideFollowButton()
-            } else {
-                isEnabled = false
-                onBackPressedDispatcher.onBackPressed()
-            }
         }
 
         positionSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -197,13 +160,6 @@ class ArticleDetailActivity : UpNavigableActivity() {
                 stateView.hide()
                 detailScroll.isVisible = true
                 progressBar.isVisible = true
-                playButton.isVisible = true
-                playButton.contentDescription =
-                    getString(if (state.isPlaying) R.string.detail_pause else R.string.detail_play)
-                playButton.setImageResource(
-                    if (state.isPlaying) R.drawable.ic_article_pause else R.drawable.ic_article_play,
-                )
-                if (!currentFollowable()) followButton.isVisible = false
                 articleTitle.text = state.title
                 articleSubtitle.text =
                     getString(R.string.article_subtitle_format, state.subtitle, item.date)
@@ -269,28 +225,6 @@ class ArticleDetailActivity : UpNavigableActivity() {
     private fun hideContent() {
         detailScroll.isVisible = false
         progressBar.isVisible = false
-        playButton.isVisible = false
-        followButton.isVisible = false
-    }
-
-    private fun currentFollowable(): Boolean {
-        return (viewModel.state.value as? ArticleDetailUiState.Content)?.followable == true
-    }
-
-    private fun showFollowButton() {
-        if (!currentFollowable()) return
-        followButton.alpha = 0f
-        followButton.translationY = dp(FOLLOW_OFFSET_DP).toFloat()
-        followButton.isVisible = true
-        followButton.animate()
-            .alpha(1f)
-            .translationY(0f)
-            .setDuration(FOLLOW_ANIM_MS)
-            .start()
-    }
-
-    private fun hideFollowButton() {
-        followButton.isVisible = false
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
@@ -326,11 +260,9 @@ class ArticleDetailActivity : UpNavigableActivity() {
         private const val EXTRA_TXT_URL = "extra_article_txt_url"
         private const val EXTRA_LRC_URL = "extra_article_lrc_url"
 
-        private const val FOLLOW_ANIM_MS = 150L
         private const val LINE_SPACING = 1.5f
         private const val BODY_TEXT_SP = 17f
         private const val LINE_MARGIN_DP = 12
-        private const val FOLLOW_OFFSET_DP = 24
 
         fun newIntent(context: Context, item: LibraryItem): Intent {
             val intent = Intent(context, ArticleDetailActivity::class.java)
