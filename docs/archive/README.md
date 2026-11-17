@@ -22,7 +22,21 @@
 | 1.1.0 | [versions/1.1.0/performance-baseline.md](versions/1.1.0/performance-baseline.md) | 冷启动、录音内存与内容库加载的基线及实测值 |
 | 1.1.0 | [versions/1.1.0/visual-audit.md](versions/1.1.0/visual-audit.md) | 页面 × 主题视觉核对、对比度计算与设备复核 |
 
-当前无进行中计划；新版本计划建立后按版本归档到 `plan/`，验收证据归档到 `versions/<version>/`。
+## 1.2.x 定版快照
+
+1.2.0–1.2.2 无独立验收证据文档，验收结论写在计划与 roadmap/bug-report 内；下表为归档时刻（`1.2.2 (10202)` 完成、含 BUG-002 修复）的原文副本，逐字节与 `docs/` 下同名文件一致。
+
+| 版本 | 归档文档 | 对应源文件 | 内容 |
+|---|---|---|---|
+| 1.2.0 | [versions/1.2.x/1.2.0-library-home.md](versions/1.2.x/1.2.0-library-home.md) | `docs/plan/1.2.0-library-home.md` | 内容库首页与文章详情的范围、契约（含 `AudioPlayer` 位置采样扩展定义点）、里程碑 H1–H4、验收标准、U1–U5 裁决 |
+| 1.2.1 | [versions/1.2.x/1.2.1-bugfixes.md](versions/1.2.x/1.2.1-bugfixes.md) | `docs/plan/1.2.1-bugfixes.md` | 1.2.0 的 8 条缺陷 BF1–BF8 任务拆解与 BF9 交付记录 |
+| 1.2.2 | [versions/1.2.x/1.2.2-player-controls.md](versions/1.2.x/1.2.2-player-controls.md) | `docs/plan/1.2.2-player-controls.md` | 详情页播放控制区重构 PC1–PC6 任务拆解、目标布局与风险 |
+| 1.2.x | [versions/1.2.x/roadmap.md](versions/1.2.x/roadmap.md) | `docs/roadmap.md` | 1.2.2 完成状态的 roadmap 定版快照 |
+| 1.2.x | [versions/1.2.x/bug-report.md](versions/1.2.x/bug-report.md) | `docs/bug-report.md` | 缺陷与优化清单定版快照（BUG-002 已修复、BUG-001 待处理、OPT-001 待评估） |
+
+跨版本契约（`AudioPlayer.currentPositionMs()`）的唯一定义点保留在 1.2.0 计划「3.3 位置采样与 LRC 高亮」；M1/M2 归档计划不改写，引用关系以本文索引为准。
+
+当前无进行中计划。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划与 roadmap/bug-report 定版快照一并归档到 `versions/<version>/`（见上表）。
 
 ## 变更记录
 
@@ -33,3 +47,4 @@
 | 2026-11-15 | 归档 M4–M6 | 新增 M4/M5/M6 三行；M3 的设备相关项记录为由 M6 关闭 |
 | 2026-11-15 | 审计修正 | 将「`docs/plan/` 当前为空」改为目录不存在、无进行中计划 |
 | 2026-11-15 | 版本化调整 | 索引按版本分组；新增 1.1.0 验收证据目录（含 visual-audit）；M0 不再链接 roadmap 基线章节 |
+| 2026-11-17 | 归档 1.2.x | 新增 `versions/1.2.x/`：1.2.0/1.2.1/1.2.2 计划与 roadmap、bug-report 定版快照（`1.2.2 (10202)` 含 BUG-002 修复），逐字节复制、不改写原文；补跨版本契约（`currentPositionMs()`）定义点引用；归档规则补 1.2.x 起计划随版本目录归档 |

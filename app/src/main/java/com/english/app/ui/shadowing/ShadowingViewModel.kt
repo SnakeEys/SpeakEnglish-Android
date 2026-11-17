@@ -241,7 +241,6 @@ class ShadowingViewModel(
         recordTimeoutJob?.cancel()
         recorder.cancel()
         deleteRecording()
-        AudioPlayerProvider.release()
         super.onCleared()
     }
 

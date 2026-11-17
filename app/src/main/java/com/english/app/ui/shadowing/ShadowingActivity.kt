@@ -144,7 +144,8 @@ class ShadowingActivity : UpNavigableActivity() {
     override fun onStop() {
         super.onStop()
         recordButton.removeCallbacks(longPressRunnable)
-        viewModel.onScreenStopped()
+        // 正在退出时播放器由返回的详情页接管；此处再 pause 会打断详情页刚恢复的播放。
+        if (!isFinishing) viewModel.onScreenStopped()
     }
 
     private fun onRecordTap() {

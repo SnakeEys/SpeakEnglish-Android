@@ -223,11 +223,6 @@ class PracticeViewModel(
         player.pause()
     }
 
-    override fun onCleared() {
-        AudioPlayerProvider.release()
-        super.onCleared()
-    }
-
     private fun showQuestion(index: Int) {
         val currentSession = session ?: return
         currentSession.goTo(index)

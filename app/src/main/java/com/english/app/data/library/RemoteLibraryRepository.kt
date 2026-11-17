@@ -16,7 +16,6 @@ import java.io.IOException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 
 sealed interface LibraryResult {
     data class Success(val snapshot: LibrarySnapshot, val stale: Boolean) : LibraryResult
@@ -38,7 +37,6 @@ class RemoteLibraryRepository(
 
     private val libraryDir: File get() = File(filesDir, "library")
     private val libraryCache: File get() = File(libraryDir, "library.json")
-    private val lrcDir: File get() = File(filesDir, "lrc")
 
     suspend fun loadLibrary(): LibraryResult = mutex.withLock {
         val cached = memorySnapshot ?: readCache()?.let { raw ->
@@ -80,6 +78,13 @@ class RemoteLibraryRepository(
         }
     }
 
+    /** 只读本地快照（内存或磁盘），不发起网络请求、不抛错。 */
+    suspend fun readCachedSnapshot(): LibrarySnapshot? = mutex.withLock {
+        memorySnapshot ?: readCache()?.let { raw ->
+            (LibraryJsonParser.parse(raw) as? LibraryParseResult.Success)?.snapshot
+        }
+    }
+
     suspend fun loadShadowing(itemId: String): ShadowingLoadResult {
         val snapshot = when (val result = loadLibrary()) {
             is LibraryResult.Failure -> return ShadowingLoadResult.Failure(
@@ -114,7 +119,13 @@ class RemoteLibraryRepository(
             return ShadowingLoadResult.Failure(ShadowingLoadError.NO_SEGMENTS)
         }
 
-        val audio = MediaSource.Remote(item.mp3Url)
+        val cachedAudio = CacheFiles.audioFile(filesDir, item.mp3Url)
+            .takeIf { it.isFile && it.length() > 0L }
+        val audio = if (cachedAudio != null) {
+            MediaSource.LocalFile(cachedAudio.path)
+        } else {
+            MediaSource.Remote(item.mp3Url)
+        }
         val sentences = lines.mapIndexed { index, line ->
             ShadowingSentence(
                 id = "lrc_$index",
@@ -181,8 +192,7 @@ class RemoteLibraryRepository(
 
     private fun writeLrcCache(url: String, raw: String) {
         try {
-            lrcDir.mkdirs()
-            lrcFile(url).writeText(raw)
+            CacheFiles.lrcFile(filesDir, url).apply { parentFile?.mkdirs() }.writeText(raw)
         } catch (e: IOException) {
             // 缓存写入失败时下次重新下载。
         } catch (e: SecurityException) {
@@ -192,20 +202,13 @@ class RemoteLibraryRepository(
 
     private fun deleteLrcCache(url: String) {
         try {
-            lrcFile(url).delete()
+            CacheFiles.lrcFile(filesDir, url).delete()
         } catch (e: SecurityException) {
             // 无法删除时保留无效缓存，下次解析后仍会失败。
         }
     }
 
-    private fun lrcFile(url: String): File {
-        return File(lrcDir, sha256Hex(url) + ".lrc")
-    }
-
-    private fun sha256Hex(value: String): String {
-        val bytes = MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8))
-        return bytes.joinToString("") { "%02x".format(it) }
-    }
+    private fun lrcFile(url: String): File = CacheFiles.lrcFile(filesDir, url)
 
     companion object {
         const val LIBRARY_URL =

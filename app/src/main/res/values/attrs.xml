@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 自绘 Toolbar 的配色，与窗口 ActionBar 在浅色/深色下保持一致。 -->
+    <attr name="appbarBackground" format="color" />
+    <attr name="appbarOnColor" format="color" />
+</resources>
