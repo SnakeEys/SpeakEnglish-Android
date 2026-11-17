@@ -288,7 +288,8 @@ class ShadowingActivity : UpNavigableActivity() {
 
         errorText.visibility = if (state.errorTextRes != null) View.VISIBLE else View.GONE
         errorText.text = state.errorTextRes?.let { getString(it) }.orEmpty()
-        retryButton.visibility = if (state.errorTextRes != null) View.VISIBLE else View.GONE
+        retryButton.visibility =
+            if (state.errorTextRes != null && state.retryable) View.VISIBLE else View.GONE
         settingsButton.visibility =
             if (state.permissionDenied) View.VISIBLE else View.GONE
     }
