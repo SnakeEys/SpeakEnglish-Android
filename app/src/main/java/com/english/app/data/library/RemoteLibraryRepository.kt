@@ -5,6 +5,7 @@ import com.english.app.data.shadowing.ShadowingLoadError
 import com.english.app.data.shadowing.ShadowingLoadResult
 import com.english.app.data.shadowing.ShadowingSegmentResolver
 import com.english.app.domain.model.LibraryDiagnostic
+import com.english.app.domain.model.LibraryItem
 import com.english.app.domain.model.LibrarySnapshot
 import com.english.app.domain.model.MediaSource
 import com.english.app.domain.model.ShadowingContent
@@ -84,6 +85,10 @@ class RemoteLibraryRepository(
             (LibraryJsonParser.parse(raw) as? LibraryParseResult.Success)?.snapshot
         }
     }
+
+    /** 只读本地快照查找条目，不触发网络请求。 */
+    suspend fun findCachedItem(itemId: String): LibraryItem? =
+        readCachedSnapshot()?.items?.firstOrNull { it.id == itemId }
 
     suspend fun loadShadowing(itemId: String): ShadowingLoadResult {
         val snapshot = when (val result = loadLibrary()) {

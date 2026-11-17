@@ -210,6 +210,10 @@ class ShadowingActivity : UpNavigableActivity() {
                 contentScroll.isVisible = false
                 stateView.showEmpty(getString(R.string.shadowing_lesson_list_empty))
             }
+            ShadowingUiState.OfflineNoCache -> {
+                contentScroll.isVisible = false
+                stateView.showEmpty(getString(R.string.shadowing_error_offline_no_cache))
+            }
             is ShadowingUiState.Segment -> {
                 stateView.hide()
                 contentScroll.isVisible = true

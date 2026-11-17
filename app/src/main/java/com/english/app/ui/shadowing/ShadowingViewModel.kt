@@ -9,6 +9,8 @@ import com.english.app.R
 import com.english.app.data.lesson.AssetLessonRepository
 import com.english.app.data.lesson.LessonCatalogResult
 import com.english.app.data.library.RemoteLibraryRepository
+import com.english.app.data.library.ArticleRepository
+import com.english.app.data.net.NetworkStatus
 import com.english.app.data.player.AudioPlayer
 import com.english.app.data.player.AudioPlayerProvider
 import com.english.app.data.player.PlaybackStatus
@@ -41,6 +43,7 @@ sealed interface ShadowingUiState {
     data object Loading : ShadowingUiState
     data class LoadError(val messageRes: Int) : ShadowingUiState
     data object Empty : ShadowingUiState
+    data object OfflineNoCache : ShadowingUiState
 
     data class Segment(
         val index: Int,
@@ -57,6 +60,7 @@ enum class ShadowingStage { DEMO_PLAYING, AWAITING, RECORDING, RECORDED, REPLAYI
 private sealed interface LoadOutcome {
     data class Content(val segments: List<ShadowingSegment>) : LoadOutcome
     data object Empty : LoadOutcome
+    data object OfflineNoCache : LoadOutcome
     data class Error(val messageRes: Int) : LoadOutcome
 }
 
@@ -65,6 +69,7 @@ private fun ShadowingLoadError.shadowingMessageRes(): Int = when (this) {
     ShadowingLoadError.LRC_UNAVAILABLE -> R.string.shadowing_error_lrc_unavailable
     ShadowingLoadError.ITEM_UNAVAILABLE -> R.string.shadowing_error_item_unavailable
     ShadowingLoadError.NO_SEGMENTS -> R.string.shadowing_lesson_list_empty
+    ShadowingLoadError.OFFLINE_NO_CACHE -> R.string.shadowing_error_offline_no_cache
 }
 
 class ShadowingViewModel(
@@ -77,6 +82,8 @@ class ShadowingViewModel(
 
     private val lessonRepository = AssetLessonRepository(application.assets)
     private val remoteRepository = RemoteLibraryRepository(application.filesDir)
+    private val articleRepository = ArticleRepository(application.filesDir)
+    private val networkStatus = NetworkStatus(application)
     private val progressRepository = articleProgressRepository(application)
     private val remoteItemId = (source as? ShadowingSource.RemoteItem)?.itemId
     private val player: AudioPlayer = AudioPlayerProvider.get(application)
@@ -264,6 +271,8 @@ class ShadowingViewModel(
         viewModelScope.launch {
             when (val outcome = loadSegments()) {
                 LoadOutcome.Empty -> mutableState.value = ShadowingUiState.Empty
+                LoadOutcome.OfflineNoCache ->
+                    mutableState.value = ShadowingUiState.OfflineNoCache
                 is LoadOutcome.Error -> {
                     mutableState.value = ShadowingUiState.LoadError(outcome.messageRes)
                 }
@@ -308,6 +317,10 @@ class ShadowingViewModel(
     }
 
     private suspend fun loadRemote(itemId: String): LoadOutcome {
+        val item = remoteRepository.findCachedItem(itemId)
+        if (!networkStatus.isOnline() && (item == null || !articleRepository.isFullyCached(item))) {
+            return LoadOutcome.OfflineNoCache
+        }
         return when (val result = remoteRepository.loadShadowing(itemId)) {
             ShadowingLoadResult.Empty -> LoadOutcome.Empty
             is ShadowingLoadResult.Failure -> LoadOutcome.Error(result.error.shadowingMessageRes())

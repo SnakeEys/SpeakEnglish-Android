@@ -61,6 +61,7 @@
     <string name="shadowing_error_lrc_missing">该内容缺少跟读文本，暂不可跟读</string>
     <string name="shadowing_error_lrc_unavailable">跟读文本加载失败，请检查网络后重试</string>
     <string name="shadowing_error_item_unavailable">内容不存在或已下线，请返回重试</string>
+    <string name="shadowing_error_offline_no_cache">当前无网络，该内容尚未缓存，请先在文章中缓存后再跟读</string>
     <string name="library_title">内容库</string>
     <string name="tab_articles">ARTICLES</string>
     <string name="tab_mine">MINE</string>
