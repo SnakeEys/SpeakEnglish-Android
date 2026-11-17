@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.english.app.R
+import com.english.app.domain.history.PracticeTimeFormatter
 import com.english.app.domain.model.ShadowingState
 
 class LibraryAdapter(
@@ -67,6 +68,17 @@ class LibraryAdapter(
             )
         }
 
+        val practicedAtMs = row.practicedAtMs
+        holder.practicedAt.isVisible = practicedAtMs != null
+        holder.practicedAt.text = if (practicedAtMs == null) {
+            ""
+        } else {
+            context.getString(
+                R.string.history_practiced_at_format,
+                PracticeTimeFormatter.format(practicedAtMs),
+            )
+        }
+
         holder.itemView.setOnClickListener { onClick(row) }
     }
 
@@ -76,6 +88,7 @@ class LibraryAdapter(
         val date: TextView = view.findViewById(R.id.libraryDate)
         val icon: ImageView = view.findViewById(R.id.libraryFollowableIcon)
         val stateIcon: ImageView = view.findViewById(R.id.libraryStateIcon)
+        val practicedAt: TextView = view.findViewById(R.id.libraryPracticedAt)
     }
 
     private companion object {
