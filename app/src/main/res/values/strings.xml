@@ -76,6 +76,10 @@
     <string name="history_in_progress_empty">暂无未完成跟读</string>
     <string name="history_completed_empty">暂无已完成跟读</string>
     <string name="history_practiced_at_format">最近练习时间 %1$s</string>
+    <string name="history_restart_title">重新跟读</string>
+    <string name="history_restart_message">该文章已完成跟读，重新跟读将从第 1 段开始。</string>
+    <string name="history_restart_confirm">重新跟读</string>
+    <string name="history_restart_cancel">取消</string>
     <string name="library_empty">内容库暂无内容</string>
     <string name="library_error_network">网络不可用，请检查网络后重试</string>
     <string name="library_error_data">内容数据格式不支持</string>

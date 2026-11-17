@@ -63,7 +63,7 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
                 Toast.makeText(context, R.string.mine_recent_empty, Toast.LENGTH_SHORT).show()
             } else {
                 startActivity(
-                    ShadowingActivity.newIntentForRemote(context, progress.articleId),
+                    ShadowingActivity.newIntentForRemoteResume(context, progress.articleId),
                 )
             }
         }
