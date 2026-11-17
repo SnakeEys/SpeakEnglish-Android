@@ -15,14 +15,17 @@ import com.english.app.data.player.AudioPlayer
 import com.english.app.data.player.AudioPlayerProvider
 import com.english.app.data.player.PlaybackStatus
 import com.english.app.data.player.PlayerError
+import com.english.app.data.progress.articleProgressRepository
 import com.english.app.data.shadowing.LrcLine
 import com.english.app.domain.detail.LrcHighlighter
 import com.english.app.domain.library.LibraryTitle
 import com.english.app.domain.model.LibraryItem
 import com.english.app.domain.model.MediaSource
+import com.english.app.domain.model.ShadowingState
 import com.english.app.ui.common.OperationThrottle
 import com.english.app.ui.shadowing.ShadowingActivity
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +35,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface ArticleDetailUiState {
     data object Loading : ArticleDetailUiState
@@ -47,6 +51,7 @@ sealed interface ArticleDetailUiState {
         val positionMs: Long,
         val durationMs: Long,
         val followable: Boolean,
+        val shadowingState: ShadowingState,
         val cacheState: CacheUiState = CacheUiState.NONE,
     ) : ArticleDetailUiState
 }
@@ -59,6 +64,7 @@ class ArticleDetailViewModel(
 ) : AndroidViewModel(application) {
 
     private val repository = ArticleRepository(application.filesDir)
+    private val progressRepository = articleProgressRepository(application)
     private val player: AudioPlayer = AudioPlayerProvider.get(application)
     private val throttle = OperationThrottle()
 
@@ -103,6 +109,9 @@ class ArticleDetailViewModel(
                         positionMs = 0L,
                         durationMs = 0L,
                         followable = lrcLines.isNotEmpty(),
+                        shadowingState = withContext(Dispatchers.IO) {
+                            ShadowingState.of(progressRepository.get(item.id))
+                        },
                         cacheState = if (repository.isFullyCached(item)) {
                             CacheUiState.CACHED
                         } else {
@@ -164,6 +173,16 @@ class ArticleDetailViewModel(
         if (pendingResumeMs == null) return
         autoPlayPending = resumeOnRestore
         player.prepare(source)
+    }
+
+    fun refreshShadowingState() {
+        if (mutableState.value !is ArticleDetailUiState.Content) return
+        viewModelScope.launch {
+            val state = withContext(Dispatchers.IO) {
+                ShadowingState.of(progressRepository.get(item.id))
+            }
+            updateContent { it.copy(shadowingState = state) }
+        }
     }
 
     fun cacheArticle() {

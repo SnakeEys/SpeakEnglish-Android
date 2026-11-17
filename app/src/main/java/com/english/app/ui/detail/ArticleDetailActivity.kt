@@ -2,6 +2,7 @@ package com.english.app.ui.detail
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Bundle
 import android.util.TypedValue
@@ -10,10 +11,12 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -26,6 +29,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.english.app.R
 import com.english.app.domain.detail.PlaybackTimeFormatter
 import com.english.app.domain.model.LibraryItem
+import com.english.app.domain.model.ShadowingState
 import com.english.app.ui.common.StateView
 import com.english.app.ui.common.UpNavigableActivity
 import com.google.android.material.button.MaterialButton
@@ -46,6 +50,8 @@ class ArticleDetailActivity : UpNavigableActivity() {
 
     private lateinit var articleTitle: TextView
     private lateinit var articleSubtitle: TextView
+    private lateinit var shadowingStateIcon: ImageView
+    private lateinit var shadowingStateText: TextView
     private lateinit var detailScroll: NestedScrollView
     private lateinit var bodyContainer: LinearLayout
     private lateinit var controlBar: View
@@ -71,6 +77,8 @@ class ArticleDetailActivity : UpNavigableActivity() {
 
         articleTitle = findViewById(R.id.articleTitle)
         articleSubtitle = findViewById(R.id.articleSubtitle)
+        shadowingStateIcon = findViewById(R.id.detailShadowingStateIcon)
+        shadowingStateText = findViewById(R.id.detailShadowingStateText)
         val toolbar = findViewById<androidx.appcompat.widget.Toolbar>(R.id.detailToolbar)
         detailScroll = findViewById(R.id.detailScroll)
         bodyContainer = findViewById(R.id.bodyContainer)
@@ -137,6 +145,7 @@ class ArticleDetailActivity : UpNavigableActivity() {
     override fun onStart() {
         super.onStart()
         viewModel.onScreenStarted()
+        viewModel.refreshShadowingState()
     }
 
     override fun onStop() {
@@ -209,17 +218,44 @@ class ArticleDetailActivity : UpNavigableActivity() {
                 articleTitle.text = state.title
                 articleSubtitle.text =
                     getString(R.string.article_subtitle_format, state.subtitle, item.date)
+                renderShadowingState(state.shadowingState)
                 renderBody(state)
                 invalidateOptionsMenu()
             }
         }
     }
 
+    private fun renderShadowingState(state: ShadowingState) {
+        val iconRes = when (state) {
+            ShadowingState.NOT_STARTED -> R.drawable.ic_state_not_started
+            ShadowingState.IN_PROGRESS -> R.drawable.ic_state_in_progress
+            ShadowingState.COMPLETED -> R.drawable.ic_state_completed
+        }
+        val textRes = when (state) {
+            ShadowingState.NOT_STARTED -> R.string.shadowing_state_not_started
+            ShadowingState.IN_PROGRESS -> R.string.shadowing_state_in_progress
+            ShadowingState.COMPLETED -> R.string.shadowing_state_completed
+        }
+        shadowingStateIcon.setImageResource(iconRes)
+        shadowingStateIcon.contentDescription = getString(textRes)
+        shadowingStateIcon.imageTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(
+                this,
+                if (state == ShadowingState.COMPLETED) {
+                    R.color.brand_secondary
+                } else {
+                    R.color.brand_primary
+                },
+            ),
+        )
+        shadowingStateText.setText(textRes)
+    }
+
     private fun renderBody(state: ArticleDetailUiState.Content) {
         if (state.lines != renderedLines) {
             renderedLines = state.lines
-            while (bodyContainer.childCount > 2) {
-                bodyContainer.removeViewAt(2)
+            while (bodyContainer.childCount > 3) {
+                bodyContainer.removeViewAt(3)
             }
             bodyLines.clear()
             state.lines.forEach { line ->
