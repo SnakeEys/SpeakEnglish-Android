@@ -1,15 +1,18 @@
 package com.english.app.ui.library
 
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.english.app.R
+import com.english.app.domain.model.ShadowingState
 
 class LibraryAdapter(
     private val onClick: (LibraryRow) -> Unit,
@@ -23,20 +26,56 @@ class LibraryAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val row = getItem(position)
+        val context = holder.itemView.context
         holder.title.text = row.displayTitle
-        holder.meta.text = holder.itemView.context.getString(
-            R.string.library_item_subtitle_format,
-            row.subtitle,
-            row.item.date,
-        )
+        holder.category.text = row.subtitle
+        holder.date.text = row.item.date
         holder.icon.isVisible = row.followable
+
+        holder.itemView.setBackgroundResource(
+            when (row.progressState) {
+                ShadowingState.NOT_STARTED -> R.drawable.library_item_ripple_default
+                ShadowingState.IN_PROGRESS -> R.drawable.library_item_ripple_in_progress
+                ShadowingState.COMPLETED -> R.drawable.library_item_ripple_completed
+            },
+        )
+        val stateIcon = when (row.progressState) {
+            ShadowingState.NOT_STARTED -> null
+            ShadowingState.IN_PROGRESS -> R.drawable.ic_state_in_progress
+            ShadowingState.COMPLETED -> R.drawable.ic_state_completed
+        }
+        holder.stateIcon.isVisible = stateIcon != null
+        if (stateIcon == null) {
+            holder.stateIcon.setImageDrawable(null)
+        } else {
+            holder.stateIcon.setImageResource(stateIcon)
+            holder.stateIcon.contentDescription = context.getString(
+                when (row.progressState) {
+                    ShadowingState.COMPLETED -> R.string.shadowing_state_completed
+                    else -> R.string.shadowing_state_in_progress
+                },
+            )
+            holder.stateIcon.imageTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(
+                    context,
+                    if (row.progressState == ShadowingState.COMPLETED) {
+                        R.color.brand_secondary
+                    } else {
+                        R.color.brand_primary
+                    },
+                ),
+            )
+        }
+
         holder.itemView.setOnClickListener { onClick(row) }
     }
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val title: TextView = view.findViewById(R.id.libraryTitle)
-        val meta: TextView = view.findViewById(R.id.libraryMeta)
+        val category: TextView = view.findViewById(R.id.libraryCategory)
+        val date: TextView = view.findViewById(R.id.libraryDate)
         val icon: ImageView = view.findViewById(R.id.libraryFollowableIcon)
+        val stateIcon: ImageView = view.findViewById(R.id.libraryStateIcon)
     }
 
     private companion object {

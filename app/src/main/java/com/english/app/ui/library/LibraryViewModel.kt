@@ -174,7 +174,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         return LibraryUiState.Content(
             categories = categoryOptions(items),
             selectedCategory = selectedCategory,
-            rows = visible.map(LibraryRowMapper::from),
+            rows = visible.map { LibraryRowMapper.from(it, progressById[it.id]) },
             hasMore = visible.size < filtered.size,
             skippedCount = skippedCount,
             noticeRes = if (stale) R.string.library_stale_notice else null,

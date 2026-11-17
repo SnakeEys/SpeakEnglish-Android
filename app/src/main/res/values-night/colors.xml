@@ -10,6 +10,9 @@
     <color name="divider_color">#FF2A3139</color>
 
     <color name="control_icon_color">#FFE9EDF2</color>
+
+    <color name="library_item_background_in_progress">#147FB6E0</color>
+    <color name="library_item_background_completed">#148FD6C1</color>
     <color name="chip_text_checked">#FF000000</color>
     <color name="chip_text_unchecked">#FFE9EDF2</color>
 </resources>

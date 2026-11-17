@@ -72,7 +72,9 @@
     <string name="library_refresh">刷新</string>
     <string name="library_category_all">全部</string>
     <string name="library_followable_desc">可跟读</string>
-    <string name="library_item_subtitle_format">%1$s · %2$s</string>
+    <string name="shadowing_state_completed">已完成跟读</string>
+    <string name="shadowing_state_in_progress">未完成跟读</string>
+    <string name="shadowing_state_not_started">未开始跟读</string>
     <string name="detail_follow">跟读</string>
     <string name="detail_play">播放</string>
     <string name="detail_pause">暂停</string>

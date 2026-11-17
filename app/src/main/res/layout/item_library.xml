@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
+    android:background="@drawable/library_item_ripple_default"
     android:clickable="true"
     android:focusable="true"
     android:orientation="vertical"
@@ -19,7 +19,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textAppearance="?attr/textAppearanceSubtitle1" />
+            android:textAppearance="?attr/textAppearanceSubtitle1"
+            android:textStyle="bold" />
 
         <ImageView
             android:id="@+id/libraryFollowableIcon"
@@ -30,13 +31,39 @@
             android:src="@drawable/ic_followable"
             android:visibility="gone" />
 
+        <ImageView
+            android:id="@+id/libraryStateIcon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="8dp"
+            android:visibility="gone" />
+
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/libraryMeta"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:textAppearance="?attr/textAppearanceBody2" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/libraryCategory"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="?attr/textAppearanceBody2"
+            android:textColor="@color/brand_secondary"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/libraryDate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:textAppearance="?attr/textAppearanceBody2" />
+
+    </LinearLayout>
 
 </LinearLayout>
