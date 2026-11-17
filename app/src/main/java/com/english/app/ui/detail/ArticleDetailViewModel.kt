@@ -212,7 +212,7 @@ class ArticleDetailViewModel(
         val content = mutableState.value as? ArticleDetailUiState.Content
         pendingResumeMs = content?.positionMs
         resumeOnRestore = content?.isPlaying == true
-        return ShadowingActivity.newIntentForRemote(getApplication(), item.id)
+        return ShadowingActivity.newIntentForRemote(getApplication(), item.id, handoffToDetail = true)
     }
 
     override fun onCleared() {

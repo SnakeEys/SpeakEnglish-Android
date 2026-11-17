@@ -63,11 +63,11 @@
     <string name="shadowing_error_item_unavailable">内容不存在或已下线，请返回重试</string>
     <string name="shadowing_error_offline_no_cache">当前无网络，该内容尚未缓存，请先在文章中缓存后再跟读</string>
     <string name="library_title">内容库</string>
-    <string name="tab_articles">ARTICLES</string>
-    <string name="tab_mine">MINE</string>
+    <string name="tab_articles">文章</string>
+    <string name="tab_mine">我的</string>
     <string name="mine_title">我的</string>
-    <string name="mine_history">History</string>
-    <string name="mine_recent">Recent</string>
+    <string name="mine_history">跟读历史</string>
+    <string name="mine_recent">最近跟读</string>
     <string name="mine_version_format">v%1$s</string>
     <string name="mine_recent_empty">暂无可继续的跟读记录</string>
     <string name="setting_entry_desc">设置</string>

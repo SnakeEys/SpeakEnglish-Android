@@ -52,6 +52,7 @@ sealed interface ShadowingUiState {
         val stage: ShadowingStage,
         val errorTextRes: Int?,
         val permissionDenied: Boolean,
+        val retryable: Boolean = true,
     ) : ShadowingUiState
 }
 
@@ -136,7 +137,12 @@ class ShadowingViewModel(
             }
         } else {
             file.delete()
-            updateSegment { it.copy(errorTextRes = R.string.shadowing_error_recorder) }
+            updateSegment {
+                it.copy(
+                    errorTextRes = R.string.shadowing_error_recorder,
+                    retryable = true,
+                )
+            }
         }
     }
 
@@ -153,6 +159,7 @@ class ShadowingViewModel(
                 it.copy(
                     stage = ShadowingStage.AWAITING,
                     errorTextRes = R.string.shadowing_error_too_short,
+                    retryable = true,
                 )
             }
             return
@@ -166,6 +173,7 @@ class ShadowingViewModel(
             it.copy(
                 errorTextRes = R.string.shadowing_error_permission,
                 permissionDenied = true,
+                retryable = true,
             )
         }
     }
@@ -185,7 +193,12 @@ class ShadowingViewModel(
                 replayJob = viewModelScope.launch {
                     val recordingSource = MediaSource.LocalFile(recording.file.path)
                     if (!prepareAndWait(recordingSource)) {
-                        updateSegment { it.copy(errorTextRes = playbackErrorRes(recordingSource)) }
+                        updateSegment {
+                            it.copy(
+                                errorTextRes = playbackErrorRes(recordingSource),
+                                retryable = true,
+                            )
+                        }
                         return@launch
                     }
                     updateSegment { it.copy(stage = ShadowingStage.REPLAYING, errorTextRes = null) }
@@ -365,6 +378,7 @@ class ShadowingViewModel(
                 text = segment.text,
                 stage = ShadowingStage.DEMO_PLAYING,
                 errorTextRes = null,
+                retryable = true,
             )
         }
         segmentJob = viewModelScope.launch {
@@ -373,6 +387,7 @@ class ShadowingViewModel(
                     it.copy(
                         stage = ShadowingStage.AWAITING,
                         errorTextRes = playbackErrorRes(segment.audio),
+                        retryable = segment.audio !is MediaSource.Remote,
                     )
                 }
                 return@launch
