@@ -19,9 +19,8 @@ class HomeActivityTest {
     val rule = ActivityScenarioRule(HomeActivity::class.java)
 
     @Test
-    fun home_showsLibraryShell() {
-        onView(withId(R.id.stateView)).check(matches(anything()))
-        onView(withId(R.id.libraryContent)).check(matches(anything()))
-        onView(withId(R.id.actionRefresh)).check(matches(isDisplayed()))
+    fun home_showsTabContainer() {
+        onView(withId(R.id.homeBottomNav)).check(matches(isDisplayed()))
+        onView(withId(R.id.homeFragmentContainer)).check(matches(anything()))
     }
 }
