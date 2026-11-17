@@ -101,7 +101,7 @@ class HomeActivity : AppCompatActivity() {
             }
         }
         supportActionBar?.title = getString(
-            if (tab == HomeTab.ARTICLES) R.string.library_title else R.string.mine_title,
+            if (tab == HomeTab.ARTICLES) R.string.tab_articles else R.string.tab_mine,
         )
         invalidateOptionsMenu()
         if (restoreNav) {
