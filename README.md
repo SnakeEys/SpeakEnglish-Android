@@ -9,20 +9,20 @@
 
 ## 当前状态
 
-当前状态：`1.2.2 (10202)` 已完成；1.2.0 交付内容库首页、文章详情页（LRC 高亮、播放/跟读）、手动缓存与每日 9:30 内容日拉取（范围见 [docs/plan/1.2.0-library-home.md](docs/plan/1.2.0-library-home.md)），1.2.1 修正其 8 条缺陷（列表副标题日期、刷新提示裁切、类目 chip 文案与选中态、详情页 AppBar 配色、播放/暂停图标、标题与副标题、重建不重播），1.2.2 将详情页控制入口改为底部控制区（播放/进度/时长/跟读三区），见 [docs/plan/1.2.1-bugfixes.md](docs/plan/1.2.1-bugfixes.md) 与 [docs/plan/1.2.2-player-controls.md](docs/plan/1.2.2-player-controls.md)。版本范围与 BACKLOG 见 [docs/roadmap.md](docs/roadmap.md)。
+当前状态：`1.2.2 (10202)` 已完成；1.2.0 交付内容库首页、文章详情页（LRC 高亮、播放/跟读）、手动缓存与每日 9:30 内容日拉取（范围见 [docs/plan/1.2.0-library-home.md](docs/plan/1.2.0-library-home.md)），1.2.1 修正其 8 条缺陷（列表副标题日期、刷新提示裁切、类目 chip 文案与选中态、详情页 AppBar 配色、播放/暂停图标、标题与副标题、重建不重播），1.2.2 将详情页控制入口改为底部控制区（播放/进度/时长/跟读三区），并同版修复 BUG-002（跟读返回后恢复播放），见 [docs/plan/1.2.1-bugfixes.md](docs/plan/1.2.1-bugfixes.md) 与 [docs/plan/1.2.2-player-controls.md](docs/plan/1.2.2-player-controls.md)。版本范围与 BACKLOG 见 [docs/roadmap.md](docs/roadmap.md)。
 
 - 内容库首页：启动即列表（类目筛选、每页 20 条、标题剥离日期与类目段、可跟读图标）；首次进入按「内容日」（09:30 分界）拉取远程 `library.json`，此后展示本地 SQLite 缓存。
 - 文章详情页：折叠标题、正文按 LRC 行显示并随播放高亮、底部控制区（播放/暂停 | 可拖动进度条 + `当前 / 总时长` | 跟读）、右上「缓存」。
 - 手动缓存与离线：缓存 txt/mp3/lrc 到应用内目录；已缓存条目断网仍可阅读、播放、跟读，未缓存条目断网显示「该内容尚未缓存，且当前无网络」空态。
 - 跟读录制与回放：示范分段播放 → 录音 / 长按跟读 → 回放；LRC 或 `startMs`/`endMs` 分段。
 - 配色：浅色/深色两套语义色板（`brand_primary`、`brand_secondary`、`divider_color` 等），主题不再引用 `purple_*`/`teal_*`。
-- 质量：JVM 单元测试 126 个（0 失败）、仪器测试 5 个（`HomeActivityTest`、`LibraryItemStoreTest`）、`lintDebug` 0 error / 11 warning。
+- 质量：JVM 单元测试 125 个（0 失败）、仪器测试 5 个（`HomeActivityTest`、`LibraryItemStoreTest`）、`lintDebug` 0 error / 26 warning。
 - 设备验收（`98895a454f43504c51`：SM-G9500 / Android 9）：列表首屏、详情自动播放与 LRC 高亮跟随、底部控制区三区 bounds 与 `02:09 / 04:58` 时间格式、点击/拖动进度条 seek、播放/暂停图标切换、「跟读」跳转、竖屏与横屏滚到底部最后一行不被控制区遮挡、缓存写入 `files/{audio,text,lrc}`、断网已缓存/未缓存两种路径、内容日 prefs 与 `library.db` 持久化、深色首页与详情页截图核对；`logcat` 无 `FATAL`（三星 ROM 锁定 `mNightModeLocked=true`，浅色截图未采集，浅色配色以 `values/` 显式取值为准）。
 - 签名：release 通过根目录 `keystore.properties` 注入，沿用本机根目录 `release-keystore.jks`（gitignore，不入库；`CN=SpeakEnglish Local Verification`）。**该密钥口令弱且不入库分发，只可用于内部/测试分发；对外上架前必须更换**（换后已安装用户需卸载重装）。
 
 发音评分暂缓（负责人决定，不计为遗漏），契约保留在 M2 计划。听力课程内容仍来自 `app/src/main/assets/lessons/*.json`，本地课程音频暂用 `assets/audio/placeholder_tone.wav` 占位；内容库条目使用真实远端音频。
 
-版本计划与 1.1.0 验收证据统一归档索引在 [docs/archive/README.md](docs/archive/README.md)（按版本分组）；1.1.0 的验收结论与实测数值见 [archive/plan/m6-device-release.md](docs/archive/plan/m6-device-release.md)、[archive/versions/1.1.0/performance-baseline.md](docs/archive/versions/1.1.0/performance-baseline.md) 与 [docs/release-checklist.md](docs/release-checklist.md)。
+版本计划与验收证据统一归档索引在 [docs/archive/README.md](docs/archive/README.md)（按版本分组）；1.1.0 的验收结论与实测数值见 [archive/plan/m6-device-release.md](docs/archive/plan/m6-device-release.md)、[archive/versions/1.1.0/performance-baseline.md](docs/archive/versions/1.1.0/performance-baseline.md) 与 [docs/release-checklist.md](docs/release-checklist.md)；1.2.0–1.2.2 的计划与 roadmap/bug-report 定版快照见 [docs/archive/versions/1.2.x/](docs/archive/versions/1.2.x/1.2.0-library-home.md)。
 
 ## 构建与验证
 
@@ -50,6 +50,9 @@
 | [docs/archive/plan/m5-learning-experience.md](docs/archive/plan/m5-learning-experience.md) | M5 导航、切题、字号与题目解析 |
 | [docs/archive/plan/m6-device-release.md](docs/archive/plan/m6-device-release.md) | M6 设备验收、仪器测试与 1.1.0 发布 |
 | [docs/plan/1.2.0-library-home.md](docs/plan/1.2.0-library-home.md) | 1.2.0 计划：内容库首页、文章详情、缓存与时间窗拉取 |
+| [docs/plan/1.2.1-bugfixes.md](docs/plan/1.2.1-bugfixes.md) | 1.2.1 计划：1.2.0 的 8 条缺陷与版本交付 |
+| [docs/plan/1.2.2-player-controls.md](docs/plan/1.2.2-player-controls.md) | 1.2.2 计划：详情页播放控制区重构（PC1–PC6） |
+| [docs/archive/versions/1.2.x/1.2.0-library-home.md](docs/archive/versions/1.2.x/1.2.0-library-home.md) | 1.2.x 定版快照入口（1.2.0/1.2.1/1.2.2 计划 + roadmap + bug-report，索引见 [docs/archive/README.md](docs/archive/README.md)） |
 | [docs/reference/voa-library-sample.json](docs/reference/voa-library-sample.json) | 远程内容库接口样例（20 条，仅作契约参考） |
 | [docs/archive/README.md](docs/archive/README.md) | 已完成版本的计划与验收证据归档索引 |
 | [docs/archive/versions/1.1.0/visual-audit.md](docs/archive/versions/1.1.0/visual-audit.md) | 1.1.0 页面 × 主题视觉核对与对比度证据 |
@@ -83,3 +86,4 @@ docs/                                项目管理文档
 | 2026-11-16 | 1.2.0 完成 | 当前状态改为 `1.2.0 (10200)`；能力清单改为内容库首页、文章详情、手动缓存与离线、语义配色；质量与设备验收数据更新 |
 | 2026-11-16 | 1.2.1 完成 | 当前状态改为 `1.2.1 (10201)`；记录 8 条缺陷修复（副标题日期、刷新提示、chip 文案/选中态、AppBar 配色、播放/暂停图标、标题与副标题、重建不重播）与计划链接；下一版本指向 `1.2.2` |
 | 2026-11-16 | 1.2.2 完成 | 当前状态改为 `1.2.2 (10202)`；详情页控制入口改为底部控制区（播放/暂停 \| 进度条 + `当前/总时长` \| 跟读），移除 FAB 与卫星菜单；能力清单、质量数据（126 单元测试、lint 0 error / 11 warning）与设备验收项同步更新 |
+| 2026-11-17 | 审计修正与 1.2.x 归档 | 补记 1.2.2 内合入的 BUG-002 修复（跟读返回后恢复播放）；质量数据按实测改为 125 单元测试、`lintDebug` 0 error / 26 warning；设备验收补控制区与恢复播放两项；归档段落与文档索引补 1.2.x 定版快照入口 |
