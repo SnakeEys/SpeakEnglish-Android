@@ -12,6 +12,9 @@ import com.english.app.data.library.LibraryItemStore
 import com.english.app.data.library.LibraryPaging
 import com.english.app.data.library.LibraryResult
 import com.english.app.data.library.RemoteLibraryRepository
+import com.english.app.data.progress.articleProgressRepository
+import com.english.app.domain.library.LibrarySorter
+import com.english.app.domain.model.ArticleProgress
 import com.english.app.domain.model.LibraryItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -43,6 +46,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     private val remoteRepository = RemoteLibraryRepository(application.filesDir)
     private val store = LibraryItemStore(LibraryDatabase(application))
+    private val progressRepository = articleProgressRepository(application)
     private val scheduler = LibraryFetchScheduler(
         application.getSharedPreferences(LibraryFetchScheduler.PREFS_NAME, Context.MODE_PRIVATE),
     )
@@ -54,6 +58,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     val events: SharedFlow<Int> = mutableEvents.asSharedFlow()
 
     private var items: List<LibraryItem> = emptyList()
+    private var progressById: Map<String, ArticleProgress> = emptyMap()
+    private var started = false
     private var skippedCount = 0
     private var selectedCategory: String? = null
     private var pagesShown = 1
@@ -63,9 +69,12 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     /** 首屏：先展示本地（DB，其次磁盘快照），再按内容日决定是否拉取。 */
     fun start() {
+        if (started) return
+        started = true
         mutableState.value = LibraryUiState.Loading
         viewModelScope.launch {
             val fromDb = withContext(Dispatchers.IO) { store.loadAll() }
+            progressById = withContext(Dispatchers.IO) { progressRepository.loadAll() }
             val cachedItems = if (fromDb.isNotEmpty()) {
                 fromDb
             } else {
@@ -78,6 +87,16 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             if (scheduler.shouldFetch()) {
                 refreshInternal(automatic = true)
             } else if (mutableState.value is LibraryUiState.Loading) {
+                mutableState.value = contentState()
+            }
+        }
+    }
+
+    /** 从跟读页返回后重读进度并重排列表，保持已展示的页数。 */
+    fun reloadProgress() {
+        viewModelScope.launch {
+            progressById = withContext(Dispatchers.IO) { progressRepository.loadAll() }
+            if (mutableState.value is LibraryUiState.Content) {
                 mutableState.value = contentState()
             }
         }
@@ -150,7 +169,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     private fun contentState(): LibraryUiState.Content {
         val filtered = LibraryPaging.filter(items, selectedCategory)
-        val visible = LibraryPaging.page(filtered, pagesShown)
+        val sorted = LibrarySorter.sort(filtered, progressById)
+        val visible = LibraryPaging.page(sorted, pagesShown)
         return LibraryUiState.Content(
             categories = categoryOptions(items),
             selectedCategory = selectedCategory,
