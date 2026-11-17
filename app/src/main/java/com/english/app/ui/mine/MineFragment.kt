@@ -1,5 +1,6 @@
 package com.english.app.ui.mine
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
@@ -10,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import com.english.app.R
 import com.english.app.data.progress.articleProgressRepository
 import com.english.app.ui.common.OperationThrottle
+import com.english.app.ui.history.HistoryActivity
 import com.english.app.ui.shadowing.ShadowingActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -36,6 +38,11 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
         }
 
         recentEntry.setOnClickListener { openRecent() }
+        view.findViewById<View>(R.id.mineHistoryEntry).setOnClickListener {
+            if (throttle.tryAcquire("history")) {
+                startActivity(Intent(requireContext(), HistoryActivity::class.java))
+            }
+        }
     }
 
     private fun versionName(): String = runCatching {
