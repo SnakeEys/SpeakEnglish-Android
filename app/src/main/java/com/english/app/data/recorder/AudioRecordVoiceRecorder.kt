@@ -16,10 +16,9 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.RandomAccessFile
-import kotlin.math.abs
 
 /**
- * 16 kHz 单声道 PCM16 录音，写入标准 WAV；峰值幅度用于判断录音是否有效。
+ * 16 kHz 单声道 PCM16 录音，写入标准 WAV；结束后按峰值做增益归一化，提升回放音量。
  */
 class AudioRecordVoiceRecorder : VoiceRecorder {
 
@@ -31,9 +30,6 @@ class AudioRecordVoiceRecorder : VoiceRecorder {
     private var scope: CoroutineScope? = null
     private var captureJob: Job? = null
     private var samplesWritten = 0L
-
-    @Volatile
-    private var peakAmplitude = 0
 
     override val isRecording: Boolean
         get() = running
@@ -98,7 +94,6 @@ class AudioRecordVoiceRecorder : VoiceRecorder {
         this.audioRecord = record
         this.outputFile = outputFile
         samplesWritten = 0L
-        peakAmplitude = 0
         running = true
 
         val captureScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -125,8 +120,6 @@ class AudioRecordVoiceRecorder : VoiceRecorder {
         outputFile = null
         val samples = samplesWritten
         samplesWritten = 0L
-        val peak = peakAmplitude
-        peakAmplitude = 0
         if (file == null) return null
 
         if (samples <= 0L) {
@@ -134,11 +127,13 @@ class AudioRecordVoiceRecorder : VoiceRecorder {
             return null
         }
         val dataBytes = (samples * BYTES_PER_SAMPLE).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        try {
+        val normalizedPeak = try {
+            val peak = normalize(file, dataBytes)
             RandomAccessFile(file, "rw").use { raf ->
                 raf.seek(0L)
                 raf.write(WavWriter.header(dataBytes, SAMPLE_RATE, CHANNELS, BITS_PER_SAMPLE))
             }
+            peak
         } catch (e: IOException) {
             file.delete()
             return null
@@ -146,7 +141,7 @@ class AudioRecordVoiceRecorder : VoiceRecorder {
         return RecordingResult(
             file = file,
             durationMs = samples * 1000L / SAMPLE_RATE,
-            peakAmplitude = peak,
+            peakAmplitude = normalizedPeak,
         )
     }
 
@@ -164,7 +159,6 @@ class AudioRecordVoiceRecorder : VoiceRecorder {
         outputFile?.delete()
         outputFile = null
         samplesWritten = 0L
-        peakAmplitude = 0
     }
 
     private fun awaitCapture() {
@@ -190,16 +184,12 @@ class AudioRecordVoiceRecorder : VoiceRecorder {
                 if (read < 0) break
                 if (read == 0) continue
                 val bytes = ByteArray(read * BYTES_PER_SAMPLE)
-                var localPeak = peakAmplitude
                 for (index in 0 until read) {
                     val sample = buffer[index].toInt()
-                    val magnitude = abs(sample).coerceAtMost(Short.MAX_VALUE.toInt())
-                    if (magnitude > localPeak) localPeak = magnitude
                     bytes[index * 2] = (sample and BYTE_MASK).toByte()
                     bytes[index * 2 + 1] = ((sample shr 8) and BYTE_MASK).toByte()
                 }
                 sink.write(bytes)
-                peakAmplitude = localPeak
                 samplesWritten += read
             }
         } catch (e: IOException) {
@@ -211,6 +201,37 @@ class AudioRecordVoiceRecorder : VoiceRecorder {
                 // 关闭失败不影响已写入的数据。
             }
         }
+    }
+
+    /** 读回已写入的 PCM 数据做峰值归一化并写回，返回归一化后的峰值。 */
+    private fun normalize(file: File, dataBytes: Int): Int {
+        val samples = ShortArray(dataBytes / BYTES_PER_SAMPLE)
+        val bytes = ByteArray(dataBytes)
+        var normalizedPeak = 0
+        RandomAccessFile(file, "rw").use { raf ->
+            raf.seek(WavWriter.HEADER_SIZE.toLong())
+            raf.readFully(bytes)
+            for (index in samples.indices) {
+                samples[index] = (
+                    (bytes[index * 2].toInt() and BYTE_MASK) or
+                        ((bytes[index * 2 + 1].toInt() and BYTE_MASK) shl 8)
+                    ).toShort()
+            }
+            val amplified = PcmNormalizer.amplify(
+                samples,
+                PcmNormalizer.gainFor(PcmNormalizer.peakOf(samples)),
+            )
+            val out = ByteArray(dataBytes)
+            for (index in amplified.indices) {
+                val value = amplified[index].toInt()
+                out[index * 2] = (value and BYTE_MASK).toByte()
+                out[index * 2 + 1] = ((value shr 8) and BYTE_MASK).toByte()
+            }
+            raf.seek(WavWriter.HEADER_SIZE.toLong())
+            raf.write(out)
+            normalizedPeak = PcmNormalizer.peakOf(amplified)
+        }
+        return normalizedPeak
     }
 
     private companion object {
