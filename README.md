@@ -9,7 +9,7 @@
 
 ## 当前状态
 
-当前状态：`1.2.2 (10202)` 已完成；1.2.0 交付内容库首页、文章详情页（LRC 高亮、播放/跟读）、手动缓存与每日 9:30 内容日拉取（范围见 [docs/archive/versions/1.2.x/1.2.0-library-home.md](docs/archive/versions/1.2.x/1.2.0-library-home.md)），1.2.1 修正其 8 条缺陷（列表副标题日期、刷新提示裁切、类目 chip 文案与选中态、详情页 AppBar 配色、播放/暂停图标、标题与副标题、重建不重播），1.2.2 将详情页控制入口改为底部控制区（播放/进度/时长/跟读三区），并同版修复 BUG-002（跟读返回后恢复播放），见 [docs/archive/versions/1.2.x/1.2.1-bugfixes.md](docs/archive/versions/1.2.x/1.2.1-bugfixes.md) 与 [docs/archive/versions/1.2.x/1.2.2-player-controls.md](docs/archive/versions/1.2.x/1.2.2-player-controls.md)。版本范围与 BACKLOG 见 [docs/roadmap.md](docs/roadmap.md)。
+当前状态：`1.2.2 (10202)` 已完成；1.2.0 交付内容库首页、文章详情页（LRC 高亮、播放/跟读）、手动缓存与每日 9:30 内容日拉取（范围见 [docs/archive/versions/1.2.x/1.2.0-library-home.md](docs/archive/versions/1.2.x/1.2.0-library-home.md)），1.2.1 修正其 8 条缺陷（列表副标题日期、刷新提示裁切、类目 chip 文案与选中态、详情页 AppBar 配色、播放/暂停图标、标题与副标题、重建不重播），1.2.2 将详情页控制入口改为底部控制区（播放/进度/时长/跟读三区），并同版修复 BUG-002（跟读返回后恢复播放），见 [docs/archive/versions/1.2.x/1.2.1-bugfixes.md](docs/archive/versions/1.2.x/1.2.1-bugfixes.md) 与 [docs/archive/versions/1.2.x/1.2.2-player-controls.md](docs/archive/versions/1.2.x/1.2.2-player-controls.md)。版本范围与 BACKLOG 见 [docs/roadmap.md](docs/roadmap.md)。下一版本 `1.3.0` 已确认、未启动：跟读进度持久化（位置 / 完成标记 / 最近练习时间 / 最近一条）、首页自动加载与三态样式、已完成沉底排序、底部 ARTICLES/MINE 双 TAB、MINE（History / Recent 入口 + 底部版本号；Setting 仅 ActionBar 图标入口）、History 双 TAB 列表、跟读页恢复与离线提示、详情页三态标识（补充需求）；需求评估与 T1–T14 任务拆解见 [docs/1.3.0-plan.md](docs/1.3.0-plan.md)。
 
 - 内容库首页：启动即列表（类目筛选、每页 20 条、标题剥离日期与类目段、可跟读图标）；首次进入按「内容日」（09:30 分界）拉取远程 `library.json`，此后展示本地 SQLite 缓存。
 - 文章详情页：折叠标题、正文按 LRC 行显示并随播放高亮、底部控制区（播放/暂停 | 可拖动进度条 + `当前 / 总时长` | 跟读）、右上「缓存」。
@@ -22,7 +22,7 @@
 
 发音评分暂缓（负责人决定，不计为遗漏），契约保留在 M2 计划。听力课程内容仍来自 `app/src/main/assets/lessons/*.json`，本地课程音频暂用 `assets/audio/placeholder_tone.wav` 占位；内容库条目使用真实远端音频。
 
-版本计划与验收证据统一归档索引在 [docs/archive/README.md](docs/archive/README.md)（按版本分组）；1.1.0 的验收结论与实测数值见 [archive/plan/m6-device-release.md](docs/archive/plan/m6-device-release.md)、[archive/versions/1.1.0/performance-baseline.md](docs/archive/versions/1.1.0/performance-baseline.md) 与 [docs/release-checklist.md](docs/release-checklist.md)；1.2.0–1.2.2 的计划与 roadmap/bug-report 定版快照见 [docs/archive/versions/1.2.x/](docs/archive/versions/1.2.x/1.2.0-library-home.md)。
+版本计划与验收证据统一归档索引在 [docs/archive/README.md](docs/archive/README.md)（按版本分组）；1.1.0 的验收结论与实测数值见 [archive/plan/m6-device-release.md](docs/archive/plan/m6-device-release.md)、[archive/versions/1.1.0/performance-baseline.md](docs/archive/versions/1.1.0/performance-baseline.md) 与 [docs/release-checklist.md](docs/release-checklist.md)；1.2.0–1.2.2 的计划见 [docs/archive/versions/1.2.x/](docs/archive/versions/1.2.x/1.2.0-library-home.md)，[docs/roadmap.md](docs/roadmap.md) 与 [docs/bug-report.md](docs/bug-report.md) 为长期跟踪文档、不归档。
 
 ## 构建与验证
 
@@ -42,6 +42,7 @@
 | 文档 | 内容 |
 |---|---|
 | [docs/roadmap.md](docs/roadmap.md) | 产品目标、版本目标、BACKLOG、工程约束与版本准入/准出 |
+| [docs/1.3.0-plan.md](docs/1.3.0-plan.md) | 1.3.0 需求评估、24 条需求映射与 T1–T14 任务拆解（含验收标准、风险、已确认口径） |
 | [docs/development-process.md](docs/development-process.md) | 需求 → 设计 → 实现 → 验证 → 评审 → 发布流程与质量门槛 |
 | [docs/archive/plan/m1-listening-core.md](docs/archive/plan/m1-listening-core.md) | M1 听力练习闭环的计划与验收标准 |
 | [docs/archive/plan/m2-speaking-scoring.md](docs/archive/plan/m2-speaking-scoring.md) | M2 跟读与发音评分的计划、评分口径与验收标准 |
@@ -87,3 +88,6 @@ docs/                                项目管理文档
 | 2026-11-16 | 1.2.2 完成 | 当前状态改为 `1.2.2 (10202)`；详情页控制入口改为底部控制区（播放/暂停 \| 进度条 + `当前/总时长` \| 跟读），移除 FAB 与卫星菜单；能力清单、质量数据（126 单元测试、lint 0 error / 11 warning）与设备验收项同步更新 |
 | 2026-11-17 | 审计修正与 1.2.x 归档 | 补记 1.2.2 内合入的 BUG-002 修复（跟读返回后恢复播放）；质量数据按实测改为 125 单元测试、`lintDebug` 0 error / 26 warning；设备验收补控制区与恢复播放两项；归档段落与文档索引补 1.2.x 定版快照入口 |
 | 2026-11-17 | 计划文档去重 | `docs/plan/1.2.*.md` 移入 `docs/archive/versions/1.2.x/`，仓库只保留归档内唯一副本；README 状态段与文档索引改为指向归档路径 |
+| 2026-11-17 | 登记 1.3.0 计划 | 当前状态补充下一版本 `1.3.0`（已确认、未启动）的范围摘要与计划入口；文档索引新增 [docs/1.3.0-plan.md](docs/1.3.0-plan.md) |
+| 2026-11-17 | 1.3.0 口径与补充需求 | 状态摘要改为 8 项口径确认后的版本（Setting 仅图标入口等）；新增补充需求「详情页三态标识」，任务编号扩展至 T1–T14、需求条目 24 条 |
+| 2026-11-17 | 长期文档不归档 | 删除 `docs/archive/versions/1.2.x/` 下的 `roadmap.md`、`bug-report.md` 快照（内容与活文件重复且会立即过期）；归档目录只保留已终结的 1.2.x 计划文档，归档说明与链接同步调整 |
