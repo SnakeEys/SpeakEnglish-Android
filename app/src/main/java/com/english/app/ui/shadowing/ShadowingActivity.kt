@@ -63,6 +63,7 @@ class ShadowingActivity : UpNavigableActivity() {
 
     private var longPressArmed = false
     private var startedByLongPress = false
+    private var handoffToDetail = false
 
     private val longPressRunnable = Runnable {
         longPressArmed = true
@@ -83,6 +84,7 @@ class ShadowingActivity : UpNavigableActivity() {
             return
         }
         source = parsedSource
+        handoffToDetail = intent.getBooleanExtra(EXTRA_HANDOFF_TO_DETAIL, false)
         setContentView(R.layout.activity_shadowing)
 
         contentScroll = findViewById(R.id.contentScroll)
@@ -144,8 +146,8 @@ class ShadowingActivity : UpNavigableActivity() {
     override fun onStop() {
         super.onStop()
         recordButton.removeCallbacks(longPressRunnable)
-        // 正在退出时播放器由返回的详情页接管；此处再 pause 会打断详情页刚恢复的播放。
-        if (!isFinishing) viewModel.onScreenStopped()
+        // 仅「详情页 -> 跟读页」的交接场景在退出时不暂停，由详情页 onStart 重新 prepare 并续播。
+        if (!isFinishing || !handoffToDetail) viewModel.onScreenStopped()
     }
 
     private fun onRecordTap() {
@@ -303,6 +305,7 @@ class ShadowingActivity : UpNavigableActivity() {
     companion object {
         private const val EXTRA_SOURCE_KIND = "extra_source_kind"
         private const val EXTRA_SOURCE_ID = "extra_source_id"
+        private const val EXTRA_HANDOFF_TO_DETAIL = "extra_handoff_to_detail"
         private const val SOURCE_KIND_ASSET = "asset"
         private const val SOURCE_KIND_REMOTE = "remote"
         private const val LONG_PRESS_MS = 300L
@@ -313,10 +316,15 @@ class ShadowingActivity : UpNavigableActivity() {
                 .putExtra(EXTRA_SOURCE_ID, lessonId)
         }
 
-        fun newIntentForRemote(context: Context, itemId: String): Intent {
+        fun newIntentForRemote(
+            context: Context,
+            itemId: String,
+            handoffToDetail: Boolean = false,
+        ): Intent {
             return Intent(context, ShadowingActivity::class.java)
                 .putExtra(EXTRA_SOURCE_KIND, SOURCE_KIND_REMOTE)
                 .putExtra(EXTRA_SOURCE_ID, itemId)
+                .apply { if (handoffToDetail) putExtra(EXTRA_HANDOFF_TO_DETAIL, true) }
         }
 
         /** 与 [newIntentForRemote] 同一路径：是否重置只由 DB 的 completed 决定。 */
