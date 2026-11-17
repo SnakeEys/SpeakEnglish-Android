@@ -55,6 +55,8 @@ class HomeActivity : AppCompatActivity() {
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         if (selectedTab == HomeTab.ARTICLES) {
             menuInflater.inflate(R.menu.menu_library, menu)
+        } else {
+            menuInflater.inflate(R.menu.menu_mine, menu)
         }
         return true
     }
@@ -68,6 +70,7 @@ class HomeActivity : AppCompatActivity() {
                 }
                 true
             }
+            R.id.actionSettings -> true
             else -> super.onOptionsItemSelected(item)
         }
     }
