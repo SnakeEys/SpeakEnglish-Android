@@ -9,7 +9,7 @@
 
 ## 当前状态
 
-当前状态：`1.2.2 (10202)` 已完成；1.2.0 交付内容库首页、文章详情页（LRC 高亮、播放/跟读）、手动缓存与每日 9:30 内容日拉取（范围见 [docs/plan/1.2.0-library-home.md](docs/plan/1.2.0-library-home.md)），1.2.1 修正其 8 条缺陷（列表副标题日期、刷新提示裁切、类目 chip 文案与选中态、详情页 AppBar 配色、播放/暂停图标、标题与副标题、重建不重播），1.2.2 将详情页控制入口改为底部控制区（播放/进度/时长/跟读三区），并同版修复 BUG-002（跟读返回后恢复播放），见 [docs/plan/1.2.1-bugfixes.md](docs/plan/1.2.1-bugfixes.md) 与 [docs/plan/1.2.2-player-controls.md](docs/plan/1.2.2-player-controls.md)。版本范围与 BACKLOG 见 [docs/roadmap.md](docs/roadmap.md)。
+当前状态：`1.2.2 (10202)` 已完成；1.2.0 交付内容库首页、文章详情页（LRC 高亮、播放/跟读）、手动缓存与每日 9:30 内容日拉取（范围见 [docs/archive/versions/1.2.x/1.2.0-library-home.md](docs/archive/versions/1.2.x/1.2.0-library-home.md)），1.2.1 修正其 8 条缺陷（列表副标题日期、刷新提示裁切、类目 chip 文案与选中态、详情页 AppBar 配色、播放/暂停图标、标题与副标题、重建不重播），1.2.2 将详情页控制入口改为底部控制区（播放/进度/时长/跟读三区），并同版修复 BUG-002（跟读返回后恢复播放），见 [docs/archive/versions/1.2.x/1.2.1-bugfixes.md](docs/archive/versions/1.2.x/1.2.1-bugfixes.md) 与 [docs/archive/versions/1.2.x/1.2.2-player-controls.md](docs/archive/versions/1.2.x/1.2.2-player-controls.md)。版本范围与 BACKLOG 见 [docs/roadmap.md](docs/roadmap.md)。
 
 - 内容库首页：启动即列表（类目筛选、每页 20 条、标题剥离日期与类目段、可跟读图标）；首次进入按「内容日」（09:30 分界）拉取远程 `library.json`，此后展示本地 SQLite 缓存。
 - 文章详情页：折叠标题、正文按 LRC 行显示并随播放高亮、底部控制区（播放/暂停 | 可拖动进度条 + `当前 / 总时长` | 跟读）、右上「缓存」。
@@ -49,10 +49,9 @@
 | [docs/archive/plan/m4-remote-library.md](docs/archive/plan/m4-remote-library.md) | M4 远程内容库契约、缓存、远程播放与跟读 |
 | [docs/archive/plan/m5-learning-experience.md](docs/archive/plan/m5-learning-experience.md) | M5 导航、切题、字号与题目解析 |
 | [docs/archive/plan/m6-device-release.md](docs/archive/plan/m6-device-release.md) | M6 设备验收、仪器测试与 1.1.0 发布 |
-| [docs/plan/1.2.0-library-home.md](docs/plan/1.2.0-library-home.md) | 1.2.0 计划：内容库首页、文章详情、缓存与时间窗拉取 |
-| [docs/plan/1.2.1-bugfixes.md](docs/plan/1.2.1-bugfixes.md) | 1.2.1 计划：1.2.0 的 8 条缺陷与版本交付 |
-| [docs/plan/1.2.2-player-controls.md](docs/plan/1.2.2-player-controls.md) | 1.2.2 计划：详情页播放控制区重构（PC1–PC6） |
-| [docs/archive/versions/1.2.x/1.2.0-library-home.md](docs/archive/versions/1.2.x/1.2.0-library-home.md) | 1.2.x 定版快照入口（1.2.0/1.2.1/1.2.2 计划 + roadmap + bug-report，索引见 [docs/archive/README.md](docs/archive/README.md)） |
+| [docs/archive/versions/1.2.x/1.2.0-library-home.md](docs/archive/versions/1.2.x/1.2.0-library-home.md) | 1.2.0 计划：内容库首页、文章详情、缓存与时间窗拉取 |
+| [docs/archive/versions/1.2.x/1.2.1-bugfixes.md](docs/archive/versions/1.2.x/1.2.1-bugfixes.md) | 1.2.1 计划：1.2.0 的 8 条缺陷与版本交付 |
+| [docs/archive/versions/1.2.x/1.2.2-player-controls.md](docs/archive/versions/1.2.x/1.2.2-player-controls.md) | 1.2.2 计划：详情页播放控制区重构（PC1–PC6） |
 | [docs/reference/voa-library-sample.json](docs/reference/voa-library-sample.json) | 远程内容库接口样例（20 条，仅作契约参考） |
 | [docs/archive/README.md](docs/archive/README.md) | 已完成版本的计划与验收证据归档索引 |
 | [docs/archive/versions/1.1.0/visual-audit.md](docs/archive/versions/1.1.0/visual-audit.md) | 1.1.0 页面 × 主题视觉核对与对比度证据 |
@@ -87,3 +86,4 @@ docs/                                项目管理文档
 | 2026-11-16 | 1.2.1 完成 | 当前状态改为 `1.2.1 (10201)`；记录 8 条缺陷修复（副标题日期、刷新提示、chip 文案/选中态、AppBar 配色、播放/暂停图标、标题与副标题、重建不重播）与计划链接；下一版本指向 `1.2.2` |
 | 2026-11-16 | 1.2.2 完成 | 当前状态改为 `1.2.2 (10202)`；详情页控制入口改为底部控制区（播放/暂停 \| 进度条 + `当前/总时长` \| 跟读），移除 FAB 与卫星菜单；能力清单、质量数据（126 单元测试、lint 0 error / 11 warning）与设备验收项同步更新 |
 | 2026-11-17 | 审计修正与 1.2.x 归档 | 补记 1.2.2 内合入的 BUG-002 修复（跟读返回后恢复播放）；质量数据按实测改为 125 单元测试、`lintDebug` 0 error / 26 warning；设备验收补控制区与恢复播放两项；归档段落与文档索引补 1.2.x 定版快照入口 |
+| 2026-11-17 | 计划文档去重 | `docs/plan/1.2.*.md` 移入 `docs/archive/versions/1.2.x/`，仓库只保留归档内唯一副本；README 状态段与文档索引改为指向归档路径 |

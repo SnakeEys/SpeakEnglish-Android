@@ -12,17 +12,17 @@
 ## 当前版本
 
 - 最新完成版本：`1.2.2 (10202)`。
-- 下一版本：无（1.2.1 需求与实施记录见 [1.2.1 plan](plan/1.2.1-bugfixes.md)，1.2.2 需求见 [1.2.2 plan](plan/1.2.2-player-controls.md)）。
+- 下一版本：无（1.2.1 需求与实施记录见 [1.2.1 plan](1.2.1-bugfixes.md)，1.2.2 需求见 [1.2.2 plan](1.2.2-player-controls.md)）。
 
 ## 版本目标
 
 | 版本 | 状态 | 范围 | 依赖 | 完成判据 | 文档 |
 |---|---|---|---|---|---|
-| 1.0.0 | 已完成 | 听力闭环、跟读录制与回放、打磨与发布物料 | M1 → M2 → M3 | M1–M3 功能与构建验收通过（M3 设备项转 M6）；产出已签名 `1.0.0` 构建 | [M1](archive/plan/m1-listening-core.md) · [M2](archive/plan/m2-speaking-scoring.md) · [M3](archive/plan/m3-polish-release.md) |
-| 1.1.0 | 已完成 | 远程内容库、学习体验、设备验收与发布 | M4 → M5 → M6；M3 未关闭的设备项由 M6 承接 | M4–M6 验收通过；`1.1.0 (10100)` 已签名；设备走查、降级、性能与仪器测试通过 | [M4](archive/plan/m4-remote-library.md) · [M5](archive/plan/m5-learning-experience.md) · [M6](archive/plan/m6-device-release.md) |
-| 1.2.0 | 已完成 | 内容库首页（替换首页内容）、文章详情页（折叠标题 + LRC 高亮 + FAB/卫星菜单 + 进度条）、手动缓存（txt/mp3/lrc）、列表数据入库、每日 9:30 时间窗拉取、配色与交互打磨 | 1.1.0 准出；复用 1.1.0 的 `AudioPlayer`、`LrcParser`、`RemoteLibraryRepository`；纳入 BACKLOG `B-004` | 计划逐条验收通过；`assembleDebug`、`testDebugUnitTest`、`lintDebug` 全绿；浅色/深色视觉核对与离线、时间窗路径实测有记录；产出 `1.2.0 (10200)` 构建 | [1.2.0 plan](plan/1.2.0-library-home.md) |
-| 1.2.1 | 已完成 | 1.2.0 缺陷补丁（8 条：列表副标题日期、刷新 Toast 裁切、类目只取 `category`、类目选中样式、详情页图标配色、播放/暂停图标切换、详情页标题与副标题、夜间切换重播） | 1.2.0 准出；不改缓存/入库契约与 `AudioPlayer` 接口签名 | 9 条编号任务设备实测证据齐全；`assembleDebug`、`lintDebug`、`testDebugUnitTest` 无回归；产出 `1.2.1 (10201)` 构建 | [1.2.1 plan](plan/1.2.1-bugfixes.md) |
-| 1.2.2 | 已完成 | 详情页播放控制区重构（5 条：移除 FAB 与卫星菜单、底部组合控制区、左中右三区排布、`(HH:)mm:ss` 时间显示、正文不被遮挡）；同版合入 BUG-002 修复（跟读返回后恢复播放） | 1.2.1 准出（在该版修复后的详情页上进行） | 6 条编号任务设备实测证据齐全；深色截图核对（浅色以 `res/values/` 显式取值为准，设备夜间模式锁定 `mNightModeLocked=true`）；产出 `1.2.2 (10202)` 构建 | [1.2.2 plan](plan/1.2.2-player-controls.md) |
+| 1.0.0 | 已完成 | 听力闭环、跟读录制与回放、打磨与发布物料 | M1 → M2 → M3 | M1–M3 功能与构建验收通过（M3 设备项转 M6）；产出已签名 `1.0.0` 构建 | [M1](../../plan/m1-listening-core.md) · [M2](../../plan/m2-speaking-scoring.md) · [M3](../../plan/m3-polish-release.md) |
+| 1.1.0 | 已完成 | 远程内容库、学习体验、设备验收与发布 | M4 → M5 → M6；M3 未关闭的设备项由 M6 承接 | M4–M6 验收通过；`1.1.0 (10100)` 已签名；设备走查、降级、性能与仪器测试通过 | [M4](../../plan/m4-remote-library.md) · [M5](../../plan/m5-learning-experience.md) · [M6](../../plan/m6-device-release.md) |
+| 1.2.0 | 已完成 | 内容库首页（替换首页内容）、文章详情页（折叠标题 + LRC 高亮 + FAB/卫星菜单 + 进度条）、手动缓存（txt/mp3/lrc）、列表数据入库、每日 9:30 时间窗拉取、配色与交互打磨 | 1.1.0 准出；复用 1.1.0 的 `AudioPlayer`、`LrcParser`、`RemoteLibraryRepository`；纳入 BACKLOG `B-004` | 计划逐条验收通过；`assembleDebug`、`testDebugUnitTest`、`lintDebug` 全绿；浅色/深色视觉核对与离线、时间窗路径实测有记录；产出 `1.2.0 (10200)` 构建 | [1.2.0 plan](1.2.0-library-home.md) |
+| 1.2.1 | 已完成 | 1.2.0 缺陷补丁（8 条：列表副标题日期、刷新 Toast 裁切、类目只取 `category`、类目选中样式、详情页图标配色、播放/暂停图标切换、详情页标题与副标题、夜间切换重播） | 1.2.0 准出；不改缓存/入库契约与 `AudioPlayer` 接口签名 | 9 条编号任务设备实测证据齐全；`assembleDebug`、`lintDebug`、`testDebugUnitTest` 无回归；产出 `1.2.1 (10201)` 构建 | [1.2.1 plan](1.2.1-bugfixes.md) |
+| 1.2.2 | 已完成 | 详情页播放控制区重构（5 条：移除 FAB 与卫星菜单、底部组合控制区、左中右三区排布、`(HH:)mm:ss` 时间显示、正文不被遮挡）；同版合入 BUG-002 修复（跟读返回后恢复播放） | 1.2.1 准出（在该版修复后的详情页上进行） | 6 条编号任务设备实测证据齐全；深色截图核对（浅色以 `res/values/` 显式取值为准，设备夜间模式锁定 `mNightModeLocked=true`）；产出 `1.2.2 (10202)` 构建 | [1.2.2 plan](1.2.2-player-controls.md) |
 
 版本依赖说明：
 
@@ -38,9 +38,9 @@
 
 | ID | 项 | 状态 | 说明 | 关联文档 |
 |---|---|---|---|---|
-| B-001 | 发音评分 | 暂缓 | 负责人确认暂缓；保留 `accuracy` / `completeness` 与逐词可解释口径。重启前需确定评分来源、离线能力、成本与隐私 | [M2 契约](archive/plan/m2-speaking-scoring.md) |
+| B-001 | 发音评分 | 暂缓 | 负责人确认暂缓；保留 `accuracy` / `completeness` 与逐词可解释口径。重启前需确定评分来源、离线能力、成本与隐私 | [M2 契约](../../plan/m2-speaking-scoring.md) |
 | B-002 | ViewBinding 迁移 | 暂缓 | `findViewById` 维持现状；等页面数量或维护成本出现证据再评估；禁止 Compose | — |
-| B-003 | 远程题库/自动出题 | 候选 | 远程库只有音频、文本与 LRC，无题目/答案；自动生成质量不可控 | [M4](archive/plan/m4-remote-library.md) |
+| B-003 | 远程题库/自动出题 | 候选 | 远程库只有音频、文本与 LRC，无题目/答案；自动生成质量不可控 | [M4](../../plan/m4-remote-library.md) |
 
 规则：
 
@@ -69,7 +69,7 @@
 
 ## 归档
 
-已归档计划（M0–M6）、1.1.0 验收证据与 1.2.x 定版快照统一见 [archive/README.md](archive/README.md)。
+已归档计划（M0–M6）、1.1.0 验收证据与 1.2.x 定版快照统一见 [archive/README.md](../../README.md)。
 
 归档规则：历史结论与验收结果不改写；链接、路径、字段/接口、命令、文案等事实性错误可修正并追加变更记录。归档文档不纳入全局文档清单。
 
@@ -77,9 +77,9 @@
 
 | 关口 | 要求 |
 |---|---|
-| 版本目标确认 | 版本号、范围（引用计划/契约）、依赖、完成判据、BACKLOG 纳入项、文档引用齐全；文档按 [review-checklist.md](review-checklist.md) 评审通过 |
+| 版本目标确认 | 版本号、范围（引用计划/契约）、依赖、完成判据、BACKLOG 纳入项、文档引用齐全；文档按 [review-checklist.md](../../../review-checklist.md) 评审通过 |
 | 版本启动 | 上一版本准出项全部通过；本版本计划与接口契约已写入文档；未纳入 BACKLOG 的需求不得开工 |
-| 版本完成 | 版本目标完成判据逐条有证据；`assembleDebug`、`testDebugUnitTest`、`lintDebug` 全绿；文档同步（见 [doc-update-policy.md](doc-update-policy.md)）；设备项未覆盖时只能标记「实现完成，验收未覆盖」 |
+| 版本完成 | 版本目标完成判据逐条有证据；`assembleDebug`、`testDebugUnitTest`、`lintDebug` 全绿；文档同步（见 [doc-update-policy.md](../../../doc-update-policy.md)）；设备项未覆盖时只能标记「实现完成，验收未覆盖」 |
 
 ## 更新节奏
 
