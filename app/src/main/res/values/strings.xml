@@ -69,7 +69,6 @@
     <string name="library_skipped_format">%1$d 条内容格式不支持</string>
     <string name="library_refresh_no_new">今天没有新内容</string>
     <string name="library_new_content_notice">内容库有新内容</string>
-    <string name="library_load_more">加载更多</string>
     <string name="library_refresh">刷新</string>
     <string name="library_category_all">全部</string>
     <string name="library_followable_desc">可跟读</string>

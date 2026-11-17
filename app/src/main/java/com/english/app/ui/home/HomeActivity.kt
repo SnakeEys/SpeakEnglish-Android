@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
-import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -43,7 +42,6 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var noticeText: TextView
     private lateinit var categoryChips: ChipGroup
     private lateinit var libraryList: RecyclerView
-    private lateinit var loadMoreButton: Button
     private lateinit var skippedText: TextView
 
     private val idToKey = mutableMapOf<Int, String?>()
@@ -59,7 +57,6 @@ class HomeActivity : AppCompatActivity() {
         noticeText = findViewById(R.id.noticeText)
         categoryChips = findViewById(R.id.categoryChips)
         libraryList = findViewById(R.id.libraryList)
-        loadMoreButton = findViewById(R.id.loadMoreButton)
         skippedText = findViewById(R.id.skippedText)
 
         libraryList.layoutManager = LinearLayoutManager(this)
@@ -73,9 +70,19 @@ class HomeActivity : AppCompatActivity() {
             },
         )
         libraryList.adapter = LibraryAdapter(::openItem)
-        loadMoreButton.setOnClickListener {
-            if (throttle.tryAcquire("load_more")) viewModel.loadMore()
-        }
+        libraryList.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (dy <= 0) return
+                val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
+                val lastVisible = layoutManager.findLastVisibleItemPosition()
+                val total = recyclerView.adapter?.itemCount ?: return
+                if (lastVisible >= total - 1 - LOAD_MORE_THRESHOLD &&
+                    throttle.tryAcquire("load_more")
+                ) {
+                    viewModel.loadMore()
+                }
+            }
+        })
         categoryChips.setOnCheckedStateChangeListener { _, checkedIds ->
             if (renderingChips) return@setOnCheckedStateChangeListener
             val id = checkedIds.firstOrNull() ?: return@setOnCheckedStateChangeListener
@@ -139,7 +146,6 @@ class HomeActivity : AppCompatActivity() {
                     renderChips(state.categories, state.selectedCategory)
                     noticeText.isVisible = state.noticeRes != null
                     noticeText.text = state.noticeRes?.let { getString(it) }.orEmpty()
-                    loadMoreButton.isVisible = state.hasMore
                     skippedText.isVisible = state.skippedCount > 0
                     skippedText.text = if (state.skippedCount > 0) {
                         getString(R.string.library_skipped_format, state.skippedCount)
@@ -187,5 +193,9 @@ class HomeActivity : AppCompatActivity() {
         }
         idToKey[chip.id] = key
         categoryChips.addView(chip)
+    }
+
+    private companion object {
+        const val LOAD_MORE_THRESHOLD = 4
     }
 }

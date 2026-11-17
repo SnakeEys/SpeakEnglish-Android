@@ -47,17 +47,6 @@
             android:paddingTop="8dp"
             android:paddingBottom="8dp" />
 
-        <Button
-            android:id="@+id/loadMoreButton"
-            style="?attr/materialButtonOutlinedStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
-            android:text="@string/library_load_more"
-            android:visibility="gone" />
-
         <TextView
             android:id="@+id/skippedText"
             android:layout_width="match_parent"
