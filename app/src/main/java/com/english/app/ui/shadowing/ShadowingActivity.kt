@@ -314,5 +314,9 @@ class ShadowingActivity : UpNavigableActivity() {
                 .putExtra(EXTRA_SOURCE_KIND, SOURCE_KIND_REMOTE)
                 .putExtra(EXTRA_SOURCE_ID, itemId)
         }
+
+        /** 与 [newIntentForRemote] 同一路径：是否重置只由 DB 的 completed 决定。 */
+        fun newIntentForRemoteResume(context: Context, itemId: String): Intent =
+            newIntentForRemote(context, itemId)
     }
 }

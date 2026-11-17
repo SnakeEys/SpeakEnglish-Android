@@ -12,22 +12,28 @@ import com.english.app.data.library.RemoteLibraryRepository
 import com.english.app.data.player.AudioPlayer
 import com.english.app.data.player.AudioPlayerProvider
 import com.english.app.data.player.PlaybackStatus
+import com.english.app.data.progress.articleProgressRepository
 import com.english.app.data.recorder.AudioRecordVoiceRecorder
 import com.english.app.data.recorder.RecordingResult
 import com.english.app.data.recorder.VoiceRecorder
 import com.english.app.data.shadowing.ShadowingLoadError
 import com.english.app.data.shadowing.ShadowingLoadResult
 import com.english.app.domain.model.MediaSource
+import com.english.app.domain.model.ArticleProgress
 import com.english.app.domain.model.ShadowingSegment
 import com.english.app.domain.model.ShadowingSource
+import com.english.app.domain.progress.ShadowingProgressRules
+import com.english.app.domain.progress.ShadowingResume
 import com.english.app.ui.common.messageRes
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
@@ -71,11 +77,14 @@ class ShadowingViewModel(
 
     private val lessonRepository = AssetLessonRepository(application.assets)
     private val remoteRepository = RemoteLibraryRepository(application.filesDir)
+    private val progressRepository = articleProgressRepository(application)
+    private val remoteItemId = (source as? ShadowingSource.RemoteItem)?.itemId
     private val player: AudioPlayer = AudioPlayerProvider.get(application)
     private val recorder: VoiceRecorder = AudioRecordVoiceRecorder()
 
     private var segments: List<ShadowingSegment> = emptyList()
     private var currentIndex = 0
+    private var pendingResumeMs: Long? = null
     private var currentRecording: RecordingResult? = null
     private var segmentJob: Job? = null
     private var replayJob: Job? = null
@@ -202,12 +211,14 @@ class ShadowingViewModel(
         deleteRecording()
         if (currentIndex + 1 < segments.size) {
             currentIndex += 1
+            persist(currentIndex, segments[currentIndex].startMs, completed = false)
             startSegment()
         } else {
             segmentJob?.cancel()
             replayJob?.cancel()
             player.pause()
             updateSegment { it.copy(stage = ShadowingStage.ALL_DONE, errorTextRes = null) }
+            persist(segments.lastIndex, 0L, completed = true)
         }
     }
 
@@ -223,8 +234,12 @@ class ShadowingViewModel(
         recordTimeoutJob?.cancel()
         recordTimeoutJob = null
         recorder.cancel()
+        val positionMs = player.currentPositionMs()
         player.pause()
         deleteRecording()
+        if (currentStage() != ShadowingStage.ALL_DONE) {
+            persist(currentIndex, positionMs, completed = false)
+        }
         val stage = currentStage()
         if (stage == ShadowingStage.RECORDING ||
             stage == ShadowingStage.DEMO_PLAYING ||
@@ -254,11 +269,13 @@ class ShadowingViewModel(
                 }
                 is LoadOutcome.Content -> {
                     segments = outcome.segments
-                    currentIndex = 0
+                    val resume = withContext(Dispatchers.IO) { applyProgress(outcome.segments) }
+                    currentIndex = resume.index
+                    pendingResumeMs = resume.positionMs.takeIf { it > 0L }
                     mutableState.value = ShadowingUiState.Segment(
-                        index = 0,
+                        index = currentIndex,
                         total = segments.size,
-                        text = segments.first().text,
+                        text = segments[currentIndex].text,
                         stage = ShadowingStage.AWAITING,
                         errorTextRes = null,
                         permissionDenied = false,
@@ -298,6 +315,31 @@ class ShadowingViewModel(
         }
     }
 
+    /** 读取已存进度；已完成文章在此重置为未完成并从第 1 段开始。 */
+    private fun applyProgress(loaded: List<ShadowingSegment>): ShadowingResume {
+        val articleId = remoteItemId ?: return ShadowingResume(0, 0L, false)
+        val resume = ShadowingProgressRules.resume(
+            progress = progressRepository.get(articleId),
+            lastSegmentIndex = loaded.lastIndex,
+        )
+        val now = System.currentTimeMillis()
+        if (resume.reset) {
+            progressRepository.reset(articleId, now)
+        } else {
+            progressRepository.save(
+                ArticleProgress(
+                    articleId = articleId,
+                    lastSegmentIndex = resume.index,
+                    lastPositionMs = resume.positionMs,
+                    completed = false,
+                    lastPracticedAtMs = now,
+                    completedAtMs = null,
+                ),
+            )
+        }
+        return resume
+    }
+
     private fun startSegment() {
         val segment = segments.getOrNull(currentIndex) ?: return
         segmentJob?.cancel()
@@ -322,7 +364,9 @@ class ShadowingViewModel(
                 }
                 return@launch
             }
-            player.seekTo(segment.startMs)
+            val seekTo = pendingResumeMs ?: segment.startMs
+            pendingResumeMs = null
+            player.seekTo(seekTo)
             player.play()
             val endMs = segment.endMs
             if (endMs != null) {
@@ -368,6 +412,23 @@ class ShadowingViewModel(
             player.state.first {
                 it.status == PlaybackStatus.COMPLETED || it.status == PlaybackStatus.ERROR
             }
+        }
+    }
+
+    private fun persist(index: Int, positionMs: Long, completed: Boolean) {
+        val articleId = remoteItemId ?: return
+        val now = System.currentTimeMillis()
+        viewModelScope.launch(Dispatchers.IO) {
+            progressRepository.save(
+                ArticleProgress(
+                    articleId = articleId,
+                    lastSegmentIndex = index,
+                    lastPositionMs = positionMs,
+                    completed = completed,
+                    lastPracticedAtMs = now,
+                    completedAtMs = if (completed) now else null,
+                ),
+            )
         }
     }
 
