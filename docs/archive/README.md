@@ -32,6 +32,17 @@
 | 1.2.1 | [versions/1.2.x/1.2.1-bugfixes.md](versions/1.2.x/1.2.1-bugfixes.md) | 1.2.0 的 8 条缺陷 BF1–BF8 任务拆解与 BF9 交付记录 |
 | 1.2.2 | [versions/1.2.x/1.2.2-player-controls.md](versions/1.2.x/1.2.2-player-controls.md) | 详情页播放控制区重构 PC1–PC6 任务拆解、目标布局与风险 |
 
+## 1.3.x 定版快照
+
+1.3.0/1.3.1 无独立验收证据文档：1.3.0 的验收结论写在计划内，1.3.1 的验收证据缺口写在补丁文档 §5。下表文件是 1.3.x 的**唯一副本**（计划源文件已从 `docs/` 移入本目录，不保留重复文件）。`roadmap.md`、`bug-report.md`、`README.md` 是长期跟踪文档，不归档、只保留活文件（见 [roadmap](../roadmap.md)、[bug-report](../bug-report.md)、[README](../../README.md)）。
+
+| 版本 | 归档文档 | 内容 |
+|---|---|---|
+| 1.3.0 | [versions/1.3.x/1.3.0-shadowing-progress-mine.md](versions/1.3.x/1.3.0-shadowing-progress-mine.md) | 跟读进度持久化、首页自动加载与三态样式、已完成沉底、底部双 TAB、MINE、History 双列表、跟读恢复与离线提示、详情页三态标识；R1–R24 需求映射、T1–T14 任务拆解、验收标准与风险 |
+| 1.3.1 | [versions/1.3.x/1.3.1-fixes.md](versions/1.3.x/1.3.1-fixes.md) | 缺陷与优化补丁：BUG-003、BUG-004、OPT-002–OPT-005 的处置、提交记录、手动验收结论与日志留档说明 |
+
+1.3.x 归档只保存版本专属文档；1.3.1 已于 2026-11-18 由负责人手动验收确认，但未留构建/测试/设备日志，如需纳入发布检查单应按该文档 §5 补跑并存证。
+
 跨版本契约（`AudioPlayer.currentPositionMs()`）的唯一定义点保留在 1.2.0 计划「3.3 位置采样与 LRC 高亮」；M1/M2 归档计划不改写，引用关系以本文索引为准。
 
 当前无进行中计划。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`，roadmap 与 bug-report 等长期文档不归档（见上表）。
@@ -49,3 +60,4 @@
 | 2026-11-17 | 同步审计修正 | 1.2.0/1.2.2 计划与 roadmap 按审计结论修正（BUG-002 播放器交接口径、125 用例、lint 26 warning、浅色截图口径），归档快照随之重同步，仍与 `docs/` 下同名文件逐字节一致；bug-report、1.2.1 计划无变化 |
 | 2026-11-17 | 计划文档移入（去重） | 1.2.0/1.2.1/1.2.2 计划源文件从 `docs/plan/` 移入 `versions/1.2.x/`，删除重复副本；索引去掉「对应源文件」列；归档内 roadmap 快照的计划链接改为同目录相对链接 |
 | 2026-11-17 | 去掉长期文档快照 | 删除 `versions/1.2.x/roadmap.md`、`versions/1.2.x/bug-report.md`：二者为长期跟踪文档，快照与活文件重复且立即过期；归档仅保存已终结的计划文档，索引改为指向活文件 |
+| 2026-11-18 | 归档 1.3.x | 新增 1.3.x 分组：1.3.0 计划从 `docs/1.3.0-plan.md` **移动**到 `versions/1.3.x/1.3.0-shadowing-progress-mine.md`（唯一副本，文首 BACKLOG 链接改跨目录相对路径）；新增 `versions/1.3.1-fixes.md` 记录 1.3.1 的 6 项缺陷/优化修复与验收证据缺口；按既有规则不放 roadmap/bug-report/README 快照 |
