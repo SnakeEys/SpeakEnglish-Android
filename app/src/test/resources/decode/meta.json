@@ -1,0 +1,16 @@
+{
+  "test.wav": {
+    "samples": 87040,
+    "rate": 16000,
+    "input_rate": 48000,
+    "golden_samples": 87040,
+    "peak": 0.5617437958717346
+  },
+  "test2.wav": {
+    "samples": 40320,
+    "rate": 16000,
+    "input_rate": 48000,
+    "golden_samples": 40320,
+    "peak": 0.633833646774292
+  }
+}
