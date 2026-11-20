@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="48dp"
+    android:layout_height="48dp"
+    android:background="?attr/selectableItemBackgroundBorderless"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center">
+
+    <!-- 首拷不定态；就绪后填充一整圈；未就绪为 0% 的空环。 -->
+    <com.google.android.material.progressindicator.CircularProgressIndicator
+        android:id="@+id/modelProgressRing"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:indeterminate="false"
+        app:indicatorColor="@color/pron_ring_indicator"
+        app:indicatorSize="24dp"
+        app:trackColor="@color/pron_ring_track"
+        app:trackThickness="3dp" />
+
+</FrameLayout>

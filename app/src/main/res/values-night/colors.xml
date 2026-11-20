@@ -15,4 +15,11 @@
     <color name="library_item_background_completed">#148FD6C1</color>
     <color name="chip_text_checked">#FF000000</color>
     <color name="chip_text_unchecked">#FFE9EDF2</color>
+
+    <!-- 跟读发音评分档位：深色底上用低饱和亮色，避免刺眼。 -->
+    <color name="pron_band_excellent">#FF81C784</color>
+    <color name="pron_band_good">#FF8FD6C1</color>
+    <color name="pron_band_fair">#FFB0B7BF</color>
+    <color name="pron_band_weak">#FFFFB74D</color>
+    <color name="pron_band_poor">#FFEF9A9A</color>
 </resources>

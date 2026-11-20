@@ -17,4 +17,15 @@
     <color name="library_item_background_completed">#142F6F5E</color>
     <color name="chip_text_checked">#FFFFFFFF</color>
     <color name="chip_text_unchecked">#FF1B1F23</color>
+
+    <!-- 跟读发音评分档位：五段，浅色主题下保证 4.5:1 对比度。 -->
+    <color name="pron_band_excellent">#FF2E7D32</color>
+    <color name="pron_band_good">#FF2F6F5E</color>
+    <color name="pron_band_fair">#FF6B6B6B</color>
+    <color name="pron_band_weak">#FFB26500</color>
+    <color name="pron_band_poor">#FFC62828</color>
+
+    <!-- 右上角模型环：ActionBar 底色浅色为品牌主色、深色为 #121212，白色 + 半透明轨道两处都能看清。 -->
+    <color name="pron_ring_indicator">#FFFFFFFF</color>
+    <color name="pron_ring_track">#4DFFFFFF</color>
 </resources>

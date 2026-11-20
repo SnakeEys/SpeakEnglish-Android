@@ -8,12 +8,20 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.Settings
+import android.text.Spannable
+import android.text.SpannableStringBuilder
+import android.text.style.ForegroundColorSpan
 import android.util.AndroidRuntimeException
+import android.view.Menu
+import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.ColorRes
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
@@ -22,9 +30,16 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.english.app.R
+import com.english.app.data.pronunciation.ModelState
 import com.english.app.domain.model.ShadowingSource
+import com.english.app.domain.pronunciation.InvalidReason
+import com.english.app.domain.pronunciation.NormalizedSentence
+import com.english.app.domain.pronunciation.ScoreBand
+import com.english.app.domain.pronunciation.WordScoreView
 import com.english.app.ui.common.StateView
 import com.english.app.ui.common.UpNavigableActivity
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.progressindicator.CircularProgressIndicator
 import kotlinx.coroutines.launch
 
 class ShadowingActivity : UpNavigableActivity() {
@@ -60,6 +75,15 @@ class ShadowingActivity : UpNavigableActivity() {
     private lateinit var errorText: TextView
     private lateinit var retryButton: Button
     private lateinit var settingsButton: Button
+    private lateinit var scorePanel: View
+    private lateinit var scoreSentenceText: TextView
+    private lateinit var scoreBandText: TextView
+    private lateinit var scoreWordsText: TextView
+    private lateinit var scoreAdviceText: TextView
+
+    private var modelRing: CircularProgressIndicator? = null
+    private var modelActionView: View? = null
+    private var shownPrompt: ScoringPrompt? = null
 
     private var longPressArmed = false
     private var startedByLongPress = false
@@ -99,6 +123,11 @@ class ShadowingActivity : UpNavigableActivity() {
         errorText = findViewById(R.id.errorText)
         retryButton = findViewById(R.id.retryButton)
         settingsButton = findViewById(R.id.settingsButton)
+        scorePanel = findViewById(R.id.scorePanel)
+        scoreSentenceText = findViewById(R.id.scoreSentenceText)
+        scoreBandText = findViewById(R.id.scoreBandText)
+        scoreWordsText = findViewById(R.id.scoreWordsText)
+        scoreAdviceText = findViewById(R.id.scoreAdviceText)
 
         replayDemoButton.setOnClickListener { viewModel.onReplayDemo() }
         replayRecordingButton.setOnClickListener { viewModel.onReplayRecording() }
@@ -141,6 +170,46 @@ class ShadowingActivity : UpNavigableActivity() {
                 viewModel.state.collect(::render)
             }
         }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.modelState.collect(::renderModelState)
+            }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.prompt.collect { prompt ->
+                    if (prompt != null && prompt != shownPrompt) {
+                        shownPrompt = prompt
+                        showPrompt(prompt)
+                    }
+                }
+            }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.downloadOutcome.collect { result ->
+                    if (result == null) return@collect
+                    Toast.makeText(
+                        this@ShadowingActivity,
+                        R.string.pron_download_unavailable,
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    viewModel.onDownloadOutcomeShown()
+                }
+            }
+        }
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.menu_shadowing, menu)
+        val actionView = menu.findItem(R.id.actionModelStatus).actionView ?: return true
+        modelActionView = actionView
+        modelRing = actionView.findViewById(R.id.modelProgressRing)
+        // 点击区挂在 48dp 容器上，环本身只有 24dp，直接给环加监听会点不中。
+        actionView.setOnClickListener { onModelAction() }
+        modelActionView?.contentDescription = getString(R.string.pron_model_action)
+        renderModelState(viewModel.modelState.value)
+        return true
     }
 
     override fun onStop() {
@@ -292,6 +361,186 @@ class ShadowingActivity : UpNavigableActivity() {
             if (state.errorTextRes != null && state.retryable) View.VISIBLE else View.GONE
         settingsButton.visibility =
             if (state.permissionDenied) View.VISIBLE else View.GONE
+
+        renderScoring(state)
+    }
+
+    /** 有分数就显示（含重进页面后恢复的旧分）；换句被清回 Idle，全部读完隐藏。 */
+    private fun renderScoring(state: ShadowingUiState.Segment) {
+        if (state.stage == ShadowingStage.ALL_DONE) {
+            scorePanel.isVisible = false
+            return
+        }
+        scorePanel.isVisible = true
+
+        when (val scoring = state.scoring) {
+            ScoringUi.Idle -> scorePanel.isVisible = false
+            ScoringUi.Scoring -> {
+                scoreSentenceText.visibility = View.VISIBLE
+                scoreSentenceText.setText(R.string.pron_scoring)
+                hideScoreDetails()
+            }
+            is ScoringUi.Scored -> {
+                scoreSentenceText.visibility = View.VISIBLE
+                scoreSentenceText.text = getString(
+                    R.string.pron_score_format,
+                    scoring.value.sentenceScore,
+                )
+                scoreBandText.visibility = View.VISIBLE
+                scoreBandText.setText(bandLabelRes(scoring.value.band))
+                scoreWordsText.visibility = View.VISIBLE
+                scoreWordsText.text = wordsSpannable(scoring.value.words)
+                scoreAdviceText.visibility = View.VISIBLE
+                scoreAdviceText.text = adviceText(scoring.value)
+            }
+            is ScoringUi.Invalid -> {
+                scoreSentenceText.visibility = View.VISIBLE
+                scoreSentenceText.setText(
+                    if (scoring.reason == InvalidReason.TOO_SHORT) {
+                        R.string.pron_invalid_too_short
+                    } else {
+                        R.string.pron_invalid_unknown
+                    },
+                )
+                hideScoreDetails()
+            }
+            ScoringUi.Unavailable -> {
+                scoreSentenceText.visibility = View.VISIBLE
+                scoreSentenceText.setText(R.string.pron_model_not_ready)
+                hideScoreDetails()
+            }
+        }
+    }
+
+    private fun hideScoreDetails() {
+        scoreBandText.visibility = View.GONE
+        scoreWordsText.visibility = View.GONE
+        scoreAdviceText.visibility = View.GONE
+    }
+
+    private fun adviceText(value: NormalizedSentence): String {
+        val advice = getString(adviceRes(value.band))
+        val focus = value.focusWord ?: return advice
+        return advice + "\n" + getString(R.string.pron_advice_focus_format, focus.word)
+    }
+
+    /** 词级分数串：每词一个颜色段，颜色只由档位决定。 */
+    private fun wordsSpannable(words: List<WordScoreView>): CharSequence {
+        val builder = SpannableStringBuilder()
+        words.forEachIndexed { index, word ->
+            if (index > 0) builder.append("  ")
+            val start = builder.length
+            builder.append(getString(R.string.pron_word_score_format, word.word, word.score))
+            builder.setSpan(
+                ForegroundColorSpan(ContextCompat.getColor(this, bandColorRes(word.band))),
+                start,
+                builder.length,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
+        return builder
+    }
+
+    @StringRes
+    private fun bandLabelRes(band: ScoreBand): Int = when (band) {
+        ScoreBand.EXCELLENT -> R.string.pron_band_excellent
+        ScoreBand.GOOD -> R.string.pron_band_good
+        ScoreBand.FAIR -> R.string.pron_band_fair
+        ScoreBand.WEAK -> R.string.pron_band_weak
+        ScoreBand.POOR -> R.string.pron_band_poor
+    }
+
+    @StringRes
+    private fun adviceRes(band: ScoreBand): Int = when (band) {
+        ScoreBand.EXCELLENT -> R.string.pron_advice_excellent
+        ScoreBand.GOOD -> R.string.pron_advice_good
+        ScoreBand.FAIR -> R.string.pron_advice_fair
+        ScoreBand.WEAK -> R.string.pron_advice_weak
+        ScoreBand.POOR -> R.string.pron_advice_poor
+    }
+
+    @ColorRes
+    private fun bandColorRes(band: ScoreBand): Int = when (band) {
+        ScoreBand.EXCELLENT -> R.color.pron_band_excellent
+        ScoreBand.GOOD -> R.color.pron_band_good
+        ScoreBand.FAIR -> R.color.pron_band_fair
+        ScoreBand.WEAK -> R.color.pron_band_weak
+        ScoreBand.POOR -> R.color.pron_band_poor
+    }
+
+    /** 右上角环：就绪=满环不可点，首拷=不定态，其余=空环可点（弹下载确认）。 */
+    private fun renderModelState(state: ModelState) {
+        val ring = modelRing ?: return
+        val description = when (state) {
+            ModelState.Copying -> R.string.pron_model_preparing
+            is ModelState.Ready -> R.string.pron_model_ready
+            else -> R.string.pron_model_action
+        }
+        modelActionView?.contentDescription = getString(description)
+        when (state) {
+            ModelState.Copying -> {
+                ring.isIndeterminate = true
+                modelActionView?.isClickable = true
+            }
+            is ModelState.Ready -> {
+                ring.isIndeterminate = false
+                ring.setProgressCompat(100, false)
+                modelActionView?.isClickable = false
+            }
+            else -> {
+                ring.isIndeterminate = false
+                ring.setProgressCompat(0, false)
+                modelActionView?.isClickable = true
+            }
+        }
+    }
+
+    private fun onModelAction() {
+        when (viewModel.modelState.value) {
+            ModelState.Copying -> {
+                Toast.makeText(this, R.string.pron_model_preparing, Toast.LENGTH_SHORT).show()
+            }
+            is ModelState.Ready -> Unit
+            is ModelState.Failed -> viewModel.retryModelPrepare()
+            else -> confirmDownload()
+        }
+    }
+
+    private fun confirmDownload() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.pron_download_title)
+            .setMessage(R.string.pron_download_message)
+            .setPositiveButton(R.string.pron_download_confirm) { _, _ ->
+                viewModel.startModelDownload()
+            }
+            .setNegativeButton(R.string.pron_cancel, null)
+            .show()
+    }
+
+    private fun showPrompt(prompt: ScoringPrompt) {
+        when (prompt) {
+            ScoringPrompt.AskEnable -> MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.pron_prompt_title)
+                .setMessage(R.string.pron_prompt_message)
+                .setPositiveButton(R.string.pron_prompt_enable) { _, _ ->
+                    viewModel.onPromptEnable()
+                }
+                .setNegativeButton(R.string.pron_prompt_skip) { _, _ ->
+                    viewModel.onPromptDismiss()
+                }
+                .setOnCancelListener { viewModel.onPromptDismiss() }
+                .show()
+            ScoringPrompt.AskDownload -> MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.pron_prompt_download_title)
+                .setMessage(R.string.pron_prompt_download_message)
+                .setPositiveButton(R.string.pron_prompt_download_confirm) { _, _ ->
+                    viewModel.onPromptDownload()
+                }
+                .setNegativeButton(R.string.pron_prompt_download_later) { _, _ ->
+                    shownPrompt = null
+                }
+                .show()
+        }
     }
 
     private fun parseSource(): ShadowingSource? {

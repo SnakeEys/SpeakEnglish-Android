@@ -108,4 +108,39 @@
     <string name="detail_cache_confirm_ok">缓存</string>
     <string name="detail_cache_done">缓存完成</string>
     <string name="detail_cache_failed">缓存失败，请重试</string>
+
+    <!-- 跟读发音评分（2.0.0，实验性） -->
+    <string name="pron_model_action">评分模型</string>
+    <string name="pron_model_ready">发音模型已就绪</string>
+    <string name="pron_model_preparing">正在准备评分模型…</string>
+    <string name="pron_model_not_ready">发音评分未就绪</string>
+    <string name="pron_download_title">下载发音模型</string>
+    <string name="pron_download_message">发音评分模型约 339 MB（超过 300 MB），建议在 Wi-Fi 下下载，确认后才会开始。当前版本下载功能暂未开放。</string>
+    <string name="pron_download_confirm">下载</string>
+    <string name="pron_download_unavailable">模型下载暂未开放，请稍后再试</string>
+    <string name="pron_cancel">取消</string>
+    <string name="pron_prompt_title">启用跟读发音评分</string>
+    <string name="pron_prompt_message">启用后，每次录音结束会自动给出整句与单词的发音评分（实验性，阈值未校准）。</string>
+    <string name="pron_prompt_enable">启用</string>
+    <string name="pron_prompt_skip">暂不启用</string>
+    <string name="pron_prompt_download_title">需要发音模型</string>
+    <string name="pron_prompt_download_message">本地还没有评分模型，需要先下载（约 339 MB）才能评分。</string>
+    <string name="pron_prompt_download_confirm">去下载</string>
+    <string name="pron_prompt_download_later">稍后</string>
+    <string name="pron_scoring">评分中…</string>
+    <string name="pron_score_format">整句 %1$d 分</string>
+    <string name="pron_word_score_format">%1$s %2$d</string>
+    <string name="pron_band_excellent">优秀</string>
+    <string name="pron_band_good">良好</string>
+    <string name="pron_band_fair">一般</string>
+    <string name="pron_band_weak">较弱</string>
+    <string name="pron_band_poor">待提高</string>
+    <string name="pron_advice_excellent">发音很稳，保持这个语速和清晰度。</string>
+    <string name="pron_advice_good">整体清晰，少数单词可以再放慢一点。</string>
+    <string name="pron_advice_fair">意思能听懂，注意重音、连读和尾音。</string>
+    <string name="pron_advice_weak">放慢语速，先把每个词读完整。</string>
+    <string name="pron_advice_poor">建议先跟读示范，逐词放慢后再录一次。</string>
+    <string name="pron_advice_focus_format">重点练：%1$s</string>
+    <string name="pron_invalid_too_short">有效语音过短，请靠近麦克风再录一次</string>
+    <string name="pron_invalid_unknown">评分失败，请重试</string>
 </resources>

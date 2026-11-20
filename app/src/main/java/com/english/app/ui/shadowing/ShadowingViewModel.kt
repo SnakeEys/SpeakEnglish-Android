@@ -1,6 +1,7 @@
 package com.english.app.ui.shadowing
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -15,9 +16,13 @@ import com.english.app.data.player.AudioPlayer
 import com.english.app.data.player.AudioPlayerProvider
 import com.english.app.data.player.PlaybackStatus
 import com.english.app.data.progress.articleProgressRepository
+import com.english.app.data.pronunciation.DownloadResult
+import com.english.app.data.pronunciation.ModelState
+import com.english.app.data.pronunciation.PronunciationProvider
 import com.english.app.data.recorder.AudioRecordVoiceRecorder
 import com.english.app.data.recorder.RecordingResult
 import com.english.app.data.recorder.VoiceRecorder
+import com.english.app.data.settings.PronSettings
 import com.english.app.data.shadowing.ShadowingLoadError
 import com.english.app.data.shadowing.ShadowingLoadResult
 import com.english.app.domain.model.MediaSource
@@ -26,6 +31,11 @@ import com.english.app.domain.model.ShadowingSegment
 import com.english.app.domain.model.ShadowingSource
 import com.english.app.domain.progress.ShadowingProgressRules
 import com.english.app.domain.progress.ShadowingResume
+import com.english.app.domain.pronunciation.InvalidReason
+import com.english.app.domain.pronunciation.NormalizedOutcome
+import com.english.app.domain.pronunciation.NormalizedSentence
+import com.english.app.domain.pronunciation.SentenceNormalizer
+import com.english.app.domain.pronunciation.WavDecoder
 import com.english.app.ui.common.messageRes
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
@@ -53,10 +63,26 @@ sealed interface ShadowingUiState {
         val errorTextRes: Int?,
         val permissionDenied: Boolean,
         val retryable: Boolean = true,
+        val scoring: ScoringUi = ScoringUi.Idle,
     ) : ShadowingUiState
 }
 
 enum class ShadowingStage { DEMO_PLAYING, AWAITING, RECORDING, RECORDED, REPLAYING, ALL_DONE }
+
+/** 当前句的评分展示状态；[ScoringUi.Scored] 只带归一化结果，不带原始 JSON。 */
+sealed interface ScoringUi {
+    data object Idle : ScoringUi
+    data object Scoring : ScoringUi
+    data class Scored(val value: NormalizedSentence) : ScoringUi
+    data class Invalid(val reason: InvalidReason) : ScoringUi
+    data object Unavailable : ScoringUi
+}
+
+/** 跟读页需要主动问用户的问题：是否启用评分、缺少模型时是否去下载。 */
+sealed interface ScoringPrompt {
+    data object AskEnable : ScoringPrompt
+    data object AskDownload : ScoringPrompt
+}
 
 private sealed interface LoadOutcome {
     data class Content(val segments: List<ShadowingSegment>) : LoadOutcome
@@ -98,8 +124,22 @@ class ShadowingViewModel(
     private var replayJob: Job? = null
     private var recordTimeoutJob: Job? = null
 
+    private val models = PronunciationProvider.models(application)
+    private val settings = PronSettings.create(application)
+    val modelState: StateFlow<ModelState> = models.state
+    private val mutablePrompt = MutableStateFlow<ScoringPrompt?>(null)
+    val prompt: StateFlow<ScoringPrompt?> = mutablePrompt.asStateFlow()
+    private val mutableDownloadOutcome = MutableStateFlow<DownloadResult?>(null)
+    val downloadOutcome: StateFlow<DownloadResult?> = mutableDownloadOutcome.asStateFlow()
+    private var promptSeen = false
+    private var scoringJob: Job? = null
+
     init {
         load()
+        viewModelScope.launch(Dispatchers.IO) { models.prepare() }
+        viewModelScope.launch {
+            models.state.collect { if (it is ModelState.Ready) maybeScore() }
+        }
     }
 
     fun reload() {
@@ -114,6 +154,8 @@ class ShadowingViewModel(
         player.pause()
         segmentJob?.cancel()
         replayJob?.cancel()
+        scoringJob?.cancel()
+        scoringJob = null
         deleteRecording()
 
         val file = File(
@@ -126,6 +168,7 @@ class ShadowingViewModel(
                     stage = ShadowingStage.RECORDING,
                     errorTextRes = null,
                     permissionDenied = false,
+                    scoring = ScoringUi.Idle,
                 )
             }
             recordTimeoutJob?.cancel()
@@ -166,6 +209,7 @@ class ShadowingViewModel(
         }
         currentRecording = result
         updateSegment { it.copy(stage = ShadowingStage.RECORDED, errorTextRes = null) }
+        maybeScore()
     }
 
     fun onPermissionDenied() {
@@ -274,6 +318,7 @@ class ShadowingViewModel(
         segmentJob?.cancel()
         replayJob?.cancel()
         recordTimeoutJob?.cancel()
+        scoringJob?.cancel()
         recorder.cancel()
         deleteRecording()
         super.onCleared()
@@ -368,6 +413,7 @@ class ShadowingViewModel(
 
     private fun startSegment() {
         val segment = segments.getOrNull(currentIndex) ?: return
+        val index = currentIndex
         segmentJob?.cancel()
         replayJob?.cancel()
         player.pause()
@@ -379,8 +425,10 @@ class ShadowingViewModel(
                 stage = ShadowingStage.DEMO_PLAYING,
                 errorTextRes = null,
                 retryable = true,
+                scoring = ScoringUi.Idle,
             )
         }
+        maybeAskEnable()
         segmentJob = viewModelScope.launch {
             if (!prepareAndWait(segment.audio)) {
                 updateSegment {
@@ -407,6 +455,93 @@ class ShadowingViewModel(
                 updateSegment { it.copy(stage = ShadowingStage.AWAITING) }
             }
         }
+    }
+
+    /**
+     * 录音结束后跑一次评测。三道前置：开关打开、有录音、当前句处于 RECORDED。
+     * 重入由 [scoringJob] 挡住；新录音会取消旧任务。
+     */
+    private fun maybeScore() {
+        if (!settings.scoringEnabled) return
+        val recording = currentRecording ?: return
+        val current = mutableState.value as? ShadowingUiState.Segment ?: return
+        if (current.stage != ShadowingStage.RECORDED) return
+        if (current.scoring == ScoringUi.Scoring) return
+        if (scoringJob?.isActive == true) return
+        val index = current.index
+        val text = segments.getOrNull(index)?.text ?: return
+        updateSegment { it.copy(scoring = ScoringUi.Scoring) }
+        scoringJob = viewModelScope.launch {
+            val outcome = withContext(Dispatchers.Default) { assess(recording, text) }
+            applyOutcome(index, recording, outcome)
+            scoringJob = null
+        }
+    }
+
+    private fun assess(recording: RecordingResult, text: String): NormalizedOutcome? {
+        val assessor = models.assessor() ?: return null
+        return try {
+            SentenceNormalizer.normalize(
+                assessor.assessSentenceBoth(WavDecoder.decodeAs16k(recording.file), text),
+            )
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "评分失败", e)
+            NormalizedOutcome.Invalid(InvalidReason.UNKNOWN)
+        }
+    }
+
+    private fun applyOutcome(index: Int, recording: RecordingResult, outcome: NormalizedOutcome?) {
+        // 评分期间用户可能已换句或重录；只对仍在 RECORDED 的同一段落地。
+        val current = mutableState.value as? ShadowingUiState.Segment ?: return
+        if (current.index != index || current.stage != ShadowingStage.RECORDED) return
+        if (currentRecording?.file != recording.file) return
+        when (outcome) {
+            null -> updateSegment { it.copy(scoring = ScoringUi.Unavailable) }
+            is NormalizedOutcome.Invalid ->
+                updateSegment { it.copy(scoring = ScoringUi.Invalid(outcome.reason)) }
+            is NormalizedOutcome.Scored -> {
+                updateSegment { it.copy(scoring = ScoringUi.Scored(outcome.sentence)) }
+            }
+        }
+    }
+
+    private fun maybeAskEnable() {
+        if (promptSeen) return
+        if (settings.promptAnswered || settings.scoringEnabled) return
+        promptSeen = true
+        mutablePrompt.value = ScoringPrompt.AskEnable
+    }
+
+    fun onPromptEnable() {
+        settings.setScoringEnabled(true)
+        settings.setPromptAnswered()
+        mutablePrompt.value =
+            if (models.state.value is ModelState.Ready) null else ScoringPrompt.AskDownload
+        maybeScore()
+    }
+
+    fun onPromptDismiss() {
+        settings.setPromptAnswered()
+        mutablePrompt.value = null
+    }
+
+    fun onPromptDownload() {
+        mutablePrompt.value = null
+        startModelDownload()
+    }
+
+    fun startModelDownload() {
+        viewModelScope.launch { mutableDownloadOutcome.value = models.download() }
+    }
+
+    fun onDownloadOutcomeShown() {
+        mutableDownloadOutcome.value = null
+    }
+
+    fun retryModelPrepare() {
+        viewModelScope.launch(Dispatchers.IO) { models.prepare() }
     }
 
     private fun playbackErrorRes(source: MediaSource): Int {
@@ -488,6 +623,7 @@ class ShadowingViewModel(
     }
 
     private companion object {
+        const val TAG = "Shadowing"
         const val MAX_RECORDING_MS = 30_000L
         const val MIN_RECORDING_MS = 500L
         const val PREPARE_TIMEOUT_MS = 5_000L
