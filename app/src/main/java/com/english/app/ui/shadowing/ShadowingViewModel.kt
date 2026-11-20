@@ -1,6 +1,8 @@
 package com.english.app.ui.shadowing
 
+import android.app.ActivityManager
 import android.app.Application
+import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
@@ -79,6 +81,9 @@ sealed interface ScoringUi {
     data class Scored(val value: NormalizedSentence) : ScoringUi
     data class Invalid(val reason: InvalidReason) : ScoringUi
     data object Unavailable : ScoringUi
+
+    /** 内存不足的设备：明确告知不支持评分，而不是等到 OOM。 */
+    data object Unsupported : ScoringUi
 }
 
 /** 跟读页需要主动问用户的问题：是否启用评分、缺少模型时是否去下载。 */
@@ -138,9 +143,14 @@ class ShadowingViewModel(
     private var promptSeen = false
     private var scoringJob: Job? = null
 
+    /** 低内存设备（<4 GB 的 low-RAM 标记）不加载模型，直接给出「本机不支持评分」。 */
+    private val lowRam = application.getSystemService(ActivityManager::class.java).isLowRamDevice
+
     init {
         load()
-        viewModelScope.launch(Dispatchers.IO) { models.prepare() }
+        if (!lowRam) {
+            viewModelScope.launch(Dispatchers.IO) { models.prepare() }
+        }
         viewModelScope.launch {
             models.state.collect { if (it is ModelState.Ready) maybeScore() }
         }
@@ -468,6 +478,10 @@ class ShadowingViewModel(
      */
     private fun maybeScore() {
         if (!settings.scoringEnabled) return
+        if (lowRam) {
+            updateSegment { it.copy(scoring = ScoringUi.Unsupported) }
+            return
+        }
         val recording = currentRecording ?: return
         val current = mutableState.value as? ShadowingUiState.Segment ?: return
         if (current.stage != ShadowingStage.RECORDED) return
@@ -477,8 +491,11 @@ class ShadowingViewModel(
         val text = segments.getOrNull(index)?.text ?: return
         updateSegment { it.copy(scoring = ScoringUi.Scoring) }
         scoringJob = viewModelScope.launch {
+            val started = SystemClock.elapsedRealtime()
             val outcome = withContext(Dispatchers.Default) { assess(recording, text) }
             applyOutcome(index, recording, outcome)
+            // 性能门槛证据（B-20/B-11）：单句评分耗时，含解码与两个口音的对齐。
+            Log.i(TAG, "score segment=$index took=${SystemClock.elapsedRealtime() - started}ms")
             scoringJob = null
         }
     }

@@ -114,6 +114,7 @@
     <string name="pron_model_ready">发音模型已就绪</string>
     <string name="pron_model_preparing">正在准备评分模型…</string>
     <string name="pron_model_not_ready">发音评分未就绪</string>
+    <string name="pron_unsupported_device">本机内存不足，暂不支持发音评分</string>
     <string name="pron_download_title">下载发音模型</string>
     <string name="pron_download_message">发音评分模型约 339 MB（超过 300 MB），建议在 Wi-Fi 下下载，确认后才会开始。当前版本下载功能暂未开放。</string>
     <string name="pron_download_confirm">下载</string>

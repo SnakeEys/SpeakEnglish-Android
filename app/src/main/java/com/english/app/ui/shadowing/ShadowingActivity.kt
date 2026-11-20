@@ -409,6 +409,11 @@ class ShadowingActivity : UpNavigableActivity() {
                 scoreSentenceText.setText(R.string.pron_model_not_ready)
                 hideScoreDetails()
             }
+            ScoringUi.Unsupported -> {
+                scoreSentenceText.visibility = View.VISIBLE
+                scoreSentenceText.setText(R.string.pron_unsupported_device)
+                hideScoreDetails()
+            }
         }
     }
 
