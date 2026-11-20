@@ -16,5 +16,7 @@ local.properties
 docs/temp*
 /docs/evidence/
 
-# resources/ 为本地评测参考实现与模型来源，交付约定要求全部不入库
+# 端侧发音评测模型与参考实现：体积过大、且交付约定要求 resources/ 全部不入库
+# 本地开发手工放置：resources/models → app/src/debug/assets/models
 /resources/
+/app/src/debug/assets/models/
