@@ -15,7 +15,9 @@ import com.english.app.data.net.NetworkStatus
 import com.english.app.data.player.AudioPlayer
 import com.english.app.data.player.AudioPlayerProvider
 import com.english.app.data.player.PlaybackStatus
+import com.english.app.data.progress.SegmentScoreRepository
 import com.english.app.data.progress.articleProgressRepository
+import com.english.app.data.progress.segmentScoreRepository
 import com.english.app.data.pronunciation.DownloadResult
 import com.english.app.data.pronunciation.ModelState
 import com.english.app.data.pronunciation.PronunciationProvider
@@ -27,6 +29,7 @@ import com.english.app.data.shadowing.ShadowingLoadError
 import com.english.app.data.shadowing.ShadowingLoadResult
 import com.english.app.domain.model.MediaSource
 import com.english.app.domain.model.ArticleProgress
+import com.english.app.domain.model.SegmentScore
 import com.english.app.domain.model.ShadowingSegment
 import com.english.app.domain.model.ShadowingSource
 import com.english.app.domain.progress.ShadowingProgressRules
@@ -126,6 +129,7 @@ class ShadowingViewModel(
 
     private val models = PronunciationProvider.models(application)
     private val settings = PronSettings.create(application)
+    private val segmentScores: SegmentScoreRepository = segmentScoreRepository(application)
     val modelState: StateFlow<ModelState> = models.state
     private val mutablePrompt = MutableStateFlow<ScoringPrompt?>(null)
     val prompt: StateFlow<ScoringPrompt?> = mutablePrompt.asStateFlow()
@@ -428,6 +432,7 @@ class ShadowingViewModel(
                 scoring = ScoringUi.Idle,
             )
         }
+        restoreScoring(index)
         maybeAskEnable()
         segmentJob = viewModelScope.launch {
             if (!prepareAndWait(segment.audio)) {
@@ -503,7 +508,53 @@ class ShadowingViewModel(
                 updateSegment { it.copy(scoring = ScoringUi.Invalid(outcome.reason)) }
             is NormalizedOutcome.Scored -> {
                 updateSegment { it.copy(scoring = ScoringUi.Scored(outcome.sentence)) }
+                persistScore(index, outcome.sentence)
             }
+        }
+    }
+
+    /** 重进同一句时先从磁盘恢复上次分数；恢复值不覆盖正在进行的评分。 */
+    private fun restoredSentence(saved: SegmentScore): NormalizedSentence =
+        NormalizedSentence(
+            sentenceScore = saved.sentenceScore,
+            band = saved.band,
+            words = saved.words,
+            focusWord = SentenceNormalizer.focusWordOf(saved.words, saved.band),
+        )
+
+    private fun restoreScoring(index: Int) {
+        if (!settings.scoringEnabled) return
+        if (remoteItemId == null) return
+        viewModelScope.launch {
+            val restored = withContext(Dispatchers.IO) { loadSavedScore(index) }
+            if (restored == null) return@launch
+            updateSegment {
+                if (it.index != index || it.scoring != ScoringUi.Idle) it
+                else it.copy(scoring = ScoringUi.Scored(restored))
+            }
+        }
+    }
+
+    private fun loadSavedScore(index: Int): NormalizedSentence? {
+        val articleId = remoteItemId ?: return null
+        val saved = segmentScores.get(articleId, index) ?: return null
+        return restoredSentence(saved)
+    }
+
+    private fun persistScore(index: Int, value: NormalizedSentence) {
+        val articleId = remoteItemId ?: return
+        val now = System.currentTimeMillis()
+        viewModelScope.launch(Dispatchers.IO) {
+            segmentScores.save(
+                SegmentScore(
+                    articleId = articleId,
+                    segmentIndex = index,
+                    sentenceScore = value.sentenceScore,
+                    band = value.band,
+                    words = value.words,
+                    scoredAtMs = now,
+                ),
+            )
         }
     }
 
