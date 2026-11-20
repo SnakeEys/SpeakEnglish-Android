@@ -12,7 +12,7 @@
 ## 当前版本
 
 - 最新完成版本：`1.3.1 (10301)`。
-- 下一版本：`2.0.0`（已确认，未启动）——端侧发音评测正式集成，见 [计划](plan/feat_2.0.0_integration.md)。
+- 下一版本：`2.0.0`（开发中，T1–T12 已实现并留证）——端侧发音评测正式集成，见 [计划](plan/feat_2.0.0_integration.md)。
 - 前置验证：端侧发音评测链路已在 `feat/pre2.0.0-probe` 上验证完成（A-01–A-20 通过；非发布版本，不作为准入提交合入）。
 
 ## 版本目标
@@ -26,7 +26,7 @@
 | 1.2.2 | 已完成 | 详情页播放控制区重构（5 条：移除 FAB 与卫星菜单、底部组合控制区、左中右三区排布、`(HH:)mm:ss` 时间显示、正文不被遮挡）；同版合入 BUG-002 修复（跟读返回后恢复播放） | 1.2.1 准出（在该版修复后的详情页上进行） | 6 条编号任务设备实测证据齐全；深色截图核对（浅色以 `res/values/` 显式取值为准，设备夜间模式锁定 `mNightModeLocked=true`）；产出 `1.2.2 (10202)` 构建 | [1.2.2 plan](archive/versions/1.2.x/1.2.2-player-controls.md) |
 | 1.3.0 | 已完成 | 跟读进度持久化（位置/完成标记/最近练习时间/最近一条）、首页自动加载与行排版三态样式、已完成沉底排序、底部双 TAB（文章 / 我的）、MINE（跟读历史 / 最近跟读入口 + 底部版本号）、Setting 仅作 ActionBar 图标入口（不开发设置页面）、History 双 TAB 列表（`MM/dd/yyyy HH:mm` 最近练习时间）、跟读页恢复与离线提示、详情页三态标识（补充需求）（共 T1–T14） | 1.2.2 准出；`T1`（进度表 + `library.db` v2 迁移）为数据前置，`T2`/`T7`/`T10`/`T14` 依赖它；`T5` 依赖 `T3`+`T4`；`T14` 另依赖 `T4`；范围见 [1.3.0 plan](archive/versions/1.3.x/1.3.0-shadowing-progress-mine.md) §6 | 24 条需求（R1–R24，见计划 §4）逐条验收通过；`assembleDebug`、`testDebugUnitTest`（146 用例）、`lintDebug`（0 error / 26 warning）、`connectedDebugAndroidTest`（11 用例）通过；设备实测（`98895a454f43504c51`）覆盖自动加载、三态样式与沉底、双 TAB/MINE、History 双列表与直达/重置、恢复位置、详情页只读标识、离线两路径；产出 `1.3.0 (10300)` 构建 | [1.3.0 plan](archive/versions/1.3.x/1.3.0-shadowing-progress-mine.md) |
 | 1.3.1 | 已完成（手动验收） | 缺陷与优化补丁 6 项：BUG-003 列表 Ripple 越界、BUG-004 退出跟读页仍在播放、OPT-002 MINE 入口贴边、OPT-003 本地入口文案中文化、OPT-004 录音回放音量归一化、OPT-005 网络播放失败不再显示「重试」 | 1.3.0 准出；不改数据层 schema（`library.db` 仍 v2）、不新增功能 | 6 项处置与提交记录齐全（`2babe8d`…`f581651`）；负责人于 2026-11-18 手动验收确认通过；**未留 `assembleDebug` / `testDebugUnitTest` / `lintDebug` 与设备截图日志**（源码 `@Test`：单元 152 例、仪器 11 例）；产出 `1.3.1 (10301)` 构建 | [1.3.1 文档](archive/versions/1.3.x/1.3.1-fixes.md) |
-| 2.0.0 | 已确认，未启动 | 端侧发音评测正式集成：模型本地落地（`assets/models/` 首次异步拷贝到 `filesDir/models/`，无提示、仅首次）、跟读页评分接入与归一化展示（整句分 + 词级分数/档位 + 评价与建议，不展示原始 JSON）、评分开关由跟读页启用提示承载（不新增设置页）、模型下载通道仅留空实现（超过 300 MB 需用户确认，跟读页 ActionBar 右上角环形进度，两套来源并存）（共 T1–T12） | 1.3.1 准出；前置验证（`feat/pre2.0.0-probe`，A-01–A-20 通过）为准入材料，按白名单 cherry-pick 接入，不直接合入该分支提交；`T3` 为 `T4`/`T5` 前置，`T7` 收口 `T4`+`T5`（顺序见[计划](plan/feat_2.0.0_integration.md)） | 计划 T1–T12 与验收 B-01–B-26 逐条有证据；`assembleDebug`、`assembleRelease`、`testDebugUnitTest`、`lintDebug` 无回归；已知限制（阈值校准未执行、仅 arm64-v8a、真实下载未实现）写入版本说明；产出 `2.0.0` 构建 | [2.0.0 plan](plan/feat_2.0.0_integration.md) |
+| 2.0.0 | 开发中 | 端侧发音评测正式集成：模型本地落地（`assets/models/` 首次异步拷贝到 `filesDir/models/`，无提示、仅首次）、跟读页评分接入与归一化展示（整句分 + 词级分数/档位 + 评价与建议，不展示原始 JSON）、评分开关由跟读页启用提示承载（不新增设置页）、模型下载通道仅留空实现（超过 300 MB 需用户确认，跟读页 ActionBar 右上角环形进度，两套来源并存）（共 T1–T12） | 1.3.1 准出；前置验证（`feat/pre2.0.0-probe`，A-01–A-20 通过）为准入材料，按白名单 cherry-pick 接入，不直接合入该分支提交；`T3` 为 `T4`/`T5` 前置，`T7` 收口 `T4`+`T5`（顺序见[计划](plan/feat_2.0.0_integration.md)） | 计划 T1–T12 与验收 B-01–B-26 逐条有证据；`assembleDebug`、`assembleRelease`、`testDebugUnitTest`、`lintDebug` 无回归；已知限制（阈值校准未执行、仅 arm64-v8a、真实下载未实现）写入版本说明；产出 `2.0.0` 构建 | [2.0.0 plan](plan/feat_2.0.0_integration.md) |
 
 版本依赖说明：
 

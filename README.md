@@ -1,6 +1,6 @@
 # SpeakEnglish
 
-英语口语学习应用：**听力练习** + **口语跟读**；发音评分暂缓（负责人决定，不计为遗漏）。
+英语口语学习应用：**听力练习** + **口语跟读**；发音评分自 `2.0.0` 起以端侧实现接入（实验性，阈值未校准）。
 
 - 包名：`com.english.app`
 - 形态：单模块 `:app`，原生 View 体系（AppCompat + Material 2），Kotlin
@@ -18,13 +18,14 @@
 - 手动缓存与离线：缓存 txt/mp3/lrc 到应用内目录；已缓存条目断网仍可阅读、播放、跟读，未缓存条目断网显示「该内容尚未缓存，且当前无网络」空态；跟读页对「无网络且未缓存」单独提示先缓存。
 - 跟读录制与回放：示范分段播放 → 录音 / 长按跟读 → 回放；LRC 或 `startMs`/`endMs` 分段。
 - 配色：浅色/深色两套语义色板（`brand_primary`、`brand_secondary`、`divider_color` 等），主题不再引用 `purple_*`/`teal_*`。
-- 质量：JVM 单元测试源码 152 例（1.3.0 完成时实测 146 例通过；1.3.1 新增 `PcmNormalizerTest` 6 例，未记录运行结果）、仪器测试源码 11 例（`HomeActivityTest`、`LibraryItemStoreTest`、`SqliteArticleProgressStoreTest`、`LibraryDatabaseMigrationTest`）、`lintDebug` 最近实测为 1.3.0 的 0 error / 26 warning，1.3.1 未重跑。
+- 质量：JVM 单元测试源码 207 例（2.0.0 实测 207 例通过，含评测链路、归一化、首拷闸门与词表编解码）、仪器测试源码 14 例（`HomeActivityTest`、`LibraryItemStoreTest`、`SqliteArticleProgressStoreTest`、`SqliteSegmentScoreStoreTest`、`LibraryDatabaseMigrationTest`、`EspeakG2pTest`）、`lintDebug` 2.0.0 实测 0 error / 32 warning。
 - 1.3.1 补丁（`1.3.1 (10301)`）：修 6 项——列表 Ripple 收敛到 item 边界、退出跟读页即停止播放（仅「详情页 → 跟读页」交接保留续播）、「我的」入口左右各 24dp 边距、本地入口文案中文化、录音回放音量按峰值归一化、网络加载失败不再显示无意义的「重试」。负责人已于 2026-11-18 手动验收确认；**未留 `assembleDebug` / `testDebugUnitTest` / `lintDebug` 与设备截图日志**，说明见 [1.3.1 文档 §5](docs/archive/versions/1.3.x/1.3.1-fixes.md)。
+- 设备验收（2.0.0，`98895a454f43504c51`：SM-G9500 / Android 9，arm64-v8a）：14 个仪器测试通过；首次进入跟读页 6 s 内完成首拷（`files/models` 4 个文件、无 `.part`），二次 `prepare` 不重拷；评分面板显示整句分 + 五档 + 词级分 + 建议 + 「实验性 · 阈值未校准」；空麦/短音频走「有效语音过短」分支；删除模型目录后显示「发音评分未就绪」且跟读不受影响；下载入口先弹 > 300 MB 确认、确认后提示「暂未开放」且 `filesDir` 无新增；`library.db` v2→v3 迁移与 `segment_scores` 读写通过；重进跟读页可见上次分数。冷启动首次评分 8.2 s（预算 15 s）。
 - 设备验收（1.3.0，`98895a454f43504c51`：SM-G9500 / Android 9）：11 个仪器测试通过（`connectedDebugAndroidTest`）；首页双 TAB、滑到底自动加载（滚至第 84 条，无「加载更多」）、三态状态图标与已完成条目沉底；MINE 的 History/Recent 左对齐且入口块垂直居中、底部 `v1.3.0`、右上看齿轮点击后仍停留 `HomeActivity` 且无 FATAL；History 双 TAB、空态、`MM/dd/yyyy HH:mm` 时间行、未完成条目直达跟读并恢复 `3 / 35`、已完成条目弹窗取消不改库 / 确认后重置为 `1 / 18` 并转入未完成列表；详情页显示「未完成跟读」标识，进出详情页多次后进度行四字段逐字段不变；断网未缓存提示、已缓存条目断网仍可跟读。未覆盖：真实录音走完最后一段的完成落库、深色主题截图（设备 `mNightModeLocked=true`）、History 超过 20 条的分页。
 - 设备验收（1.2.2，`98895a454f43504c51`：SM-G9500 / Android 9）：列表首屏、详情自动播放与 LRC 高亮跟随、底部控制区三区 bounds 与 `02:09 / 04:58` 时间格式、点击/拖动进度条 seek、播放/暂停图标切换、「跟读」跳转、竖屏与横屏滚到底部最后一行不被控制区遮挡、缓存写入 `files/{audio,text,lrc}`、断网已缓存/未缓存两种路径、内容日 prefs 与 `library.db` 持久化、深色首页与详情页截图核对；`logcat` 无 `FATAL`（三星 ROM 锁定 `mNightModeLocked=true`，浅色截图未采集，浅色配色以 `values/` 显式取值为准）。
 - 签名：release 通过根目录 `keystore.properties` 注入，沿用本机根目录 `release-keystore.jks`（gitignore，不入库；`CN=SpeakEnglish Local Verification`）。**该密钥口令弱且不入库分发，只可用于内部/测试分发；对外上架前必须更换**（换后已安装用户需卸载重装）。
 
-发音评分暂缓（负责人决定，不计为遗漏），契约保留在 M2 计划。听力课程内容仍来自 `app/src/main/assets/lessons/*.json`，本地课程音频暂用 `assets/audio/placeholder_tone.wav` 占位；内容库条目使用真实远端音频。
+端侧发音评分（`2.0.0`）：跟读页录音结束后本地推理给出整句分 + 词级分数/档位 + 评价与建议；模型首次进入跟读页时异步从包裹资源拷到 `filesDir/models/`，之后按版本标记跳过；评分开关由首次进入的提示产生并持久化；下载入口本版为占位实现（确认体积 > 300 MB 后提示「暂未开放」，不发网络请求）。**已知限制**：阈值未校准（分数仅供参考）、仅 `arm64-v8a`、真实下载未实现。听力课程内容仍来自 `app/src/main/assets/lessons/*.json`，本地课程音频暂用 `assets/audio/placeholder_tone.wav` 占位；内容库条目使用真实远端音频。
 
 版本计划与验收证据统一归档索引在 [docs/archive/README.md](docs/archive/README.md)（按版本分组）；1.1.0 的验收结论与实测数值见 [archive/plan/m6-device-release.md](docs/archive/plan/m6-device-release.md)、[archive/versions/1.1.0/performance-baseline.md](docs/archive/versions/1.1.0/performance-baseline.md) 与 [docs/release-checklist.md](docs/release-checklist.md)；1.2.0–1.2.2 的计划见 [docs/archive/versions/1.2.x/](docs/archive/versions/1.2.x/1.2.0-library-home.md)，1.3.0–1.3.1 的计划见 [docs/archive/versions/1.3.x/](docs/archive/versions/1.3.x/1.3.0-shadowing-progress-mine.md)，[docs/roadmap.md](docs/roadmap.md) 与 [docs/bug-report.md](docs/bug-report.md) 为长期跟踪文档、不归档。
 
@@ -40,6 +41,13 @@
 .\gradlew.bat connectedDebugAndroidTest  :: 仪器测试（需设备/模拟器）
 .\gradlew.bat installDebug               :: 安装到已连接设备
 ```
+
+### 本地发音模型资产（2.0.0）
+
+- 仓库与 release APK 均不含模型：`resources/`（参考实现、脚本、测试音频、模型来源）与 `app/src/debug/assets/models/` 都在 `.gitignore` 中。
+- 本地开发需要把 `wav2vec2_espeak_int8.onnx`、`silero_vad.onnx`、`vocab.json`、`model_version.txt` 放到 `app/src/debug/assets/models/`；debug 构建随包分发，供首次进入跟读页时拷到 `filesDir/models/`。
+- 缺少模型时 debug 构建同样可运行：跟读页显示「发音评分未就绪」，示范/录音/回放/进度不受影响；评分结果标注「实验性 · 阈值未校准」。
+- `resources/scripts/*.py` 是 PC 侧参考实现，仅用于离线比对，不参与构建，也不入库。
 
 ## 文档索引
 
