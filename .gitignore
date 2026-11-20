@@ -15,3 +15,6 @@ local.properties
 *.keystore
 docs/temp*
 /docs/evidence/
+
+# resources/ 为本地评测参考实现与模型来源，交付约定要求全部不入库
+/resources/
