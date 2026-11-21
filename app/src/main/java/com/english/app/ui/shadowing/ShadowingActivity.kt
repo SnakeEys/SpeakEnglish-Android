@@ -36,6 +36,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.english.app.R
 import com.english.app.data.pronunciation.ModelState
 import com.english.app.domain.model.ShadowingSource
+import com.english.app.domain.progress.ShadowingNavigation
 import com.english.app.domain.pronunciation.InvalidReason
 import com.english.app.domain.pronunciation.NormalizedSentence
 import com.english.app.domain.pronunciation.ScoreBand
@@ -151,6 +152,7 @@ class ShadowingActivity : UpNavigableActivity() {
         replayDemoButton.setOnClickListener { viewModel.onReplayDemo() }
         replayRecordingButton.setOnClickListener { viewModel.onReplayRecording() }
         nextButton.setOnClickListener { viewModel.onNext() }
+        previousButton.setOnClickListener { viewModel.onPrevious() }
         retryButton.setOnClickListener { viewModel.onRetry() }
         settingsButton.setOnClickListener { openAppSettings() }
         recordButton.setOnClickListener { onRecordTap() }
@@ -378,8 +380,6 @@ class ShadowingActivity : UpNavigableActivity() {
             },
         )
 
-        nextButton.visibility =
-            if (state.stage == ShadowingStage.RECORDED) View.VISIBLE else View.GONE
         nextButton.text = getString(
             if (state.index == state.total - 1) {
                 R.string.shadowing_finish
@@ -387,7 +387,11 @@ class ShadowingActivity : UpNavigableActivity() {
                 R.string.shadowing_next_segment
             },
         )
-        previousButton.isEnabled = state.index > 0
+        previousButton.isEnabled = ShadowingNavigation.canGoPrevious(state.index) &&
+            (state.stage == ShadowingStage.AWAITING ||
+                state.stage == ShadowingStage.RECORDED ||
+                state.stage == ShadowingStage.RECORDING)
+        nextButton.isEnabled = state.stage == ShadowingStage.RECORDED
 
         errorText.visibility = if (state.errorTextRes != null) View.VISIBLE else View.GONE
         errorText.text = state.errorTextRes?.let { getString(it) }.orEmpty()

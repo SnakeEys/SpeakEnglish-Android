@@ -34,6 +34,7 @@ import com.english.app.domain.model.ArticleProgress
 import com.english.app.domain.model.SegmentScore
 import com.english.app.domain.model.ShadowingSegment
 import com.english.app.domain.model.ShadowingSource
+import com.english.app.domain.progress.ShadowingNavigation
 import com.english.app.domain.progress.ShadowingProgressRules
 import com.english.app.domain.progress.ShadowingResume
 import com.english.app.domain.pronunciation.InvalidReason
@@ -284,11 +285,26 @@ class ShadowingViewModel(
         startSegment()
     }
 
+    fun onPrevious() {
+        val current = mutableState.value as? ShadowingUiState.Segment ?: return
+        if (!ShadowingNavigation.canGoPrevious(current.index)) return
+        if (current.stage != ShadowingStage.AWAITING &&
+            current.stage != ShadowingStage.RECORDED &&
+            current.stage != ShadowingStage.RECORDING
+        ) {
+            return
+        }
+        cancelRecordingAndPlayback()
+        currentIndex = ShadowingNavigation.previousIndex(currentIndex)
+        persist(currentIndex, 0L, completed = false)
+        startSegment()
+    }
+
     fun onNext() {
         val current = mutableState.value as? ShadowingUiState.Segment ?: return
         if (current.stage != ShadowingStage.RECORDED) return
         deleteRecording()
-        if (currentIndex + 1 < segments.size) {
+        if (!ShadowingNavigation.isLast(currentIndex, segments.size)) {
             currentIndex += 1
             persist(currentIndex, segments[currentIndex].startMs, completed = false)
             startSegment()
@@ -301,21 +317,27 @@ class ShadowingViewModel(
         }
     }
 
-    fun onRetry() {
-        updateSegment { it.copy(errorTextRes = null, permissionDenied = false) }
-    }
-
-    fun onScreenStopped() {
+    private fun cancelRecordingAndPlayback() {
         segmentJob?.cancel()
         segmentJob = null
         replayJob?.cancel()
         replayJob = null
         recordTimeoutJob?.cancel()
         recordTimeoutJob = null
-        recorder.cancel()
-        val positionMs = player.currentPositionMs()
+        scoringJob?.cancel()
+        scoringJob = null
         player.pause()
+        recorder.cancel()
         deleteRecording()
+    }
+
+    fun onRetry() {
+        updateSegment { it.copy(errorTextRes = null, permissionDenied = false) }
+    }
+
+    fun onScreenStopped() {
+        val positionMs = player.currentPositionMs()
+        cancelRecordingAndPlayback()
         if (currentStage() != ShadowingStage.ALL_DONE) {
             persist(currentIndex, positionMs, completed = false)
         }
