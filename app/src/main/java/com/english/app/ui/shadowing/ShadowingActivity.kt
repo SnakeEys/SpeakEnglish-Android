@@ -193,6 +193,17 @@ class ShadowingActivity : UpNavigableActivity() {
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.completionEvent.collect { completed ->
+                    if (!completed) return@collect
+                    viewModel.onCompletionHandled()
+                    confettiView.play {
+                        if (!isFinishing) finish()
+                    }
+                }
+            }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.modelState.collect(::renderModelState)
             }
         }
@@ -327,22 +338,21 @@ class ShadowingActivity : UpNavigableActivity() {
     }
 
     private fun renderSegment(state: ShadowingUiState.Segment) {
-        val allDone = state.stage == ShadowingStage.ALL_DONE
         stateView.hide()
         contentScroll.visibility = View.VISIBLE
 
         progressText.visibility = View.VISIBLE
-        progressText.text = if (allDone) {
-            getString(R.string.shadowing_all_done)
-        } else {
-            getString(R.string.shadowing_progress_format, state.index + 1, state.total)
-        }
+        progressText.text = getString(
+            R.string.shadowing_progress_format,
+            state.index + 1,
+            state.total,
+        )
 
-        sentenceText.visibility = if (allDone) View.GONE else View.VISIBLE
+        sentenceText.visibility = View.VISIBLE
         val words = (state.scoring as? ScoringUi.Scored)?.value?.words.orEmpty()
         sentenceText.text = sentenceSpannable(state.text, words)
 
-        demoStatusText.visibility = if (allDone) View.GONE else View.VISIBLE
+        demoStatusText.visibility = View.VISIBLE
         demoStatusText.text = getString(
             when (state.stage) {
                 ShadowingStage.DEMO_PLAYING -> R.string.shadowing_playing_demo
@@ -352,11 +362,11 @@ class ShadowingActivity : UpNavigableActivity() {
             },
         )
 
-        replayDemoButton.visibility = if (allDone) View.GONE else View.VISIBLE
+        replayDemoButton.visibility = View.VISIBLE
         replayDemoButton.isEnabled = state.stage == ShadowingStage.AWAITING ||
             state.stage == ShadowingStage.RECORDED
 
-        recordButton.visibility = if (allDone) View.GONE else View.VISIBLE
+        recordButton.visibility = View.VISIBLE
         recordButton.isEnabled = state.stage == ShadowingStage.AWAITING ||
             state.stage == ShadowingStage.RECORDED ||
             state.stage == ShadowingStage.RECORDING

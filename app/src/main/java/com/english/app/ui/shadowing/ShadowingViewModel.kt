@@ -43,8 +43,9 @@ import com.english.app.domain.pronunciation.NormalizedSentence
 import com.english.app.domain.pronunciation.SentenceNormalizer
 import com.english.app.domain.pronunciation.WavDecoder
 import com.english.app.ui.common.messageRes
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -141,6 +142,9 @@ class ShadowingViewModel(
     val prompt: StateFlow<ScoringPrompt?> = mutablePrompt.asStateFlow()
     private val mutableDownloadOutcome = MutableStateFlow<DownloadResult?>(null)
     val downloadOutcome: StateFlow<DownloadResult?> = mutableDownloadOutcome.asStateFlow()
+    private val mutableCompletion = MutableStateFlow(false)
+    val completionEvent: StateFlow<Boolean> = mutableCompletion.asStateFlow()
+    private var completionJob: Job? = null
     private var promptSeen = false
     private var scoringJob: Job? = null
 
@@ -309,11 +313,26 @@ class ShadowingViewModel(
             persist(currentIndex, segments[currentIndex].startMs, completed = false)
             startSegment()
         } else {
-            segmentJob?.cancel()
-            replayJob?.cancel()
-            player.pause()
-            updateSegment { it.copy(stage = ShadowingStage.ALL_DONE, errorTextRes = null) }
-            persist(segments.lastIndex, 0L, completed = true)
+            completeArticle()
+        }
+    }
+
+    /** 一次性完成事件：Activity 播放动画前调用，防止重建重复播放。 */
+    fun onCompletionHandled() {
+        mutableCompletion.value = false
+    }
+
+    /** 先落库完成标记（不可取消），再发布完成事件；动画播放时数据已可查询。 */
+    private fun completeArticle() {
+        if (completionJob?.isActive == true) return
+        cancelRecordingAndPlayback()
+        updateSegment { it.copy(stage = ShadowingStage.ALL_DONE, errorTextRes = null) }
+        val lastIndex = currentIndex
+        completionJob = viewModelScope.launch {
+            withContext(NonCancellable + Dispatchers.IO) {
+                saveProgress(lastIndex, 0L, completed = true)
+            }
+            mutableCompletion.value = true
         }
     }
 
@@ -642,20 +661,22 @@ class ShadowingViewModel(
     }
 
     private fun persist(index: Int, positionMs: Long, completed: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) { saveProgress(index, positionMs, completed) }
+    }
+
+    private fun saveProgress(index: Int, positionMs: Long, completed: Boolean) {
         val articleId = remoteItemId ?: return
         val now = System.currentTimeMillis()
-        viewModelScope.launch(Dispatchers.IO) {
-            progressRepository.save(
-                ArticleProgress(
-                    articleId = articleId,
-                    lastSegmentIndex = index,
-                    lastPositionMs = positionMs,
-                    completed = completed,
-                    lastPracticedAtMs = now,
-                    completedAtMs = if (completed) now else null,
-                ),
-            )
-        }
+        progressRepository.save(
+            ArticleProgress(
+                articleId = articleId,
+                lastSegmentIndex = index,
+                lastPositionMs = positionMs,
+                completed = completed,
+                lastPracticedAtMs = now,
+                completedAtMs = if (completed) now else null,
+            ),
+        )
     }
 
     private fun currentStage(): ShadowingStage? {
