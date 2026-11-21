@@ -24,7 +24,7 @@
 | 操作区 | 录音/回放/下一段按钮在 `ScrollView` 内容流中，评分面板出现后整体下移 | 底部固定操作栏：上一段、麦克风（点击/长按）、下一段；内容区滚动不影响按钮位置 |
 | 分段导航 | 只有「下一段」（最后一段为「完成」），无「上一段」 | 上一段/下一段常驻固定栏，尺寸缩小；首段禁用上一段，末段下一段语义为「完成」 |
 | 完成流程 | 末段后进入 `ALL_DONE` 空态页，需用户手动离开 | 播放礼花动画约 1.2 s 后自动 `finish()` 返回详情页；保留进度落库与完成标记 |
-| 设置入口 | MINE 齿轮点击停留首页，无设置页；评分开关只在跟读页提示一次 | 新增 `SettingsActivity`，含评分开关、当前版本；MINE 齿轮与跟读页可进入 |
+| 设置入口 | MINE 齿轮点击停留首页，无设置页；评分开关只在跟读页提示一次 | 新增 `SettingsActivity`，含评分开关、当前版本；仅 MINE 齿轮可进入（跟读页不加设置入口） |
 | 建议文案 | 每个档位一条固定建议 | 每个档位 ≥ 3 条，评分后按档位随机取一条；「重点练」规则不变 |
 | 模型获取 | `ShadowingViewModel.init` 自动 `prepare()`，进入即后台拷 339 MB | 进入不拷贝；点击 ActionBar 环 → 确认（体积与说明）→ 从 `assets` 拷贝，环形进度可见；完成后自动为当前录音评分；`assets` 缺失时返回同一占位结果 |
 
@@ -55,7 +55,7 @@
 - 分层归属：跟读交互仍全部在 `ui/shadowing`（Activity + ViewModel）；设置入口新增 `ui/settings`（Activity，无独立 ViewModel，直接读写 `PronSettings`）；模型获取编排留在 `data/pronunciation`（`PronunciationModels` / `PronunciationProvider`）；建议选择器放 `domain/pronunciation`（纯逻辑）。
 - 数据流方向：UI → ViewModel → 仓库（`ArticleProgressRepository`、`PronSettings`、`PronunciationProvider`）→ 数据源（`library.db`、`SharedPreferences`、`filesDir`、`assets`）；UI 不直接访问数据源。
 - 状态承载：跟读阶段继续由 `ShadowingUiState` + `ShadowingStage` 承载；完成流程使用一次性事件（ViewModel 暴露 `completionEvent: StateFlow<Boolean>`，Activity 消费后置位），避免旋转重建重复播放动画或重复返回。
-- 错误处理边界：模型获取用 `ModelState`（`NotPrepared/Copying/Ready/NotReady/Failed`），下载用 `DownloadResult`，评分失败用 `InvalidReason`；不以 `null` 静默吞错；切换分段与退出时取消协程并清理录音。
+- 错误处理边界：模型获取用 `ModelState`（`NotPrepared/Copying/Ready/NotReady/Failed`），评分失败用 `InvalidReason`；不以 `null` 静默吞错；切换分段与退出时取消协程并清理录音。
 - 资源与文案落点：新增文案进 `strings.xml`；麦克风与导航图标用 `res/drawable` 矢量；颜色沿用 `colors.xml` 与 `values-night/colors.xml`；不新增主题。
 - 组件注册：新增 `SettingsActivity` 在 `AndroidManifest.xml` 注册，`exported="false"`。
 - 数据结构影响：`library.db` 仍 v3，`segment_scores` 与 `article_shadowing_progress` 契约不变；设置仅写 `SharedPreferences`。
@@ -75,7 +75,7 @@
 | S-08 | 用户不希望进入页面就被拷 339 MB 模型 | 输入：点击模型环并确认；输出：从 `assets` 拷贝，环显示进度 | B-210、B-211 | 不实现真实网络下载 | T7 |
 | S-09 | 用户完成最后一句后希望直接回到文章 | 输入：末段完成；输出：自动返回 `ArticleDetailActivity` | B-205 | 不改进度/完成标记写入规则 | T4 |
 | S-10 | 用户希望完成时有正反馈 | 输入：末段完成；输出：1.0–1.5 s 礼花动画 | B-205、B-206 | 不引入动画依赖 | T4 |
-| S-11 | 用户想统一管理评分开关 | 输入：MINE 或跟读页进入设置；输出：设置页开关持久化 | B-207、B-208 | 不新增非评分设置项 | T5 |
+| S-11 | 用户想统一管理评分开关 | 输入：MINE 齿轮进入设置；输出：设置页开关持久化 | B-207、B-208 | 不新增非评分设置项 | T5 |
 | S-12 | 用户不想每次看到同一句建议 | 输入：同一档位多次评分；输出：该档位内随机建议 | B-209 | 不改分数与档位判定 | T6 |
 
 ### 依赖关系
@@ -104,7 +104,7 @@ flowchart LR
 ### T2 底部固定操作栏与麦克风按钮
 
 - 子目标：录音与回放入口固定在屏幕底部，评分结果出现时不再位移。
-- 实现要点：`activity_shadowing.xml` 改为「`ScrollView`（底部留 `actionBarHeight + 24dp` 内边距）+ 底部操作栏 + `StateView`」；录音按钮改为 `MaterialButton` 图标按钮（新增 `ic_mic` vector，`contentDescription` 走 `strings.xml`），保留点击开始/结束与长按跟读语义；按钮文案改为图标 + 无文字（长按提示用状态文案承担）。
+- 实现要点：`activity_shadowing.xml` 改为「`LinearLayout`（`ScrollView` 占剩余高度 + 底部操作栏）+ `ConfettiView` + `StateView`」；固定栏只放「上一段 / 麦克风 / 下一段」，重播示范与回放我的录音留在可滚动内容区；录音按钮改为 `FloatingActionButton` 图标按钮（新增 `ic_mic` vector，`contentDescription` 走 `strings.xml`），保留点击开始/结束与长按跟读语义；按钮文案改为图标 + 无文字（长按提示用状态文案承担）。
 - 判定要点：评分面板出现/消失、滚动到底部时，录音按钮的 `bounds` 不变（截图 + `uiautomator` 前后 bounds 对照）；长按/点击行为与 1.3.x 一致；按钮可见性与阶段联动不变。
 
 ### T3 上一段/下一段固定与缩小
@@ -122,8 +122,8 @@ flowchart LR
 ### T5 设置页与评分开关
 
 - 子目标：新增设置页，评分开关成为持久化配置的正式入口。
-- 实现要点：新增 `ui/settings/SettingsActivity`（`UpNavigableActivity`，布局含评分开关 + 当前版本 + 评分说明），`AndroidManifest.xml` 注册（`exported="false"`）；MINE 齿轮改为 `startActivity(SettingsActivity)`；跟读页 ActionBar 或提示弹窗提供进入设置页的入口；开关读写复用 `PronSettings`；跟读页提示仅在 `prompt_answered=false` 时出现，设置页操作视为已回答。
-- 判定要点：开关切换后杀进程重进仍生效；关闭评分后跟读页不再显示评分面板且不触发推理；开启后录音结束自动评分；从 MINE 与跟读页均可进入设置页，返回键回到来源页；跟读页提示不再与设置页冲突（同一键值单一来源）。
+- 实现要点：新增 `ui/settings/SettingsActivity`（`UpNavigableActivity`，布局含评分开关 + 当前版本 + 评分说明），`AndroidManifest.xml` 注册（`exported="false"`）；MINE 齿轮改为 `startActivity(SettingsActivity)`；跟读页不新增设置入口；开关读写复用 `PronSettings`；跟读页提示仅在 `prompt_answered=false` 时出现，设置页操作视为已回答。
+- 判定要点：开关切换后杀进程重进仍生效；关闭评分后跟读页不再显示评分面板且不触发推理；开启后录音结束自动评分；从 MINE 齿轮进入设置页，返回键回到首页 MINE；跟读页提示不再与设置页冲突（同一键值单一来源）。
 
 ### T6 同档建议随机池
 
@@ -133,8 +133,8 @@ flowchart LR
 
 ### T7 模型获取改为确认后拷贝
 
-- 子目标：进入跟读页不自动拷贝 339 MB 模型；用户点击下载入口、确认后从 `assets` 拷贝，与网络下载共用同一入口和确认流程。
-- 实现要点：删除 `ShadowingViewModel.init` 中的自动 `models.prepare()`；ActionBar 环在 `NotPrepared` 时点击 → 确认弹窗（体积 + 无网络请求说明）→ `prepare()`；拷贝在 `Dispatchers.IO` 执行，环显示首拷不定态，完成后置满环并自动为当前 `RECORDED` 录音评分；`RemoteModelSource` 仍返回「暂未开放」，`assets` 缺失时映射为可读失败态；`PronSettings` 不保存「已拷贝」，以 `filesDir/models/model_version.txt` 为准。
+- 子目标：进入跟读页不自动拷贝 339 MB 模型；用户点击模型环、确认后从 `assets` 拷贝。
+- 实现要点：删除 `ShadowingViewModel.init` 中的自动 `models.prepare()`；ActionBar 环在 `NotPrepared` 时点击 → 确认弹窗（体积 + 无网络请求说明）→ `prepare()`；拷贝在 `Dispatchers.IO` 执行，环显示首拷不定态，完成后置满环并自动为当前 `RECORDED` 录音评分；`RemoteModelSource` 仍返回「暂未开放」（本版无线上下载），`assets` 缺失时映射为可读失败态；`PronSettings` 不保存「已拷贝」，以 `filesDir/models/model_version.txt` 为准。
 - 判定要点：清数据后首次进入跟读页，`filesDir/models` 不存在且无拷贝日志；点环并确认后开始拷贝，期间录音/回放不受阻；完成后自动出分（无需手动再录）；取消确认不产生拷贝；模型已存在时环为满环且点击无副作用。
 
 ### T8 降级与回归
@@ -166,7 +166,7 @@ flowchart LR
 | B-204 | 分段切换 | 上一段/下一段位置固定；首段上一段禁用；末段显示「完成」 | 截图 ×3 |
 | B-205 | 最后一句完成 | 礼花动画 1.0–1.5 s，结束后回到 `ArticleDetailActivity`；无完成空态页 | 录屏 + `dumpsys activity` |
 | B-206 | 动画期间返回 | 立即回详情页；`library.db` 中 `completed=1`、`completed_at_ms` 已写 | 截图 + SQL 查询 |
-| B-207 | 设置页入口 | MINE 齿轮与跟读页入口均可进入；返回回到来源页 | 截图 ×2 |
+| B-207 | 设置页入口 | MINE 齿轮可进入设置页；返回回到首页 MINE | 截图 ×2 |
 | B-208 | 评分开关持久化 | 关闭后杀进程重进，开关仍关闭且跟读页无评分；开启后录音结束自动评分 | 截图 + `adb shell run-as ... cat shared_prefs/pronunciation_settings.xml` |
 | B-209 | 建议随机 | 同档 20 次评分出现 ≥ 2 种建议；档位不跨档 | 日志 + 截图 |
 | B-210 | 进入不自动拷贝 | 清数据后首次进入跟读页，`filesDir/models` 不存在、无拷贝日志 | `adb` 目录清单 + 日志 |
@@ -175,6 +175,30 @@ flowchart LR
 | B-213 | 降级回归 | 未拷贝/失败/关闭/低内存四路径下，示范、录音、回放、进度、完成返回均正常 | 截图 + 日志 |
 | B-214 | `testDebugUnitTest`、`connectedDebugAndroidTest`、`lintDebug` | 全绿，用例数 ≥ 2.0.1 基线；lint 0 error、无新增 warning | 命令输出 |
 | B-215 | `assembleDebug`、`assembleRelease` | 退出码 0；release APK ≤ 60 MB 且无 `assets/models/` | 命令输出 + `unzip -l` |
+
+### 准出证据（2026-11-21）
+
+设备：SM-G9500 / Android 9（`98895a454f43504c51`），debug 覆盖安装 `2.1.0 (20100)`；截图与 SQL 快照存 `docs/evidence/2.1.0/`（该目录 gitignore）。
+
+| ID | 结果 | 证据 |
+|---|---|---|
+| B-201 | 通过 | 录音按钮 bounds 评分前 `[456,1872][624,2040]`、评分后相同；截图 `B-201_before.png`、`B-201_scored.png` |
+| B-202 | 通过 | 操作栏位于 `ScrollView` 之外的独立一行；内容下滑后三键仍完整可见（`B-202_scrolled.png`） |
+| B-203 | 通过 | `recordButton`（`ImageButton`）`contentDescription` 为「开始跟读」/「结束录音」；点击开始/结束与长按 1.6 s 松开均进入「录音完成」（`B-203_longpress.png`） |
+| B-204 | 通过 | 1/48 上一段 `enabled="false"`；录音后点下一段到 2/48，上一段变可用、下一段禁用，两键 bounds 不变；末段显示「完成」（`B-204_segment2.png`、`B-204_last_segment.png`） |
+| B-205 | 通过 | 末段点「完成」后礼花约 1.2 s，结束自动回到 `ArticleDetailActivity`（`mResumedActivity` 实测），无完成空态页（`B-205_confetti.png`、`B-205_returned_detail.png`） |
+| B-206 | 通过 | 点「完成」后 0.3 s 按返回立即回详情页；`article_shadowing_progress` 为 `completed=1`、`completed_at_ms` 非空（`b206_after.db`） |
+| B-207 | 通过 | 首页 MINE 右上齿轮 → 设置页；返回键回到首页 MINE（`B-207_mine_home.png`、`B-207_settings.png`） |
+| B-208 | 通过 | 关闭开关后杀进程重进仍关闭（`shared_prefs` 中 `scoring_enabled=false`、`prompt_answered=true`），录音后面板不出现且 `logcat` 无 `score segment=`；重新开启后写回 `true`，录音结束自动评分 |
+| B-209 | 通过 | 同一档位（待提高）采样出现 3 种建议（`先听两遍示范…` / `建议先跟读示范…` / `从短句开始练…`），档位文字与建议档位一致；「重点练：this」不变 |
+| B-210 | 通过 | 首次进入跟读页后 `files/models` 返回 `No such file or directory`，无自动拷贝 |
+| B-211 | 通过 | 取消确认后目录仍不存在；确认后环转不定态，完成后 `files/models` 为 4 个文件、无 `.part`（`B-211_confirm.png`） |
+| B-212 | 通过 | 已录态下确认拷贝，面板自动从「发音评分未就绪」变「评分中…」再出「整句 0 分 / 待提高」，无需再点 |
+| B-213 | 通过（低内存路径未取证） | 未拷贝模型时示范/录音/回放/进度正常，评分区显示「发音评分未就绪」；`appops set RECORD_AUDIO ignore` 后显示「录音失败，请重试」且「重试」可见（`B-213_recorder_fail.png`）；关闭评分无推理日志。`isLowRamDevice=true` 本机不可构造，`ScoringUi.Unsupported` 分支仅代码审查未改 |
+| B-214 | 通过 | `testDebugUnitTest` 218 例 / 0 失败 / 2 跳过；`connectedDebugAndroidTest` 20 例 / 0 失败；`lintDebug` 0 error / 29 warning（与 2.0.1 持平） |
+| B-215 | 通过 | `assembleDebug`、`assembleRelease` 退出码 0；release APK 39,401,018 字节（≤ 60 MB），`unzip -l` 中 `assets/models/` 条目数 0；`dumpsys package` 为 `versionCode=20100 versionName=2.1.0`，设置页显示「版本 2.1.0」 |
+
+限制说明：深色主题仍受 ROM 锁定夜间模式影响，未采集深色截图；礼花动画以截图（首帧）与返回时序为证，未录屏。
 
 ### 降级与失败路径
 
@@ -231,3 +255,4 @@ flowchart LR
 |---|---|---|
 | 2026-11-21 | 初版：依据 2.0.0 跟读交互与流程反馈（7 组需求）编制 2.1.0 计划（T1–T10、B-201–B-215、R1–R7） | 本文件（新增） |
 | 2026-11-21 | 按流程规范修订：去掉来源文件引用，补「需求条目」（场景/输入输出/验收/非目标）与「设计要点」（分层归属、状态承载、错误边界、组件注册、资源落点、数据结构影响、无新增依赖） | 本文件 §需求条目、§设计要点、§变更记录 |
+| 2026-11-21 | 实现收口：设置页入口按确认结论改为仅 MINE 齿轮（T5/B-207/S-11 同步）；T2 改为底部独立操作栏、回放按钮留在内容区；删除 `DownloadResult` 占位通道（T7）；回填 §准出证据 | 本文件 §范围、§需求条目、§任务拆解、§验收标准、§变更记录 |
