@@ -12,6 +12,7 @@ import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
 import android.util.AndroidRuntimeException
+import android.util.TypedValue
 import android.view.Menu
 import android.view.MenuItem
 import android.view.MotionEvent
@@ -24,7 +25,10 @@ import androidx.annotation.ColorRes
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -37,9 +41,12 @@ import com.english.app.domain.pronunciation.NormalizedSentence
 import com.english.app.domain.pronunciation.ScoreBand
 import com.english.app.domain.pronunciation.SentenceWordHighlighter
 import com.english.app.domain.pronunciation.WordScoreView
+import com.english.app.ui.common.ConfettiView
 import com.english.app.ui.common.StateView
 import com.english.app.ui.common.UpNavigableActivity
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import kotlinx.coroutines.launch
 
@@ -65,17 +72,20 @@ class ShadowingActivity : UpNavigableActivity() {
     }
 
     private lateinit var contentScroll: View
+    private lateinit var actionBar: View
     private lateinit var stateView: StateView
     private lateinit var progressText: TextView
     private lateinit var sentenceText: TextView
     private lateinit var demoStatusText: TextView
     private lateinit var replayDemoButton: Button
-    private lateinit var recordButton: Button
+    private lateinit var recordButton: FloatingActionButton
     private lateinit var replayRecordingButton: Button
-    private lateinit var nextButton: Button
+    private lateinit var previousButton: MaterialButton
+    private lateinit var nextButton: MaterialButton
     private lateinit var errorText: TextView
     private lateinit var retryButton: Button
     private lateinit var settingsButton: Button
+    private lateinit var confettiView: ConfettiView
     private lateinit var scorePanel: View
     private lateinit var scoreSentenceText: TextView
     private lateinit var scoreBandText: TextView
@@ -112,6 +122,7 @@ class ShadowingActivity : UpNavigableActivity() {
         setContentView(R.layout.activity_shadowing)
 
         contentScroll = findViewById(R.id.contentScroll)
+        actionBar = findViewById(R.id.actionBar)
         stateView = findViewById(R.id.stateView)
         progressText = findViewById(R.id.progressText)
         sentenceText = findViewById(R.id.sentenceText)
@@ -119,14 +130,23 @@ class ShadowingActivity : UpNavigableActivity() {
         replayDemoButton = findViewById(R.id.replayDemoButton)
         recordButton = findViewById(R.id.recordButton)
         replayRecordingButton = findViewById(R.id.replayRecordingButton)
+        previousButton = findViewById(R.id.previousButton)
         nextButton = findViewById(R.id.nextButton)
         errorText = findViewById(R.id.errorText)
         retryButton = findViewById(R.id.retryButton)
         settingsButton = findViewById(R.id.settingsButton)
+        confettiView = findViewById(R.id.confettiView)
         scorePanel = findViewById(R.id.scorePanel)
         scoreSentenceText = findViewById(R.id.scoreSentenceText)
         scoreBandText = findViewById(R.id.scoreBandText)
         scoreAdviceText = findViewById(R.id.scoreAdviceText)
+
+        // 手势条/导航栏不遮挡底部三键；左右与顶部由布局 padding 负责。
+        ViewCompat.setOnApplyWindowInsetsListener(actionBar) { view, insets ->
+            val bottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            view.updatePadding(top = dp(12), bottom = dp(12) + bottom)
+            insets
+        }
 
         replayDemoButton.setOnClickListener { viewModel.onReplayDemo() }
         replayRecordingButton.setOnClickListener { viewModel.onReplayRecording() }
@@ -264,29 +284,41 @@ class ShadowingActivity : UpNavigableActivity() {
         return (viewModel.state.value as? ShadowingUiState.Segment)?.stage
     }
 
+    private fun dp(value: Int): Int =
+        TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            value.toFloat(),
+            resources.displayMetrics,
+        ).toInt()
+
     private fun render(state: ShadowingUiState) {
         when (state) {
             ShadowingUiState.Loading -> {
                 contentScroll.isVisible = false
+                actionBar.isVisible = false
                 stateView.showLoading()
             }
             is ShadowingUiState.LoadError -> {
                 contentScroll.isVisible = false
+                actionBar.isVisible = false
                 stateView.showError(getString(state.messageRes)) {
                     viewModel.reload()
                 }
             }
             ShadowingUiState.Empty -> {
                 contentScroll.isVisible = false
+                actionBar.isVisible = false
                 stateView.showEmpty(getString(R.string.shadowing_lesson_list_empty))
             }
             ShadowingUiState.OfflineNoCache -> {
                 contentScroll.isVisible = false
+                actionBar.isVisible = false
                 stateView.showEmpty(getString(R.string.shadowing_error_offline_no_cache))
             }
             is ShadowingUiState.Segment -> {
                 stateView.hide()
                 contentScroll.isVisible = true
+                actionBar.isVisible = true
                 renderSegment(state)
             }
         }
@@ -312,6 +344,7 @@ class ShadowingActivity : UpNavigableActivity() {
         demoStatusText.text = getString(
             when (state.stage) {
                 ShadowingStage.DEMO_PLAYING -> R.string.shadowing_playing_demo
+                ShadowingStage.RECORDING -> R.string.shadowing_recording
                 ShadowingStage.RECORDED, ShadowingStage.REPLAYING -> R.string.shadowing_recorded
                 else -> R.string.shadowing_waiting
             },
@@ -325,11 +358,11 @@ class ShadowingActivity : UpNavigableActivity() {
         recordButton.isEnabled = state.stage == ShadowingStage.AWAITING ||
             state.stage == ShadowingStage.RECORDED ||
             state.stage == ShadowingStage.RECORDING
-        recordButton.text = getString(
+        recordButton.contentDescription = getString(
             if (state.stage == ShadowingStage.RECORDING) {
-                R.string.shadowing_recording
+                R.string.shadowing_recording_action
             } else {
-                R.string.shadowing_record
+                R.string.shadowing_record_action
             },
         )
 
@@ -354,6 +387,7 @@ class ShadowingActivity : UpNavigableActivity() {
                 R.string.shadowing_next_segment
             },
         )
+        previousButton.isEnabled = state.index > 0
 
         errorText.visibility = if (state.errorTextRes != null) View.VISIBLE else View.GONE
         errorText.text = state.errorTextRes?.let { getString(it) }.orEmpty()
