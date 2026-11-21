@@ -437,7 +437,7 @@ class ShadowingActivity : UpNavigableActivity() {
                 scoreBandText.visibility = View.VISIBLE
                 scoreBandText.setText(bandLabelRes(scoring.value.band))
                 scoreAdviceText.visibility = View.VISIBLE
-                scoreAdviceText.text = adviceText(scoring.value)
+                scoreAdviceText.text = adviceText(scoring.value, scoring.adviceVariant)
             }
             is ScoringUi.Invalid -> {
                 scoreSentenceText.visibility = View.VISIBLE
@@ -468,8 +468,8 @@ class ShadowingActivity : UpNavigableActivity() {
         scoreAdviceText.visibility = View.GONE
     }
 
-    private fun adviceText(value: NormalizedSentence): String {
-        val advice = getString(adviceRes(value.band))
+    private fun adviceText(value: NormalizedSentence, variant: Int): String {
+        val advice = getString(adviceRes(value.band, variant))
         val focus = value.focusWord ?: return advice
         return advice + "\n" + getString(R.string.pron_advice_focus_format, focus.word)
     }
@@ -500,12 +500,44 @@ class ShadowingActivity : UpNavigableActivity() {
     }
 
     @StringRes
-    private fun adviceRes(band: ScoreBand): Int = when (band) {
-        ScoreBand.EXCELLENT -> R.string.pron_advice_excellent
-        ScoreBand.GOOD -> R.string.pron_advice_good
-        ScoreBand.FAIR -> R.string.pron_advice_fair
-        ScoreBand.WEAK -> R.string.pron_advice_weak
-        ScoreBand.POOR -> R.string.pron_advice_poor
+    private fun adviceRes(band: ScoreBand, variant: Int): Int = when (band) {
+        ScoreBand.EXCELLENT -> variantRes(
+            variant,
+            R.string.pron_advice_excellent_1,
+            R.string.pron_advice_excellent_2,
+            R.string.pron_advice_excellent_3,
+        )
+        ScoreBand.GOOD -> variantRes(
+            variant,
+            R.string.pron_advice_good_1,
+            R.string.pron_advice_good_2,
+            R.string.pron_advice_good_3,
+        )
+        ScoreBand.FAIR -> variantRes(
+            variant,
+            R.string.pron_advice_fair_1,
+            R.string.pron_advice_fair_2,
+            R.string.pron_advice_fair_3,
+        )
+        ScoreBand.WEAK -> variantRes(
+            variant,
+            R.string.pron_advice_weak_1,
+            R.string.pron_advice_weak_2,
+            R.string.pron_advice_weak_3,
+        )
+        ScoreBand.POOR -> variantRes(
+            variant,
+            R.string.pron_advice_poor_1,
+            R.string.pron_advice_poor_2,
+            R.string.pron_advice_poor_3,
+        )
+    }
+
+    @StringRes
+    private fun variantRes(variant: Int, first: Int, second: Int, third: Int): Int = when (variant) {
+        2 -> second
+        3 -> third
+        else -> first
     }
 
     @ColorRes

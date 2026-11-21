@@ -37,6 +37,7 @@ import com.english.app.domain.model.ShadowingSource
 import com.english.app.domain.progress.ShadowingNavigation
 import com.english.app.domain.progress.ShadowingProgressRules
 import com.english.app.domain.progress.ShadowingResume
+import com.english.app.domain.pronunciation.AdvicePicker
 import com.english.app.domain.pronunciation.InvalidReason
 import com.english.app.domain.pronunciation.NormalizedOutcome
 import com.english.app.domain.pronunciation.NormalizedSentence
@@ -55,6 +56,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import kotlin.random.Random
 
 sealed interface ShadowingUiState {
     data object Loading : ShadowingUiState
@@ -80,7 +82,7 @@ enum class ShadowingStage { DEMO_PLAYING, AWAITING, RECORDING, RECORDED, REPLAYI
 sealed interface ScoringUi {
     data object Idle : ScoringUi
     data object Scoring : ScoringUi
-    data class Scored(val value: NormalizedSentence) : ScoringUi
+    data class Scored(val value: NormalizedSentence, val adviceVariant: Int) : ScoringUi
     data class Invalid(val reason: InvalidReason) : ScoringUi
     data object Unavailable : ScoringUi
 
@@ -565,7 +567,14 @@ class ShadowingViewModel(
             is NormalizedOutcome.Invalid ->
                 updateSegment { it.copy(scoring = ScoringUi.Invalid(outcome.reason)) }
             is NormalizedOutcome.Scored -> {
-                updateSegment { it.copy(scoring = ScoringUi.Scored(outcome.sentence)) }
+                updateSegment {
+                    it.copy(
+                        scoring = ScoringUi.Scored(
+                            outcome.sentence,
+                            AdvicePicker.pick(outcome.sentence.band, Random),
+                        ),
+                    )
+                }
                 persistScore(index, outcome.sentence)
             }
         }
