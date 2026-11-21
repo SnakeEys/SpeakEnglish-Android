@@ -23,8 +23,8 @@ android {
         applicationId = "com.english.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20000
-        versionName = "2.0.0"
+        versionCode = 20001
+        versionName = "2.0.1"
 
         ndk {
             abiFilters += "arm64-v8a"
