@@ -1,5 +1,6 @@
 package com.english.app.ui.home
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -9,6 +10,7 @@ import com.english.app.R
 import com.english.app.ui.common.OperationThrottle
 import com.english.app.ui.library.LibraryFragment
 import com.english.app.ui.mine.MineFragment
+import com.english.app.ui.settings.SettingsActivity
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 /** 首页容器：底部 ARTICLES / MINE 双 TAB，Fragment 用 add + show/hide 保持状态。 */
@@ -70,7 +72,10 @@ class HomeActivity : AppCompatActivity() {
                 }
                 true
             }
-            R.id.actionSettings -> true
+            R.id.actionSettings -> {
+                startActivity(Intent(this, SettingsActivity::class.java))
+                true
+            }
             else -> super.onOptionsItemSelected(item)
         }
     }

@@ -57,6 +57,11 @@
             android:label="@string/history_title" />
 
         <activity
+            android:name=".ui.settings.SettingsActivity"
+            android:exported="false"
+            android:label="@string/settings_title" />
+
+        <activity
             android:name=".ui.detail.ArticleDetailActivity"
             android:exported="false"
             android:label="@string/library_title"

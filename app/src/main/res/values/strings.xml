@@ -73,6 +73,11 @@
     <string name="mine_version_format">v%1$s</string>
     <string name="mine_recent_empty">暂无可继续的跟读记录</string>
     <string name="setting_entry_desc">设置</string>
+    <string name="settings_title">设置</string>
+    <string name="settings_scoring_switch">跟读发音评分</string>
+    <string name="settings_scoring_description">开启后，录音结束自动给出整句与单词的发音评分（实验性，阈值未校准，仅 arm64-v8a 设备可用）。</string>
+    <string name="settings_model_note">评分模型随安装包内置，首次启用时从应用内拷贝到本地，不消耗流量。</string>
+    <string name="settings_version_format">版本 %1$s</string>
     <string name="history_title">跟读历史</string>
     <string name="history_tab_in_progress">未完成</string>
     <string name="history_tab_completed">已完成</string>
