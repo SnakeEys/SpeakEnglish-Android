@@ -46,7 +46,6 @@
     <string name="shadowing_playing_demo">正在播放示范…</string>
     <string name="shadowing_replay_demo">重播示范</string>
     <string name="shadowing_waiting">听完后点击或长按按钮跟读</string>
-    <string name="shadowing_record">点击/长按跟读</string>
     <string name="shadowing_recording">正在录音，点击结束</string>
     <string name="shadowing_recorded">录音完成</string>
     <string name="shadowing_replay_recording">回放我的录音</string>
