@@ -209,14 +209,15 @@ class ShadowingViewModel(
         recordTimeoutJob = null
 
         val result = recorder.stop()
-        if (result == null || result.durationMs < MIN_RECORDING_MS) {
+        val tooShort = result != null && result.durationMs < MIN_RECORDING_MS
+        if (result == null || tooShort) {
             result?.file?.delete()
             deleteRecording()
             updateSegment {
                 it.copy(
                     stage = ShadowingStage.AWAITING,
                     errorTextRes = R.string.shadowing_error_too_short,
-                    retryable = true,
+                    retryable = !tooShort,
                 )
             }
             return
@@ -442,7 +443,6 @@ class ShadowingViewModel(
                 scoring = ScoringUi.Idle,
             )
         }
-        restoreScoring(index)
         maybeAskEnable()
         segmentJob = viewModelScope.launch {
             if (!prepareAndWait(segment.audio)) {
@@ -530,34 +530,7 @@ class ShadowingViewModel(
         }
     }
 
-    /** 重进同一句时先从磁盘恢复上次分数；恢复值不覆盖正在进行的评分。 */
-    private fun restoredSentence(saved: SegmentScore): NormalizedSentence =
-        NormalizedSentence(
-            sentenceScore = saved.sentenceScore,
-            band = saved.band,
-            words = saved.words,
-            focusWord = SentenceNormalizer.focusWordOf(saved.words, saved.band),
-        )
-
-    private fun restoreScoring(index: Int) {
-        if (!settings.scoringEnabled) return
-        if (remoteItemId == null) return
-        viewModelScope.launch {
-            val restored = withContext(Dispatchers.IO) { loadSavedScore(index) }
-            if (restored == null) return@launch
-            updateSegment {
-                if (it.index != index || it.scoring != ScoringUi.Idle) it
-                else it.copy(scoring = ScoringUi.Scored(restored))
-            }
-        }
-    }
-
-    private fun loadSavedScore(index: Int): NormalizedSentence? {
-        val articleId = remoteItemId ?: return null
-        val saved = segmentScores.get(articleId, index) ?: return null
-        return restoredSentence(saved)
-    }
-
+    /** 本版只写不读：历史数据仅供后续统计，不再回显到评分面板。 */
     private fun persistScore(index: Int, value: NormalizedSentence) {
         val articleId = remoteItemId ?: return
         val now = System.currentTimeMillis()

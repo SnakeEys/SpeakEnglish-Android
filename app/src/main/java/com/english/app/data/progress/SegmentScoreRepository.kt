@@ -6,7 +6,10 @@ import android.util.Log
 import com.english.app.data.library.LibraryDatabase
 import com.english.app.domain.model.SegmentScore
 
-/** 句子评测存档仓库：读写分离，写失败只记录不影响跟读。 */
+/**
+ * 句子评测存档仓库：读写分离，写失败只记录不影响跟读。
+ * 本版只写不读（历史恢复展示已移除），读取方法保留给后续统计。
+ */
 interface SegmentScoreRepository {
 
     fun get(articleId: String, segmentIndex: Int): SegmentScore?
