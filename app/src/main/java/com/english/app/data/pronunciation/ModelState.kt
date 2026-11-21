@@ -14,6 +14,3 @@ sealed interface ModelState {
 
     data class Failed(val message: String) : ModelState
 }
-
-/** 下载通道本版只有占位结果，无网络请求。 */
-enum class DownloadResult { NOT_IMPLEMENTED }

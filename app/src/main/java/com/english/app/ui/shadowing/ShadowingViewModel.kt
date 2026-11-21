@@ -20,7 +20,6 @@ import com.english.app.data.player.PlaybackStatus
 import com.english.app.data.progress.SegmentScoreRepository
 import com.english.app.data.progress.articleProgressRepository
 import com.english.app.data.progress.segmentScoreRepository
-import com.english.app.data.pronunciation.DownloadResult
 import com.english.app.data.pronunciation.ModelState
 import com.english.app.data.pronunciation.PronunciationProvider
 import com.english.app.data.recorder.AudioRecordVoiceRecorder
@@ -142,8 +141,6 @@ class ShadowingViewModel(
     val modelState: StateFlow<ModelState> = models.state
     private val mutablePrompt = MutableStateFlow<ScoringPrompt?>(null)
     val prompt: StateFlow<ScoringPrompt?> = mutablePrompt.asStateFlow()
-    private val mutableDownloadOutcome = MutableStateFlow<DownloadResult?>(null)
-    val downloadOutcome: StateFlow<DownloadResult?> = mutableDownloadOutcome.asStateFlow()
     private val mutableCompletion = MutableStateFlow(false)
     val completionEvent: StateFlow<Boolean> = mutableCompletion.asStateFlow()
     private var completionJob: Job? = null
@@ -155,7 +152,7 @@ class ShadowingViewModel(
 
     init {
         load()
-        if (!lowRam) {
+        if (!lowRam && models.isInstalled()) {
             viewModelScope.launch(Dispatchers.IO) { models.prepare() }
         }
         viewModelScope.launch {
@@ -620,18 +617,11 @@ class ShadowingViewModel(
 
     fun onPromptDownload() {
         mutablePrompt.value = null
-        startModelDownload()
+        prepareModel()
     }
 
-    fun startModelDownload() {
-        viewModelScope.launch { mutableDownloadOutcome.value = models.download() }
-    }
-
-    fun onDownloadOutcomeShown() {
-        mutableDownloadOutcome.value = null
-    }
-
-    fun retryModelPrepare() {
+    /** 用户确认后从 assets 首拷模型；失败可重复调用（单飞闸门串行化）。 */
+    fun prepareModel() {
         viewModelScope.launch(Dispatchers.IO) { models.prepare() }
     }
 

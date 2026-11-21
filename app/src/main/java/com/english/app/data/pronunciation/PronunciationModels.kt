@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
  * 发音模型运行时：把 assets 里的模型首拷到 `filesDir/models`，再建 ONNX 会话与评测器。
  *
  * 规则固定：幂等单飞（重复调用只在首次真正拷贝/建会话）、失败不抛给调用方而落在
- * [state] 里、服务端下载本版只有占位结果（不发网络请求、不写文件）。
+ * [state] 里、模型只从 APK assets 拷贝，不发网络请求。
  */
 class PronunciationModels(private val context: Context) {
 
@@ -38,7 +38,11 @@ class PronunciationModels(private val context: Context) {
         withContext(Dispatchers.IO) { install() }.also { mutableState.value = it }
     }
 
-    suspend fun download(): DownloadResult = DownloadResult.NOT_IMPLEMENTED
+    /** 本地是否已有完整模型文件；有则调用方可以 prepare() 走版本相同的快路径。 */
+    fun isInstalled(): Boolean {
+        val dir = modelsDir(context.filesDir)
+        return AssetModelSource.REQUIRED.all { File(dir, it).isFile }
+    }
 
     /** 未就绪时返回 null；UI 据此显示「发音评分未就绪」。 */
     fun assessor(): PronunciationAssessor? = built

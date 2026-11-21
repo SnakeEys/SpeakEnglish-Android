@@ -217,19 +217,6 @@ class ShadowingActivity : UpNavigableActivity() {
                 }
             }
         }
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.downloadOutcome.collect { result ->
-                    if (result == null) return@collect
-                    Toast.makeText(
-                        this@ShadowingActivity,
-                        R.string.pron_download_unavailable,
-                        Toast.LENGTH_LONG,
-                    ).show()
-                    viewModel.onDownloadOutcomeShown()
-                }
-            }
-        }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -578,21 +565,25 @@ class ShadowingActivity : UpNavigableActivity() {
 
     private fun onModelAction() {
         when (viewModel.modelState.value) {
-            ModelState.Copying -> {
+            ModelState.Copying ->
                 Toast.makeText(this, R.string.pron_model_preparing, Toast.LENGTH_SHORT).show()
-            }
             is ModelState.Ready -> Unit
-            is ModelState.Failed -> viewModel.retryModelPrepare()
-            else -> confirmDownload()
+            is ModelState.Failed -> {
+                Toast.makeText(this, R.string.pron_model_failed, Toast.LENGTH_SHORT).show()
+                viewModel.prepareModel()
+            }
+            is ModelState.NotReady ->
+                Toast.makeText(this, R.string.pron_model_missing, Toast.LENGTH_SHORT).show()
+            ModelState.NotPrepared -> confirmCopyModels()
         }
     }
 
-    private fun confirmDownload() {
+    private fun confirmCopyModels() {
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.pron_download_title)
             .setMessage(R.string.pron_download_message)
             .setPositiveButton(R.string.pron_download_confirm) { _, _ ->
-                viewModel.startModelDownload()
+                viewModel.prepareModel()
             }
             .setNegativeButton(R.string.pron_cancel, null)
             .show()
