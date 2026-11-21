@@ -57,13 +57,6 @@
                     android:textAppearance="?attr/textAppearanceBody1" />
 
                 <TextView
-                    android:id="@+id/scoreWordsText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textAppearance="?attr/textAppearanceBody1" />
-
-                <TextView
                     android:id="@+id/scoreAdviceText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

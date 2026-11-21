@@ -35,6 +35,7 @@ import com.english.app.domain.model.ShadowingSource
 import com.english.app.domain.pronunciation.InvalidReason
 import com.english.app.domain.pronunciation.NormalizedSentence
 import com.english.app.domain.pronunciation.ScoreBand
+import com.english.app.domain.pronunciation.SentenceWordHighlighter
 import com.english.app.domain.pronunciation.WordScoreView
 import com.english.app.ui.common.StateView
 import com.english.app.ui.common.UpNavigableActivity
@@ -78,7 +79,6 @@ class ShadowingActivity : UpNavigableActivity() {
     private lateinit var scorePanel: View
     private lateinit var scoreSentenceText: TextView
     private lateinit var scoreBandText: TextView
-    private lateinit var scoreWordsText: TextView
     private lateinit var scoreAdviceText: TextView
 
     private var modelRing: CircularProgressIndicator? = null
@@ -126,7 +126,6 @@ class ShadowingActivity : UpNavigableActivity() {
         scorePanel = findViewById(R.id.scorePanel)
         scoreSentenceText = findViewById(R.id.scoreSentenceText)
         scoreBandText = findViewById(R.id.scoreBandText)
-        scoreWordsText = findViewById(R.id.scoreWordsText)
         scoreAdviceText = findViewById(R.id.scoreAdviceText)
 
         replayDemoButton.setOnClickListener { viewModel.onReplayDemo() }
@@ -306,7 +305,8 @@ class ShadowingActivity : UpNavigableActivity() {
         }
 
         sentenceText.visibility = if (allDone) View.GONE else View.VISIBLE
-        sentenceText.text = state.text
+        val words = (state.scoring as? ScoringUi.Scored)?.value?.words.orEmpty()
+        sentenceText.text = sentenceSpannable(state.text, words)
 
         demoStatusText.visibility = if (allDone) View.GONE else View.VISIBLE
         demoStatusText.text = getString(
@@ -365,7 +365,7 @@ class ShadowingActivity : UpNavigableActivity() {
         renderScoring(state)
     }
 
-    /** 有分数就显示（含重进页面后恢复的旧分）；换句被清回 Idle，全部读完隐藏。 */
+    /** 只显示本次录音产生的分数；进入与换句均为 Idle，全部读完隐藏。 */
     private fun renderScoring(state: ShadowingUiState.Segment) {
         if (state.stage == ShadowingStage.ALL_DONE) {
             scorePanel.isVisible = false
@@ -388,8 +388,6 @@ class ShadowingActivity : UpNavigableActivity() {
                 )
                 scoreBandText.visibility = View.VISIBLE
                 scoreBandText.setText(bandLabelRes(scoring.value.band))
-                scoreWordsText.visibility = View.VISIBLE
-                scoreWordsText.text = wordsSpannable(scoring.value.words)
                 scoreAdviceText.visibility = View.VISIBLE
                 scoreAdviceText.text = adviceText(scoring.value)
             }
@@ -419,7 +417,6 @@ class ShadowingActivity : UpNavigableActivity() {
 
     private fun hideScoreDetails() {
         scoreBandText.visibility = View.GONE
-        scoreWordsText.visibility = View.GONE
         scoreAdviceText.visibility = View.GONE
     }
 
@@ -429,17 +426,16 @@ class ShadowingActivity : UpNavigableActivity() {
         return advice + "\n" + getString(R.string.pron_advice_focus_format, focus.word)
     }
 
-    /** 词级分数串：每词一个颜色段，颜色只由档位决定。 */
-    private fun wordsSpannable(words: List<WordScoreView>): CharSequence {
-        val builder = SpannableStringBuilder()
-        words.forEachIndexed { index, word ->
-            if (index > 0) builder.append("  ")
-            val start = builder.length
-            builder.append(getString(R.string.pron_word_score_format, word.word, word.score))
+    /** 在原句文本上按词级档位着色；未匹配词与标点保持默认色。 */
+    private fun sentenceSpannable(text: String, words: List<WordScoreView>): CharSequence {
+        val highlights = SentenceWordHighlighter.highlights(text, words)
+        if (highlights.isEmpty()) return text
+        val builder = SpannableStringBuilder(text)
+        for (highlight in highlights) {
             builder.setSpan(
-                ForegroundColorSpan(ContextCompat.getColor(this, bandColorRes(word.band))),
-                start,
-                builder.length,
+                ForegroundColorSpan(ContextCompat.getColor(this, bandColorRes(highlight.band))),
+                highlight.start,
+                highlight.end,
                 Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
         }
