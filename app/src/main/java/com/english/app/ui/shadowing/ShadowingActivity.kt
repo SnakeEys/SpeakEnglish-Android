@@ -79,6 +79,7 @@ class ShadowingActivity : UpNavigableActivity() {
     private lateinit var progressText: TextView
     private lateinit var sentenceText: TextView
     private lateinit var demoStatusText: TextView
+    private lateinit var micHintText: TextView
     private lateinit var replayDemoButton: Button
     private lateinit var recordButton: FloatingActionButton
     private lateinit var replayRecordingButton: Button
@@ -128,6 +129,7 @@ class ShadowingActivity : UpNavigableActivity() {
         progressText = findViewById(R.id.progressText)
         sentenceText = findViewById(R.id.sentenceText)
         demoStatusText = findViewById(R.id.demoStatusText)
+        micHintText = findViewById(R.id.micHintText)
         replayDemoButton = findViewById(R.id.replayDemoButton)
         recordButton = findViewById(R.id.recordButton)
         // FAB 默认按 colorOnSecondary（两套主题均为黑）着色，会盖掉矢量填色；按主题显式指定。
@@ -348,6 +350,13 @@ class ShadowingActivity : UpNavigableActivity() {
                 ShadowingStage.RECORDING -> R.string.shadowing_recording
                 ShadowingStage.RECORDED, ShadowingStage.REPLAYING -> R.string.shadowing_recorded
                 else -> R.string.shadowing_waiting
+            },
+        )
+        micHintText.text = getString(
+            if (state.stage == ShadowingStage.RECORDING) {
+                R.string.shadowing_mic_hint_recording
+            } else {
+                R.string.shadowing_mic_hint
             },
         )
 
