@@ -51,7 +51,7 @@
 ### 本地发音模型资产（2.0.0）
 
 - 仓库与 release APK 均不含模型：`resources/`（参考实现、脚本、测试音频、模型来源）与 `app/src/debug/assets/models/` 都在 `.gitignore` 中。
-- 本地开发需要把 `wav2vec2_espeak_int8.onnx`、`silero_vad.onnx`、`vocab.json`、`model_version.txt` 放到 `app/src/debug/assets/models/`；debug 构建随包分发，供首次进入跟读页时拷到 `filesDir/models/`。
+- 本地开发需要把 `wav2vec2_espeak_int8.onnx`、`silero_vad.onnx`、`vocab.json`、`model_version.txt` 放到 `app/src/debug/assets/models/`；debug 构建随包分发；用户在跟读页点 ActionBar 右上角模型环并确认「开始拷贝」后，才从安装包拷到 `filesDir/models/`。
 - 缺少模型时 debug 构建同样可运行：跟读页显示「发音评分未就绪」，示范/录音/回放/进度不受影响；评分结果标注「实验性 · 阈值未校准」。
 - `resources/scripts/*.py` 是 PC 侧参考实现，仅用于离线比对，不参与构建，也不入库。
 
@@ -60,9 +60,10 @@
 | 文档 | 内容 |
 |---|---|
 | [docs/roadmap.md](docs/roadmap.md) | 产品目标、版本目标、BACKLOG、工程约束与版本准入/准出 |
-| [docs/plan/feat_2.0.1_fixes.md](docs/plan/feat_2.0.1_fixes.md) | 2.0.1 补丁计划：去历史评分展示、过短不重试、词级改原句着色（T1–T7） |
-| [docs/plan/feat_2.1.0_shadowing_ux.md](docs/plan/feat_2.1.0_shadowing_ux.md) | 2.1.0 计划：底部固定操作栏、上下段导航、礼花完成流程、设置页评分开关、建议池、确认后拷贝（T1–T10） |
-| [docs/plan/feat_2.1.1_fixes.md](docs/plan/feat_2.1.1_fixes.md) | 2.1.1 补丁计划：移除段内重试、麦克风图标主题着色、评分与回放并发、小号提示、上下段常驻切换（T1–T6） |
+| [docs/archive/versions/2.0.x/2.0.0-integration.md](docs/archive/versions/2.0.x/2.0.0-integration.md) | 2.0.0 计划：端侧发音评测集成、模型首拷、下载占位、评分接入（T1–T12） |
+| [docs/archive/versions/2.0.x/2.0.1-fixes.md](docs/archive/versions/2.0.x/2.0.1-fixes.md) | 2.0.1 补丁计划：去历史评分展示、过短不重试、词级改原句着色（T1–T7） |
+| [docs/archive/versions/2.1.x/2.1.0-shadowing-ux.md](docs/archive/versions/2.1.x/2.1.0-shadowing-ux.md) | 2.1.0 计划：底部固定操作栏、上下段导航、礼花完成流程、设置页评分开关、建议池、确认后拷贝（T1–T10） |
+| [docs/archive/versions/2.1.x/2.1.1-fixes.md](docs/archive/versions/2.1.x/2.1.1-fixes.md) | 2.1.1 补丁计划：移除段内重试、麦克风图标主题着色、评分与回放并发、小号提示、上下段常驻切换（T1–T6） |
 | [docs/archive/versions/1.3.x/1.3.0-shadowing-progress-mine.md](docs/archive/versions/1.3.x/1.3.0-shadowing-progress-mine.md) | 1.3.0 需求索引（R1–R24）与 T1–T14 任务拆解（含验收标准、风险、已确认口径） |
 | [docs/archive/versions/1.3.x/1.3.1-fixes.md](docs/archive/versions/1.3.x/1.3.1-fixes.md) | 1.3.1 补丁：6 项缺陷/优化修复的处置、提交记录、手动验收结论与日志留档说明 |
 | [docs/development-process.md](docs/development-process.md) | 需求 → 设计 → 实现 → 验证 → 评审 → 发布流程与质量门槛 |
@@ -117,3 +118,4 @@ docs/                                项目管理文档
 | 2026-11-18 | 1.3.1 补记 | 代码已升到 `1.3.1 (10301)` 但文档此前无记载：当前状态改为 1.3.1，补 1.3.1 的 6 项修复与「未留构建/测试/设备证据」说明；质量行改为源码 `@Test` 计数（单元 152、仪器 11）并注明 1.3.1 未重跑；本地入口文案按 1.3.1 改为中文（「文章」「我的」「跟读历史」「最近跟读」） |
 | 2026-11-18 | 审计与归档 1.3.x | 1.3.0 计划移入 `docs/archive/versions/1.3.x/`（唯一副本）并更名，README 状态段、文档索引与归档段落改指归档路径；文档索引新增 1.3.1 文档；按既定规则归档目录不放 roadmap/bug-report/README 快照 |
 | 2026-11-18 | 1.3.1 手动验收确认 | 负责人手动验收确认 1.3.1 通过：1.3.1 补丁条目与质量行改为「手动验收已确认、未留自动化/日志证据」；文档索引里 1.3.1 条目描述同步为「手动验收结论与日志留档说明」 |
+| 2026-11-22 | 2.x 收口与归档 | 当前状态/质量/设备验收保持 2.1.1 实测；文档索引的 2.x 计划改指 `docs/archive/versions/2.0.x`、`2.1.x`；修正本地模型资产说明为「跟读页确认后拷贝」 |
