@@ -396,10 +396,12 @@ class ShadowingActivity : UpNavigableActivity() {
             },
         )
         previousButton.isEnabled = ShadowingNavigation.canGoPrevious(state.index) &&
-            (state.stage == ShadowingStage.AWAITING ||
-                state.stage == ShadowingStage.RECORDED ||
-                state.stage == ShadowingStage.RECORDING)
-        nextButton.isEnabled = state.stage == ShadowingStage.RECORDED
+            state.stage != ShadowingStage.ALL_DONE
+        nextButton.isEnabled = if (state.index == state.total - 1) {
+            state.stage == ShadowingStage.RECORDED
+        } else {
+            state.stage != ShadowingStage.ALL_DONE
+        }
 
         errorText.visibility = if (state.errorTextRes != null) View.VISIBLE else View.GONE
         errorText.text = state.errorTextRes?.let { getString(it) }.orEmpty()

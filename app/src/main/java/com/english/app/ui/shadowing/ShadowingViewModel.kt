@@ -285,13 +285,8 @@ class ShadowingViewModel(
 
     fun onPrevious() {
         val current = mutableState.value as? ShadowingUiState.Segment ?: return
+        if (current.stage == ShadowingStage.ALL_DONE) return
         if (!ShadowingNavigation.canGoPrevious(current.index)) return
-        if (current.stage != ShadowingStage.AWAITING &&
-            current.stage != ShadowingStage.RECORDED &&
-            current.stage != ShadowingStage.RECORDING
-        ) {
-            return
-        }
         cancelRecordingAndPlayback()
         currentIndex = ShadowingNavigation.previousIndex(currentIndex)
         persist(currentIndex, 0L, completed = false)
@@ -300,15 +295,16 @@ class ShadowingViewModel(
 
     fun onNext() {
         val current = mutableState.value as? ShadowingUiState.Segment ?: return
-        if (current.stage != ShadowingStage.RECORDED) return
-        deleteRecording()
-        if (!ShadowingNavigation.isLast(currentIndex, segments.size)) {
-            currentIndex += 1
-            persist(currentIndex, segments[currentIndex].startMs, completed = false)
-            startSegment()
-        } else {
+        if (current.stage == ShadowingStage.ALL_DONE) return
+        if (ShadowingNavigation.isLast(currentIndex, segments.size)) {
+            if (current.stage != ShadowingStage.RECORDED) return
             completeArticle()
+            return
         }
+        cancelRecordingAndPlayback()
+        currentIndex += 1
+        persist(currentIndex, segments[currentIndex].startMs, completed = false)
+        startSegment()
     }
 
     /** 一次性完成事件：Activity 播放动画前调用，防止重建重复播放。 */
