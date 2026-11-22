@@ -107,14 +107,6 @@
                     android:visibility="gone" />
 
                 <Button
-                    android:id="@+id/retryButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/state_retry"
-                    android:visibility="gone" />
-
-                <Button
                     android:id="@+id/settingsButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"

@@ -70,7 +70,6 @@ sealed interface ShadowingUiState {
         val stage: ShadowingStage,
         val errorTextRes: Int?,
         val permissionDenied: Boolean,
-        val retryable: Boolean = true,
         val scoring: ScoringUi = ScoringUi.Idle,
     ) : ShadowingUiState
 }
@@ -201,7 +200,6 @@ class ShadowingViewModel(
             updateSegment {
                 it.copy(
                     errorTextRes = R.string.shadowing_error_recorder,
-                    retryable = true,
                 )
             }
         }
@@ -221,7 +219,6 @@ class ShadowingViewModel(
                 it.copy(
                     stage = ShadowingStage.AWAITING,
                     errorTextRes = R.string.shadowing_error_too_short,
-                    retryable = !tooShort,
                 )
             }
             return
@@ -236,7 +233,6 @@ class ShadowingViewModel(
             it.copy(
                 errorTextRes = R.string.shadowing_error_permission,
                 permissionDenied = true,
-                retryable = true,
             )
         }
     }
@@ -259,7 +255,6 @@ class ShadowingViewModel(
                         updateSegment {
                             it.copy(
                                 errorTextRes = playbackErrorRes(recordingSource),
-                                retryable = true,
                             )
                         }
                         return@launch
@@ -347,10 +342,6 @@ class ShadowingViewModel(
         player.pause()
         recorder.cancel()
         deleteRecording()
-    }
-
-    fun onRetry() {
-        updateSegment { it.copy(errorTextRes = null, permissionDenied = false) }
     }
 
     fun onScreenStopped() {
@@ -479,7 +470,6 @@ class ShadowingViewModel(
                 text = segment.text,
                 stage = ShadowingStage.DEMO_PLAYING,
                 errorTextRes = null,
-                retryable = true,
                 scoring = ScoringUi.Idle,
             )
         }
@@ -490,7 +480,6 @@ class ShadowingViewModel(
                     it.copy(
                         stage = ShadowingStage.AWAITING,
                         errorTextRes = playbackErrorRes(segment.audio),
-                        retryable = segment.audio !is MediaSource.Remote,
                     )
                 }
                 return@launch

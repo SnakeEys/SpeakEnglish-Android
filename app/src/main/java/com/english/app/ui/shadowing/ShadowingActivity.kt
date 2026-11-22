@@ -84,7 +84,6 @@ class ShadowingActivity : UpNavigableActivity() {
     private lateinit var previousButton: MaterialButton
     private lateinit var nextButton: MaterialButton
     private lateinit var errorText: TextView
-    private lateinit var retryButton: Button
     private lateinit var settingsButton: Button
     private lateinit var confettiView: ConfettiView
     private lateinit var scorePanel: View
@@ -134,7 +133,6 @@ class ShadowingActivity : UpNavigableActivity() {
         previousButton = findViewById(R.id.previousButton)
         nextButton = findViewById(R.id.nextButton)
         errorText = findViewById(R.id.errorText)
-        retryButton = findViewById(R.id.retryButton)
         settingsButton = findViewById(R.id.settingsButton)
         confettiView = findViewById(R.id.confettiView)
         scorePanel = findViewById(R.id.scorePanel)
@@ -153,7 +151,6 @@ class ShadowingActivity : UpNavigableActivity() {
         replayRecordingButton.setOnClickListener { viewModel.onReplayRecording() }
         nextButton.setOnClickListener { viewModel.onNext() }
         previousButton.setOnClickListener { viewModel.onPrevious() }
-        retryButton.setOnClickListener { viewModel.onRetry() }
         settingsButton.setOnClickListener { openAppSettings() }
         recordButton.setOnClickListener { onRecordTap() }
         recordButton.setOnTouchListener { view, event ->
@@ -393,8 +390,6 @@ class ShadowingActivity : UpNavigableActivity() {
 
         errorText.visibility = if (state.errorTextRes != null) View.VISIBLE else View.GONE
         errorText.text = state.errorTextRes?.let { getString(it) }.orEmpty()
-        retryButton.visibility =
-            if (state.errorTextRes != null && state.retryable) View.VISIBLE else View.GONE
         settingsButton.visibility =
             if (state.permissionDenied) View.VISIBLE else View.GONE
 
