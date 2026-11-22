@@ -12,6 +12,8 @@
     <color name="divider_color">#FFE1E6EC</color>
 
     <color name="control_icon_color">#FF1B1F23</color>
+    <!-- 麦克风 FAB 图标：浅色主题用白，深色主题用黑，确保与按钮底色对比。 -->
+    <color name="mic_icon">#FFFFFFFF</color>
 
     <color name="library_item_background_in_progress">#141B6CA8</color>
     <color name="library_item_background_completed">#142F6F5E</color>

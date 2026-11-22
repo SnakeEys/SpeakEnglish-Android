@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.provider.Settings
 import android.text.Spannable
@@ -129,6 +130,9 @@ class ShadowingActivity : UpNavigableActivity() {
         demoStatusText = findViewById(R.id.demoStatusText)
         replayDemoButton = findViewById(R.id.replayDemoButton)
         recordButton = findViewById(R.id.recordButton)
+        // FAB 默认按 colorOnSecondary（两套主题均为黑）着色，会盖掉矢量填色；按主题显式指定。
+        recordButton.imageTintList =
+            ColorStateList.valueOf(ContextCompat.getColor(this, R.color.mic_icon))
         replayRecordingButton = findViewById(R.id.replayRecordingButton)
         previousButton = findViewById(R.id.previousButton)
         nextButton = findViewById(R.id.nextButton)
