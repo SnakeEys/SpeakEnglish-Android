@@ -112,6 +112,22 @@
 | B-308 | 仓库质量门槛 | `assembleDebug`、`testDebugUnitTest`、`lintDebug` 退出码 0，无新增 error；设备可用时 `connectedDebugAndroidTest` 全绿 | 命令输出 |
 | B-309 | 2.1.0 能力抽样回归 | 底部三键位置不变、末段礼花后返回详情、设置页开关持久化、模型确认前不拷贝且确认后自动评分、同档建议出现 ≥ 2 种、原句按档位着色 | 截图 + 操作记录 |
 
+## 准出证据（2026-11-22）
+
+环境：分支 `feat/2.1.1-fixes`，debug 构建，设备 SM-G9500 / Android 9（`98895a454f43504c51`），arm64-v8a；截图存 `docs/evidence/2.1.1/`（gitignored）。
+
+| ID | 结果 | 证据 |
+|---|---|---|
+| B-301 | 通过。`appops` 忽略录音 → 「录音失败，请重试」，无 `retryButton`；撤销权限后拒绝系统弹窗 → 「需要录音权限才能跟读」+「前往设置」，无重试；麦克风仍可再次触发录音 | `B-301_recorder_error.png`、`B-301_permission_dialog.png`、`B-301_permission_denied.png`；`uiautomator` 无 `retryButton` 节点 |
+| B-302 | 通过。连点两次麦克风（<0.5 s）→ 「录音太短，请重试」，无重试；随后正常录音显示「录音完成」，无弹窗、无卡死 | `B-302_too_short.png` |
+| B-303 | 部分取证。浅色主题实测图标为白色（`shadowing_open.png` 禁用态、`B-309_scored_panel.png` 启用态）；深色主题因本机 ROM 锁定夜间模式未采集（`cmd uimode night yes` 返回 `Night mode: no`），以 `values-night/colors.xml` 的 `mic_icon=#FF000000` 为准 | `shadowing_open.png`、`B-309_scored_panel.png`、`B-303_night.png`（系统未切换） |
+| B-304 | 通过。停止录音后立即回放，`uiautomator` 同时读到「停止回放」与「评分中…」；3 s 后回放仍进行中，评分面板变为「整句 0 分 / 待提高」，未停留在「评分中…」 | `B-304_replay_during_scoring.png`、`B-304_after_replay_scored.png`；时间 10:48–10:49 |
+| B-305 | 通过。首段、录音中、出分后均显示 `micHintText`，文案分别为「点击麦克风开始录音，长按可按住跟读」「正在录音，点击麦克风结束」，字号 43 px < 状态行 58 px，未被评分面板遮挡 | `shadowing_open.png`、`B-305_recording_hint.png`、`B-309_scored_panel.png` |
+| B-306 | 通过。首段 1/48 上一段 `enabled=false`；第 2 段未录音时上一段/下一段均 `enabled=true`；末段 48/48 按钮为「完成」，示范中 `enabled=false`、录音后 `enabled=true` | `shadowing_open.png`、`B-306_last_segment.png`、`B-309_scored_panel.png` |
+| B-307 | 通过。评分中下一段 → 2/48 无旧分数；录音中上一段 → 1/48 无崩溃、无半文件；回放中下一段 → 2/48 回放停止；从第 2 段返回第 1 段无旧分数；`logcat` 仅 `score segment=0`，无串段 | `B-307_next_during_scoring.png`、`B-307_previous_while_recording.png`、`B-307_next_during_replay.png`、`B-307_return_original.png` |
+| B-308 | 通过。`assembleDebug`、`testDebugUnitTest`、`lintDebug` 退出码 0；单元测试 218 例 / 0 失败 / 2 跳过；lint 0 error / 29 warning；`connectedDebugAndroidTest` 20 例 / 0 失败（首次运行安装失败，重跑通过） | Gradle 输出；`app/build/reports/lint-results-debug.txt` |
+| B-309 | 通过（抽样）。版本 `2.1.1 (20101)`；底部麦克风 bounds 评分前后均为 `[456,1872][624,2040]`；末段「完成」→ 礼花 → 回 `ArticleDetailActivity`；设置页开关杀进程后仍为开启；模型未拷贝时显示「发音评分未就绪」，确认「开始拷贝」后 `files/models` 4 文件（355,526,927 字节模型）自动评分；同档「待提高」采样到 2 种建议；原句按档位全红着色 | `B-309_settings_toggle.png`、`B-309_model_copy.png`、`B-309_confetti.png`、`B-309_scored_panel.png` |
+
 ## 风险与缓解
 
 | # | 风险 | 影响 | 缓解动作 |
@@ -142,3 +158,4 @@
 | 日期 | 变更 | 影响范围 |
 |---|---|---|
 | 2026-11-22 | 初版：登记 2.1.1 目标、范围、事实基线、6 条需求、T1–T6 任务与 B-301–B-309 验收标准 | 本文件（新增） |
+| 2026-11-22 | 实现收口与准出证据回填：版本升至 2.1.1，B-301–B-309 逐条记录结果；B-303 深色主题因 ROM 锁定标注部分取证 | 本文件 §准出证据 |
