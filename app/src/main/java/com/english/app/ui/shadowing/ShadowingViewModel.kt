@@ -544,9 +544,14 @@ class ShadowingViewModel(
     }
 
     private fun applyOutcome(index: Int, recording: RecordingResult, outcome: NormalizedOutcome?) {
-        // 评分期间用户可能已换句或重录；只对仍在 RECORDED 的同一段落地。
+        // 评分期间用户可能已换句、重录或回放；只对同一段、同一录音、且仍在该段录音/回放阶段落地。
         val current = mutableState.value as? ShadowingUiState.Segment ?: return
-        if (current.index != index || current.stage != ShadowingStage.RECORDED) return
+        if (current.index != index) return
+        if (current.stage != ShadowingStage.RECORDED &&
+            current.stage != ShadowingStage.REPLAYING
+        ) {
+            return
+        }
         if (currentRecording?.file != recording.file) return
         when (outcome) {
             null -> updateSegment { it.copy(scoring = ScoringUi.Unavailable) }
