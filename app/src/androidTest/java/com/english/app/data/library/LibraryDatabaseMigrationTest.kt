@@ -288,8 +288,9 @@ class LibraryDatabaseMigrationTest {
             "PRAGMA table_info(${LibraryDatabase.PROGRESS_TABLE_NAME})",
             null,
         ).use { cursor ->
+            val nameIndex = cursor.getColumnIndexOrThrow("name")
             while (cursor.moveToNext()) {
-                if (cursor.getString(0) == "total_segments") return true
+                if (cursor.getString(nameIndex) == "total_segments") return true
             }
             false
         }

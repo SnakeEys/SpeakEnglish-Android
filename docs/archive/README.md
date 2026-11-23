@@ -63,7 +63,7 @@
 
 跨版本契约（`AudioPlayer.currentPositionMs()`）的唯一定义点保留在 1.2.0 计划「3.3 位置采样与 LRC 高亮」；M1/M2 归档计划不改写，引用关系以本文索引为准。
 
-当前无进行中计划。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x），roadmap 与 bug-report 等长期文档不归档（见上表）。
+当前进行中计划：[2.2.0 跟读选段与完成校验](../plan/2.2.0-segment-select-and-completion-check.md)（实现完成，设备验收未覆盖，计划暂不归档）。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x），roadmap 与 bug-report 等长期文档不归档（见上表）。
 
 ## 变更记录
 
@@ -80,3 +80,4 @@
 | 2026-11-17 | 去掉长期文档快照 | 删除 `versions/1.2.x/roadmap.md`、`versions/1.2.x/bug-report.md`：二者为长期跟踪文档，快照与活文件重复且立即过期；归档仅保存已终结的计划文档，索引改为指向活文件 |
 | 2026-11-18 | 归档 1.3.x | 新增 1.3.x 分组：1.3.0 计划从 `docs/1.3.0-plan.md` **移动**到 `versions/1.3.x/1.3.0-shadowing-progress-mine.md`（唯一副本，文首 BACKLOG 链接改跨目录相对路径）；新增 `versions/1.3.1-fixes.md` 记录 1.3.1 的 6 项缺陷/优化修复与验收证据缺口；按既有规则不放 roadmap/bug-report/README 快照 |
 | 2026-11-22 | 归档 2.x | 新增 2.0.x/2.1.x 定版快照：四个计划自 `docs/plan/` 移入并更名（唯一副本），同步相对链接与跨计划引用；证据仍留 `docs/evidence/`（gitignore），未归档 roadmap/bug-report/README |
+| 2026-11-23 | 2.2.0 暂不归档 | 2.2.0 代码与自动化完成，但无设备导致验收未覆盖；计划保留在 `docs/plan/`，索引的「当前进行中计划」改指该文件，待设备验收补齐后再归档 |

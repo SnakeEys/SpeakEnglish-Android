@@ -1,5 +1,6 @@
 package com.english.app.ui.shadowing
 
+import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -9,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.english.app.R
 
 /** 选段弹窗列表：只展示序号、文本与完成状态，不展示历史分数。 */
+@SuppressLint("NotifyDataSetChanged")
 class SegmentSelectAdapter(
     private val onSelected: (Int) -> Unit,
 ) : RecyclerView.Adapter<SegmentSelectAdapter.ViewHolder>() {
