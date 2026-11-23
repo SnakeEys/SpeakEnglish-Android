@@ -18,7 +18,10 @@ import com.english.app.data.player.AudioPlayer
 import com.english.app.data.player.AudioPlayerProvider
 import com.english.app.data.player.PlaybackStatus
 import com.english.app.data.progress.SegmentScoreRepository
+import com.english.app.data.progress.ShadowingSessionRecorder
 import com.english.app.data.progress.articleProgressRepository
+import com.english.app.data.progress.practiceEventRepository
+import com.english.app.data.progress.segmentCompletionRepository
 import com.english.app.data.progress.segmentScoreRepository
 import com.english.app.data.pronunciation.ModelState
 import com.english.app.data.pronunciation.PronunciationProvider
@@ -29,7 +32,6 @@ import com.english.app.data.settings.PronSettings
 import com.english.app.data.shadowing.ShadowingLoadError
 import com.english.app.data.shadowing.ShadowingLoadResult
 import com.english.app.domain.model.MediaSource
-import com.english.app.domain.model.ArticleProgress
 import com.english.app.domain.model.SegmentScore
 import com.english.app.domain.model.ShadowingSegment
 import com.english.app.domain.model.ShadowingSource
@@ -124,7 +126,13 @@ class ShadowingViewModel(
     private val progressRepository = articleProgressRepository(application)
     private val remoteItemId = (source as? ShadowingSource.RemoteItem)?.itemId
     private val player: AudioPlayer = AudioPlayerProvider.get(application)
-    private val recorder: VoiceRecorder = AudioRecordVoiceRecorder()
+    private val voiceRecorder: VoiceRecorder = AudioRecordVoiceRecorder()
+    private val sessionRecorder = ShadowingSessionRecorder(
+        articleId = remoteItemId,
+        progressRepository = progressRepository,
+        completionRepository = segmentCompletionRepository(application),
+        eventRepository = practiceEventRepository(application),
+    )
 
     private var segments: List<ShadowingSegment> = emptyList()
     private var currentIndex = 0
@@ -179,7 +187,7 @@ class ShadowingViewModel(
             getApplication<Application>().cacheDir,
             "shadowing/attempt_${System.currentTimeMillis()}.wav",
         )
-        if (recorder.start(file)) {
+        if (voiceRecorder.start(file)) {
             updateSegment {
                 it.copy(
                     stage = ShadowingStage.RECORDING,
@@ -210,7 +218,7 @@ class ShadowingViewModel(
         recordTimeoutJob?.cancel()
         recordTimeoutJob = null
 
-        val result = recorder.stop()
+        val result = voiceRecorder.stop()
         val tooShort = result != null && result.durationMs < MIN_RECORDING_MS
         if (result == null || tooShort) {
             result?.file?.delete()
@@ -225,6 +233,7 @@ class ShadowingViewModel(
         }
         currentRecording = result
         updateSegment { it.copy(stage = ShadowingStage.RECORDED, errorTextRes = null) }
+        sessionRecorder.recordingSucceeded(currentIndex)
         maybeScore()
     }
 
@@ -289,7 +298,7 @@ class ShadowingViewModel(
         if (!ShadowingNavigation.canGoPrevious(current.index)) return
         cancelRecordingAndPlayback()
         currentIndex = ShadowingNavigation.previousIndex(currentIndex)
-        persist(currentIndex, 0L, completed = false)
+        sessionRecorder.savePosition(currentIndex, 0L)
         startSegment()
     }
 
@@ -303,7 +312,7 @@ class ShadowingViewModel(
         }
         cancelRecordingAndPlayback()
         currentIndex += 1
-        persist(currentIndex, segments[currentIndex].startMs, completed = false)
+        sessionRecorder.savePosition(currentIndex, segments[currentIndex].startMs)
         startSegment()
     }
 
@@ -320,7 +329,7 @@ class ShadowingViewModel(
         val lastIndex = currentIndex
         completionJob = viewModelScope.launch {
             withContext(NonCancellable + Dispatchers.IO) {
-                saveProgress(lastIndex, 0L, completed = true)
+                sessionRecorder.completeArticle(lastIndex)
             }
             mutableCompletion.value = true
         }
@@ -336,7 +345,7 @@ class ShadowingViewModel(
         scoringJob?.cancel()
         scoringJob = null
         player.pause()
-        recorder.cancel()
+        voiceRecorder.cancel()
         deleteRecording()
     }
 
@@ -344,7 +353,7 @@ class ShadowingViewModel(
         val positionMs = player.currentPositionMs()
         cancelRecordingAndPlayback()
         if (currentStage() != ShadowingStage.ALL_DONE) {
-            persist(currentIndex, positionMs, completed = false)
+            sessionRecorder.savePosition(currentIndex, positionMs)
         }
         val stage = currentStage()
         if (stage == ShadowingStage.RECORDING ||
@@ -361,7 +370,7 @@ class ShadowingViewModel(
         replayJob?.cancel()
         recordTimeoutJob?.cancel()
         scoringJob?.cancel()
-        recorder.cancel()
+        voiceRecorder.cancel()
         deleteRecording()
         super.onCleared()
     }
@@ -428,27 +437,22 @@ class ShadowingViewModel(
         }
     }
 
-    /** 读取已存进度；已完成文章在此重置为未完成并从第 1 段开始。 */
+    /** 读取已存进度；已完成文章在此重置为未完成并从第 1 段开始，同时清空选段完成状态。 */
     private fun applyProgress(loaded: List<ShadowingSegment>): ShadowingResume {
-        val articleId = remoteItemId ?: return ShadowingResume(0, 0L, false)
+        val articleId = remoteItemId
+        if (articleId == null) {
+            sessionRecorder.load(loaded.size)
+            return ShadowingResume(0, 0L, false)
+        }
         val resume = ShadowingProgressRules.resume(
             progress = progressRepository.get(articleId),
             lastSegmentIndex = loaded.lastIndex,
         )
-        val now = System.currentTimeMillis()
         if (resume.reset) {
-            progressRepository.reset(articleId, now)
+            sessionRecorder.resetAndLoad(loaded.size)
         } else {
-            progressRepository.save(
-                ArticleProgress(
-                    articleId = articleId,
-                    lastSegmentIndex = resume.index,
-                    lastPositionMs = resume.positionMs,
-                    completed = false,
-                    lastPracticedAtMs = now,
-                    completedAtMs = null,
-                ),
-            )
+            sessionRecorder.load(loaded.size)
+            sessionRecorder.savePosition(resume.index, resume.positionMs)
         }
         return resume
     }
@@ -647,25 +651,6 @@ class ShadowingViewModel(
                 it.status == PlaybackStatus.COMPLETED || it.status == PlaybackStatus.ERROR
             }
         }
-    }
-
-    private fun persist(index: Int, positionMs: Long, completed: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) { saveProgress(index, positionMs, completed) }
-    }
-
-    private fun saveProgress(index: Int, positionMs: Long, completed: Boolean) {
-        val articleId = remoteItemId ?: return
-        val now = System.currentTimeMillis()
-        progressRepository.save(
-            ArticleProgress(
-                articleId = articleId,
-                lastSegmentIndex = index,
-                lastPositionMs = positionMs,
-                completed = completed,
-                lastPracticedAtMs = now,
-                completedAtMs = if (completed) now else null,
-            ),
-        )
     }
 
     private fun currentStage(): ShadowingStage? {

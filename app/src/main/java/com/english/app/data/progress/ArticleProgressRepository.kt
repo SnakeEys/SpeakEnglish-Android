@@ -11,8 +11,8 @@ interface ArticleProgressRepository {
 
     fun save(progress: ArticleProgress)
 
-    /** 重新跟读：索引与位置归零、清除完成标记，保留 article_id 并刷新最近练习时间。 */
-    fun reset(articleId: String, practicedAtMs: Long)
+    /** 重新跟读：索引与位置归零、清除完成标记，保留 article_id 并刷新最近练习时间与总选段数。 */
+    fun reset(articleId: String, practicedAtMs: Long, totalSegments: Int)
 
     fun completedIds(): Set<String>
 
@@ -34,7 +34,7 @@ class DefaultArticleProgressRepository(
         store.upsert(progress)
     }
 
-    override fun reset(articleId: String, practicedAtMs: Long) {
+    override fun reset(articleId: String, practicedAtMs: Long, totalSegments: Int) {
         val base = store.get(articleId) ?: ArticleProgress(
             articleId = articleId,
             lastSegmentIndex = 0,
@@ -42,6 +42,7 @@ class DefaultArticleProgressRepository(
             completed = false,
             lastPracticedAtMs = practicedAtMs,
             completedAtMs = null,
+            totalSegments = totalSegments,
         )
         store.upsert(
             base.copy(
@@ -50,6 +51,7 @@ class DefaultArticleProgressRepository(
                 completed = false,
                 lastPracticedAtMs = practicedAtMs,
                 completedAtMs = null,
+                totalSegments = totalSegments,
             ),
         )
     }

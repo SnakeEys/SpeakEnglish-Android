@@ -14,6 +14,7 @@ class SqliteArticleProgressStore(private val helper: LibraryDatabase) : ArticleP
             put(COLUMN_LAST_POSITION_MS, progress.lastPositionMs)
             put(COLUMN_COMPLETED, if (progress.completed) 1 else 0)
             put(COLUMN_LAST_PRACTICED_AT_MS, progress.lastPracticedAtMs)
+            put(COLUMN_TOTAL_SEGMENTS, progress.totalSegments)
             if (progress.completedAtMs == null) {
                 putNull(COLUMN_COMPLETED_AT_MS)
             } else {
@@ -73,6 +74,7 @@ class SqliteArticleProgressStore(private val helper: LibraryDatabase) : ArticleP
                 cursor.getColumnIndexOrThrow(COLUMN_LAST_PRACTICED_AT_MS),
             ),
             completedAtMs = if (cursor.isNull(completedAtIndex)) null else cursor.getLong(completedAtIndex),
+            totalSegments = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_TOTAL_SEGMENTS)),
         )
     }
 
@@ -83,6 +85,7 @@ class SqliteArticleProgressStore(private val helper: LibraryDatabase) : ArticleP
         const val COLUMN_COMPLETED = "completed"
         const val COLUMN_LAST_PRACTICED_AT_MS = "last_practiced_at_ms"
         const val COLUMN_COMPLETED_AT_MS = "completed_at_ms"
+        const val COLUMN_TOTAL_SEGMENTS = "total_segments"
 
         val COLUMNS = arrayOf(
             COLUMN_ARTICLE_ID,
@@ -91,6 +94,7 @@ class SqliteArticleProgressStore(private val helper: LibraryDatabase) : ArticleP
             COLUMN_COMPLETED,
             COLUMN_LAST_PRACTICED_AT_MS,
             COLUMN_COMPLETED_AT_MS,
+            COLUMN_TOTAL_SEGMENTS,
         )
     }
 }
