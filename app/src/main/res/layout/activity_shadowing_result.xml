@@ -16,6 +16,14 @@
             android:layout_height="200dp"
             android:clipChildren="false">
 
+            <ImageView
+                android:id="@+id/resultTrophy"
+                android:layout_width="96dp"
+                android:layout_height="96dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/shadowing_result_trophy_desc"
+                android:src="@drawable/ic_trophy" />
+
             <com.english.app.ui.common.ConfettiView
                 android:id="@+id/resultConfetti"
                 android:layout_width="match_parent"
@@ -30,6 +38,21 @@
             android:layout_height="wrap_content"
             android:text="@string/shadowing_result_title"
             android:textAppearance="?attr/textAppearanceHeadline5" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/retryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/shadowing_result_retry" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/homeButton"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/shadowing_result_home" />
 
     </LinearLayout>
 </ScrollView>

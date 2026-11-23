@@ -12,6 +12,7 @@ import com.english.app.domain.shadowing.ShadowingScoredSegment
 import com.english.app.ui.common.ConfettiView
 import com.english.app.ui.common.UpNavigableActivity
 import com.english.app.ui.home.HomeActivity
+import com.google.android.material.button.MaterialButton
 
 /** 跟读完成页：只展示当次会话结果，返回与「回到首页」都会清理中间页面。 */
 class ShadowingResultActivity : UpNavigableActivity() {
@@ -49,6 +50,8 @@ class ShadowingResultActivity : UpNavigableActivity() {
                 goHome()
             }
         })
+        findViewById<MaterialButton>(R.id.retryButton).setOnClickListener { retry() }
+        findViewById<MaterialButton>(R.id.homeButton).setOnClickListener { goHome() }
         render(result)
     }
 
@@ -64,6 +67,18 @@ class ShadowingResultActivity : UpNavigableActivity() {
 
     private fun render(result: ShadowingResult) {
         // T4/T5 继续填充评分与最高/最低选段。
+    }
+
+    private fun retry() {
+        if (navigating) return
+        navigating = true
+        val intent = when (val current = source) {
+            is ShadowingSource.AssetLesson -> ShadowingActivity.newIntent(this, current.lessonId)
+            is ShadowingSource.RemoteItem ->
+                ShadowingActivity.newIntentForRemoteResume(this, current.itemId)
+        }
+        startActivity(intent)
+        finish()
     }
 
     private fun goHome() {
