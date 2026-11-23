@@ -52,6 +52,11 @@
             android:label="@string/shadowing_title" />
 
         <activity
+            android:name=".ui.shadowing.ShadowingResultActivity"
+            android:exported="false"
+            android:label="@string/shadowing_result_title" />
+
+        <activity
             android:name=".ui.history.HistoryActivity"
             android:exported="false"
             android:label="@string/history_title" />

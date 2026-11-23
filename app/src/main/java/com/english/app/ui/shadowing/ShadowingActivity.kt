@@ -47,7 +47,6 @@ import com.english.app.domain.pronunciation.NormalizedSentence
 import com.english.app.domain.pronunciation.ScoreBand
 import com.english.app.domain.pronunciation.SentenceWordHighlighter
 import com.english.app.domain.pronunciation.WordScoreView
-import com.english.app.ui.common.ConfettiView
 import com.english.app.ui.common.StateView
 import com.english.app.ui.common.UpNavigableActivity
 import com.google.android.material.button.MaterialButton
@@ -92,7 +91,6 @@ class ShadowingActivity : UpNavigableActivity() {
     private lateinit var nextButton: MaterialButton
     private lateinit var errorText: TextView
     private lateinit var settingsButton: Button
-    private lateinit var confettiView: ConfettiView
     private lateinit var scorePanel: View
     private lateinit var scoreSentenceText: TextView
     private lateinit var scoreBandText: TextView
@@ -106,6 +104,7 @@ class ShadowingActivity : UpNavigableActivity() {
     private var longPressArmed = false
     private var startedByLongPress = false
     private var handoffToDetail = false
+    private var resultLaunched = false
 
     private val longPressRunnable = Runnable {
         longPressArmed = true
@@ -147,7 +146,6 @@ class ShadowingActivity : UpNavigableActivity() {
         nextButton = findViewById(R.id.nextButton)
         errorText = findViewById(R.id.errorText)
         settingsButton = findViewById(R.id.settingsButton)
-        confettiView = findViewById(R.id.confettiView)
         scorePanel = findViewById(R.id.scorePanel)
         scoreSentenceText = findViewById(R.id.scoreSentenceText)
         scoreBandText = findViewById(R.id.scoreBandText)
@@ -204,12 +202,14 @@ class ShadowingActivity : UpNavigableActivity() {
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.completionEvent.collect { completed ->
-                    if (!completed) return@collect
+                viewModel.completionResult.collect { result ->
+                    if (result == null || resultLaunched) return@collect
+                    resultLaunched = true
                     viewModel.onCompletionHandled()
-                    confettiView.play {
-                        if (!isFinishing) finish()
-                    }
+                    startActivity(
+                        ShadowingResultActivity.newIntent(this@ShadowingActivity, source, result),
+                    )
+                    finish()
                 }
             }
         }
@@ -257,7 +257,6 @@ class ShadowingActivity : UpNavigableActivity() {
 
     override fun onStop() {
         super.onStop()
-        confettiView.cancel()
         recordButton.removeCallbacks(longPressRunnable)
         // 仅「详情页 -> 跟读页」的交接场景在退出时不暂停，由详情页 onStart 重新 prepare 并续播。
         if (!isFinishing || !handoffToDetail) viewModel.onScreenStopped()
