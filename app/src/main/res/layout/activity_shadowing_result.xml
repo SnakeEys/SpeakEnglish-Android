@@ -10,6 +10,20 @@
         android:orientation="vertical"
         android:padding="24dp">
 
+        <FrameLayout
+            android:id="@+id/resultAnimationArea"
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:clipChildren="false">
+
+            <com.english.app.ui.common.ConfettiView
+                android:id="@+id/resultConfetti"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="invisible" />
+
+        </FrameLayout>
+
         <TextView
             android:id="@+id/completionTitle"
             android:layout_width="match_parent"

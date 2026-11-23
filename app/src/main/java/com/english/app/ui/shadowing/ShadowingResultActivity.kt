@@ -9,6 +9,7 @@ import com.english.app.R
 import com.english.app.domain.model.ShadowingSource
 import com.english.app.domain.shadowing.ShadowingResult
 import com.english.app.domain.shadowing.ShadowingScoredSegment
+import com.english.app.ui.common.ConfettiView
 import com.english.app.ui.common.UpNavigableActivity
 import com.english.app.ui.home.HomeActivity
 
@@ -17,6 +18,8 @@ class ShadowingResultActivity : UpNavigableActivity() {
 
     private lateinit var source: ShadowingSource
     private lateinit var result: ShadowingResult
+    private var resultConfetti: ConfettiView? = null
+    private var animationStarted = false
     private var navigating = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,12 +35,31 @@ class ShadowingResultActivity : UpNavigableActivity() {
         setContentView(R.layout.activity_shadowing_result)
         findViewById<TextView>(R.id.completionTitle).text =
             getString(R.string.shadowing_result_title)
+        val confetti = findViewById<ConfettiView>(R.id.resultConfetti)
+        resultConfetti = confetti
+        if (savedInstanceState?.getBoolean(KEY_ANIMATION_STARTED) != true) {
+            confetti.post {
+                if (isFinishing) return@post
+                animationStarted = true
+                confetti.play(RESULT_ANIMATION_MS)
+            }
+        }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 goHome()
             }
         })
         render(result)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(KEY_ANIMATION_STARTED, animationStarted)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        resultConfetti?.cancel()
     }
 
     private fun render(result: ShadowingResult) {
@@ -99,6 +121,8 @@ class ShadowingResultActivity : UpNavigableActivity() {
     }
 
     companion object {
+        private const val RESULT_ANIMATION_MS = 2_000L
+        private const val KEY_ANIMATION_STARTED = "animation_started"
         private const val EXTRA_SOURCE_KIND = "extra_source_kind"
         private const val EXTRA_SOURCE_ID = "extra_source_id"
         private const val EXTRA_TOTAL_SEGMENTS = "extra_total_segments"
