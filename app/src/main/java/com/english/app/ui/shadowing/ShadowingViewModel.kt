@@ -293,7 +293,16 @@ class ShadowingViewModel(
         startSegment()
     }
 
-    fun onSegmentSelected(index: Int) {}
+    fun onSegmentSelected(index: Int) {
+        if (mutableState.value !is ShadowingUiState.Segment) return
+        if (index !in segments.indices) return
+        if (index == currentIndex) return
+        cancelRecordingAndPlayback()
+        pendingResumeMs = null
+        currentIndex = index
+        sessionRecorder.savePosition(index, segments[index].startMs)
+        startSegment()
+    }
 
     fun onPrevious() {
         val current = mutableState.value as? ShadowingUiState.Segment ?: return
