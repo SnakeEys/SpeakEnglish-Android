@@ -73,6 +73,7 @@ sealed interface ShadowingUiState {
         val errorTextRes: Int?,
         val permissionDenied: Boolean,
         val scoring: ScoringUi = ScoringUi.Idle,
+        val segments: List<SegmentUi> = emptyList(),
     ) : ShadowingUiState
 }
 
@@ -397,6 +398,7 @@ class ShadowingViewModel(
                         stage = ShadowingStage.AWAITING,
                         errorTextRes = null,
                         permissionDenied = false,
+                        segments = segmentItems(),
                     )
                     startSegment()
                 }
@@ -651,6 +653,13 @@ class ShadowingViewModel(
                 it.status == PlaybackStatus.COMPLETED || it.status == PlaybackStatus.ERROR
             }
         }
+    }
+
+    private fun segmentItems(): List<SegmentUi> =
+        SegmentOverviews.build(segments, sessionRecorder.completedIndices)
+
+    private fun publishSegments() {
+        updateSegment { it.copy(segments = segmentItems()) }
     }
 
     private fun currentStage(): ShadowingStage? {
