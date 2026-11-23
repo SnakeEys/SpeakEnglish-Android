@@ -293,6 +293,8 @@ class ShadowingViewModel(
         startSegment()
     }
 
+    fun onSegmentSelected(index: Int) {}
+
     fun onPrevious() {
         val current = mutableState.value as? ShadowingUiState.Segment ?: return
         if (current.stage == ShadowingStage.ALL_DONE) return

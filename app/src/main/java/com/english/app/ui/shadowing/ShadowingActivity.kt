@@ -34,6 +34,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.english.app.R
 import com.english.app.data.pronunciation.ModelState
 import com.english.app.domain.model.ShadowingSource
@@ -77,6 +79,7 @@ class ShadowingActivity : UpNavigableActivity() {
     private lateinit var actionBar: View
     private lateinit var stateView: StateView
     private lateinit var progressText: TextView
+    private lateinit var selectSegmentButton: MaterialButton
     private lateinit var sentenceText: TextView
     private lateinit var demoStatusText: TextView
     private lateinit var micHintText: TextView
@@ -127,6 +130,7 @@ class ShadowingActivity : UpNavigableActivity() {
         actionBar = findViewById(R.id.actionBar)
         stateView = findViewById(R.id.stateView)
         progressText = findViewById(R.id.progressText)
+        selectSegmentButton = findViewById(R.id.selectSegmentButton)
         sentenceText = findViewById(R.id.sentenceText)
         demoStatusText = findViewById(R.id.demoStatusText)
         micHintText = findViewById(R.id.micHintText)
@@ -153,6 +157,7 @@ class ShadowingActivity : UpNavigableActivity() {
             insets
         }
 
+        selectSegmentButton.setOnClickListener { showSegmentDialog() }
         replayDemoButton.setOnClickListener { viewModel.onReplayDemo() }
         replayRecordingButton.setOnClickListener { viewModel.onReplayRecording() }
         nextButton.setOnClickListener { viewModel.onNext() }
@@ -272,6 +277,31 @@ class ShadowingActivity : UpNavigableActivity() {
         }
     }
 
+    private fun showSegmentDialog() {
+        val state = viewModel.state.value as? ShadowingUiState.Segment ?: return
+        var selected = state.index
+        val dialogView = layoutInflater.inflate(R.layout.dialog_segment_select, null)
+        val list = dialogView.findViewById<RecyclerView>(R.id.segmentSelectList)
+        val layoutManager = LinearLayoutManager(this)
+        val adapter = SegmentSelectAdapter { selected = it }
+        list.layoutManager = layoutManager
+        list.adapter = adapter
+        adapter.submit(state.segments, state.index)
+        layoutManager.scrollToPositionWithOffset(state.index, 0)
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.shadowing_segment_dialog_title)
+            .setView(dialogView)
+            .setPositiveButton(R.string.shadowing_segment_dialog_confirm) { _, _ ->
+                viewModel.onSegmentSelected(selected)
+            }
+            .setNegativeButton(R.string.shadowing_segment_dialog_cancel, null)
+            .create()
+        dialog.setCanceledOnTouchOutside(false)
+        dialog.setCancelable(false)
+        dialog.show()
+    }
+
     private fun startRecordingWithPermission() {
         val granted = ContextCompat.checkSelfPermission(
             this,
@@ -338,6 +368,7 @@ class ShadowingActivity : UpNavigableActivity() {
             state.index + 1,
             state.total,
         )
+        selectSegmentButton.isEnabled = state.stage != ShadowingStage.ALL_DONE
 
         sentenceText.visibility = View.VISIBLE
         val words = (state.scoring as? ScoringUi.Scored)?.value?.words.orEmpty()
