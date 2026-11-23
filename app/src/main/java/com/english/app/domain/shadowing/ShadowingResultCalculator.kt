@@ -26,12 +26,35 @@ object ShadowingResultCalculator {
             .average()
             .roundToInt()
             .coerceIn(0, 100)
+        val scored = valid.map { (index, score) ->
+            ShadowingScoredSegment(
+                index = index,
+                text = segments[index].text,
+                score = score,
+            )
+        }
+        val highest = scored.reduce { best, candidate ->
+            when {
+                candidate.score > best.score -> candidate
+                candidate.score == best.score &&
+                    candidate.text.length > best.text.length -> candidate
+                else -> best
+            }
+        }
+        val lowest = scored.reduce { worst, candidate ->
+            when {
+                candidate.score < worst.score -> candidate
+                candidate.score == worst.score &&
+                    candidate.text.length > worst.text.length -> candidate
+                else -> worst
+            }
+        }
         return ShadowingResult(
             overallScore = overall,
             totalSegments = segments.size,
             scoredSegments = valid.size,
-            highest = null,
-            lowest = null,
+            highest = highest,
+            lowest = lowest,
         )
     }
 }

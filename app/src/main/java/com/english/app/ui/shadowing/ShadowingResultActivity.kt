@@ -25,6 +25,11 @@ class ShadowingResultActivity : UpNavigableActivity() {
     private lateinit var scoreText: TextView
     private lateinit var coverageText: TextView
     private lateinit var noScoreText: TextView
+    private lateinit var bestWorstBlock: View
+    private lateinit var highestLabel: TextView
+    private lateinit var highestText: TextView
+    private lateinit var lowestLabel: TextView
+    private lateinit var lowestText: TextView
     private var resultConfetti: ConfettiView? = null
     private var animationStarted = false
     private var navigating = false
@@ -46,6 +51,11 @@ class ShadowingResultActivity : UpNavigableActivity() {
         scoreText = findViewById(R.id.scoreText)
         coverageText = findViewById(R.id.coverageText)
         noScoreText = findViewById(R.id.noScoreText)
+        bestWorstBlock = findViewById(R.id.bestWorstBlock)
+        highestLabel = findViewById(R.id.highestLabel)
+        highestText = findViewById(R.id.highestText)
+        lowestLabel = findViewById(R.id.lowestLabel)
+        lowestText = findViewById(R.id.lowestText)
         val confetti = findViewById<ConfettiView>(R.id.resultConfetti)
         resultConfetti = confetti
         if (savedInstanceState?.getBoolean(KEY_ANIMATION_STARTED) != true) {
@@ -89,6 +99,23 @@ class ShadowingResultActivity : UpNavigableActivity() {
                     result.totalSegments,
                 )
             }
+        }
+        val highest = result.highest
+        val lowest = result.lowest
+        bestWorstBlock.isVisible = highest != null && lowest != null
+        if (highest != null) {
+            highestLabel.text = getString(
+                R.string.shadowing_result_high_format,
+                highest.score,
+            )
+            highestText.text = highest.text
+        }
+        if (lowest != null) {
+            lowestLabel.text = getString(
+                R.string.shadowing_result_low_format,
+                lowest.score,
+            )
+            lowestText.text = lowest.text
         }
     }
 

@@ -26,16 +26,67 @@ class ShadowingResultCalculatorTest {
             mapOf(0 to 80, 1 to 90, 2 to 70),
         )
 
-        assertEquals(
-            ShadowingResult(
-                overallScore = 80,
-                totalSegments = 3,
-                scoredSegments = 3,
-                highest = null,
-                lowest = null,
-            ),
-            result,
+        assertEquals(80, result.overallScore)
+        assertEquals(3, result.totalSegments)
+        assertEquals(3, result.scoredSegments)
+    }
+
+    @Test
+    fun calculate_singleScore_highestAndLowestSame() {
+        val result = ShadowingResultCalculator.calculate(
+            segmentsOf("only"),
+            mapOf(0 to 80),
         )
+
+        val expected = ShadowingScoredSegment(0, "only", 80)
+        assertEquals(expected, result.highest)
+        assertEquals(expected, result.lowest)
+    }
+
+    @Test
+    fun calculate_tiedScore_prefersLongest() {
+        val result = ShadowingResultCalculator.calculate(
+            segmentsOf("short", "much longer"),
+            mapOf(0 to 80, 1 to 80),
+        )
+
+        val longest = ShadowingScoredSegment(1, "much longer", 80)
+        assertEquals(longest, result.highest)
+        assertEquals(longest, result.lowest)
+    }
+
+    @Test
+    fun calculate_tiedScoreAndLength_prefersEarlierIndex() {
+        val result = ShadowingResultCalculator.calculate(
+            segmentsOf("aa", "bb"),
+            mapOf(0 to 80, 1 to 80),
+        )
+
+        val earlier = ShadowingScoredSegment(0, "aa", 80)
+        assertEquals(earlier, result.highest)
+        assertEquals(earlier, result.lowest)
+    }
+
+    @Test
+    fun calculate_lowestTie_prefersLongestThenEarlier() {
+        val result = ShadowingResultCalculator.calculate(
+            segmentsOf("best", "lowLong", "lowLong", "other"),
+            mapOf(0 to 90, 1 to 50, 2 to 50, 3 to 80),
+        )
+
+        assertEquals(ShadowingScoredSegment(1, "lowLong", 50), result.lowest)
+    }
+
+    @Test
+    fun calculate_allEqualScoreAndLength_bothPickFirst() {
+        val result = ShadowingResultCalculator.calculate(
+            segmentsOf("aaa", "bbb", "ccc"),
+            mapOf(0 to 70, 1 to 70, 2 to 70),
+        )
+
+        val first = ShadowingScoredSegment(0, "aaa", 70)
+        assertEquals(first, result.highest)
+        assertEquals(first, result.lowest)
     }
 
     @Test
@@ -83,13 +134,17 @@ class ShadowingResultCalculatorTest {
         assertEquals(1, result.scoredSegments)
     }
 
-    private fun segments(count: Int): List<ShadowingSegment> = List(count) { index ->
-        ShadowingSegment(
-            id = "s$index",
-            text = "segment $index",
-            audio = MediaSource.Asset("audio/demo.mp3"),
-            startMs = index * 1_000L,
-            endMs = (index + 1) * 1_000L,
-        )
-    }
+    private fun segments(count: Int): List<ShadowingSegment> =
+        segmentsOf(*Array(count) { "segment $it" })
+
+    private fun segmentsOf(vararg texts: String): List<ShadowingSegment> =
+        texts.mapIndexed { index, text ->
+            ShadowingSegment(
+                id = "s$index",
+                text = text,
+                audio = MediaSource.Asset("audio/demo.mp3"),
+                startMs = index * 1_000L,
+                endMs = (index + 1) * 1_000L,
+            )
+        }
 }
