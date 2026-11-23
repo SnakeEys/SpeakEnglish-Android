@@ -3,8 +3,10 @@ package com.english.app.ui.shadowing
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.core.view.isVisible
 import com.english.app.R
 import com.english.app.domain.model.ShadowingSource
 import com.english.app.domain.shadowing.ShadowingResult
@@ -19,6 +21,10 @@ class ShadowingResultActivity : UpNavigableActivity() {
 
     private lateinit var source: ShadowingSource
     private lateinit var result: ShadowingResult
+    private lateinit var scoreBlock: View
+    private lateinit var scoreText: TextView
+    private lateinit var coverageText: TextView
+    private lateinit var noScoreText: TextView
     private var resultConfetti: ConfettiView? = null
     private var animationStarted = false
     private var navigating = false
@@ -36,6 +42,10 @@ class ShadowingResultActivity : UpNavigableActivity() {
         setContentView(R.layout.activity_shadowing_result)
         findViewById<TextView>(R.id.completionTitle).text =
             getString(R.string.shadowing_result_title)
+        scoreBlock = findViewById(R.id.scoreBlock)
+        scoreText = findViewById(R.id.scoreText)
+        coverageText = findViewById(R.id.coverageText)
+        noScoreText = findViewById(R.id.noScoreText)
         val confetti = findViewById<ConfettiView>(R.id.resultConfetti)
         resultConfetti = confetti
         if (savedInstanceState?.getBoolean(KEY_ANIMATION_STARTED) != true) {
@@ -66,7 +76,20 @@ class ShadowingResultActivity : UpNavigableActivity() {
     }
 
     private fun render(result: ShadowingResult) {
-        // T4/T5 继续填充评分与最高/最低选段。
+        val overall = result.overallScore
+        scoreBlock.isVisible = overall != null
+        noScoreText.isVisible = overall == null
+        if (overall != null) {
+            scoreText.text = getString(R.string.shadowing_result_score_format, overall)
+            coverageText.isVisible = result.scoredSegments < result.totalSegments
+            if (coverageText.isVisible) {
+                coverageText.text = getString(
+                    R.string.shadowing_result_coverage_format,
+                    result.scoredSegments,
+                    result.totalSegments,
+                )
+            }
+        }
     }
 
     private fun retry() {

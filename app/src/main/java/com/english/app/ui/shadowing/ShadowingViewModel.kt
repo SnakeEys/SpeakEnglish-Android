@@ -47,6 +47,7 @@ import com.english.app.domain.pronunciation.NormalizedSentence
 import com.english.app.domain.pronunciation.SentenceNormalizer
 import com.english.app.domain.pronunciation.WavDecoder
 import com.english.app.domain.shadowing.ShadowingResult
+import com.english.app.domain.shadowing.ShadowingResultCalculator
 import com.english.app.ui.common.messageRes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -142,6 +143,7 @@ class ShadowingViewModel(
     )
 
     private var segments: List<ShadowingSegment> = emptyList()
+    private val sessionScores = LinkedHashMap<Int, Int>()
     private var currentIndex = 0
     private var pendingResumeMs: Long? = null
     private var currentRecording: RecordingResult? = null
@@ -379,12 +381,9 @@ class ShadowingViewModel(
             withContext(NonCancellable + Dispatchers.IO) {
                 sessionRecorder.completeArticle(lastIndex)
             }
-            mutableCompletion.value = ShadowingResult(
-                overallScore = null,
-                totalSegments = segments.size,
-                scoredSegments = 0,
-                highest = null,
-                lowest = null,
+            mutableCompletion.value = ShadowingResultCalculator.calculate(
+                segments,
+                sessionScores,
             )
         }
     }
@@ -627,6 +626,7 @@ class ShadowingViewModel(
                 }
                 persistScore(index, outcome.sentence)
                 sessionRecorder.markCompleted(index, CompletionMode.SCORE)
+                sessionScores[index] = outcome.sentence.sentenceScore
                 publishSegments()
             }
         }
