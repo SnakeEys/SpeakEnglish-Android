@@ -69,9 +69,17 @@
 |---|---|---|
 | 2.2.0 | [versions/2.2.x/2.2.0-segment-select-and-completion-check.md](versions/2.2.x/2.2.0-segment-select-and-completion-check.md) | 跟读选段弹窗、任意跳转、结束前逐段完成校验、双模式完成判定、`library.db` v4；A-1–A-8 与设备证据 |
 
+## 2.3.x 定版快照
+
+2.3.0 无独立入库的验收证据文档，结论与证据清单写在计划 §实现结论与准出证据；原始截图、UI XML 与拉取的 DB 快照在 `docs/evidence/2.3.0/`（被 `.gitignore` 忽略，不入库）。下表文件是 2.3.x 的**唯一副本**（计划源文件已从 `docs/plan/` 移入本目录，不保留重复文件）。
+
+| 版本 | 归档文档 | 内容 |
+|---|---|---|
+| 2.3.0 | [versions/2.3.x/2.3.0-shadowing-result-page.md](versions/2.3.x/2.3.0-shadowing-result-page.md) | 跟读完成页、2 秒礼花、奖杯与双按钮、整篇评分、最高/最低选段、当次会话评分；A-1–A-9 与设备证据 |
+
 跨版本契约（`AudioPlayer.currentPositionMs()`）的唯一定义点保留在 1.2.0 计划「3.3 位置采样与 LRC 高亮」；M1/M2 归档计划不改写，引用关系以本文索引为准。
 
-当前无进行中计划；`2.3.0`–`2.5.0` 计划位于 `docs/plan/`。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x、2.2.x），roadmap 与 bug-report 等长期文档不归档（见上表）。
+当前无进行中计划；`2.4.0`–`2.5.0` 计划位于 `docs/plan/`。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x、2.2.x、2.3.x），roadmap 与 bug-report 等长期文档不归档（见上表）。
 
 ## 变更记录
 
@@ -90,3 +98,4 @@
 | 2026-11-22 | 归档 2.x | 新增 2.0.x/2.1.x 定版快照：四个计划自 `docs/plan/` 移入并更名（唯一副本），同步相对链接与跨计划引用；证据仍留 `docs/evidence/`（gitignore），未归档 roadmap/bug-report/README |
 | 2026-11-23 | 2.2.0 暂不归档 | 2.2.0 代码与自动化完成，但无设备导致验收未覆盖；计划保留在 `docs/plan/`，索引的「当前进行中计划」改指该文件，待设备验收补齐后再归档 |
 | 2026-11-23 | 归档 2.2.x | 设备验收补齐后新增 2.2.x 分组：2.2.0 计划自 `docs/plan/` 移入（唯一副本），同步上级文档相对链接；索引恢复「当前无进行中计划」并注明 2.3.0–2.5.0 仍在 `docs/plan/` |
+| 2026-11-23 | 归档 2.3.x | 2.3.0 完成并验收后新增 2.3.x 分组：计划自 `docs/plan/` 移入（唯一副本），同步上级文档相对链接；索引注明 2.4.0–2.5.0 仍在 `docs/plan/` |
