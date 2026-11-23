@@ -7,11 +7,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.os.Bundle
 import android.provider.Settings
 import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.util.AndroidRuntimeException
 import android.util.TypedValue
 import android.view.Menu
@@ -99,6 +101,7 @@ class ShadowingActivity : UpNavigableActivity() {
     private var modelRing: CircularProgressIndicator? = null
     private var modelActionView: View? = null
     private var shownPrompt: ScoringPrompt? = null
+    private var shownFinishPrompt: List<IncompleteSegment>? = null
 
     private var longPressArmed = false
     private var startedByLongPress = false
@@ -225,6 +228,19 @@ class ShadowingActivity : UpNavigableActivity() {
                 }
             }
         }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.finishPrompt.collect { missing ->
+                    if (missing == null) {
+                        shownFinishPrompt = null
+                        return@collect
+                    }
+                    if (missing == shownFinishPrompt) return@collect
+                    shownFinishPrompt = missing
+                    showFinishPrompt(missing)
+                }
+            }
+        }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -275,6 +291,47 @@ class ShadowingActivity : UpNavigableActivity() {
                 // 厂商壳层拒绝启动该设置页；尝试下一个候选。
             }
         }
+    }
+
+    private fun showFinishPrompt(missing: List<IncompleteSegment>) {
+        val builder = SpannableStringBuilder(
+            getString(R.string.shadowing_finish_incomplete_hint),
+        ).append("\n\n")
+        missing.forEachIndexed { position, item ->
+            val start = builder.length
+            builder.append(getString(R.string.shadowing_segment_index_format, item.index + 1))
+            val end = builder.length
+            builder.setSpan(
+                StyleSpan(Typeface.BOLD),
+                start,
+                end,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+            builder.setSpan(
+                ForegroundColorSpan(
+                    ContextCompat.getColor(this, R.color.answer_wrong),
+                ),
+                start,
+                end,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+            builder.append("\n").append(item.text)
+            if (position != missing.lastIndex) builder.append("\n\n")
+        }
+        val dialogView = layoutInflater.inflate(R.layout.dialog_incomplete_segments, null)
+        dialogView.findViewById<TextView>(R.id.incompleteSegmentsText).text = builder
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.shadowing_finish_incomplete_title)
+            .setView(dialogView)
+            .setPositiveButton(R.string.shadowing_finish_incomplete_confirm) { _, _ ->
+                viewModel.confirmFinish()
+            }
+            .setNegativeButton(R.string.shadowing_finish_incomplete_cancel) { _, _ ->
+                viewModel.dismissFinishPrompt()
+            }
+            .setOnCancelListener { viewModel.dismissFinishPrompt() }
+            .show()
     }
 
     private fun showSegmentDialog() {
@@ -429,7 +486,7 @@ class ShadowingActivity : UpNavigableActivity() {
         previousButton.isEnabled = ShadowingNavigation.canGoPrevious(state.index) &&
             state.stage != ShadowingStage.ALL_DONE
         nextButton.isEnabled = if (state.index == state.total - 1) {
-            state.stage == ShadowingStage.RECORDED
+            state.stage == ShadowingStage.RECORDED && state.scoring != ScoringUi.Scoring
         } else {
             state.stage != ShadowingStage.ALL_DONE
         }

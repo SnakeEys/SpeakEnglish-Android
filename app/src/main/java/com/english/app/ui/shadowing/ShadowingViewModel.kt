@@ -31,10 +31,12 @@ import com.english.app.data.recorder.VoiceRecorder
 import com.english.app.data.settings.PronSettings
 import com.english.app.data.shadowing.ShadowingLoadError
 import com.english.app.data.shadowing.ShadowingLoadResult
+import com.english.app.domain.model.CompletionMode
 import com.english.app.domain.model.MediaSource
 import com.english.app.domain.model.SegmentScore
 import com.english.app.domain.model.ShadowingSegment
 import com.english.app.domain.model.ShadowingSource
+import com.english.app.domain.progress.SegmentCompletionRules
 import com.english.app.domain.progress.ShadowingNavigation
 import com.english.app.domain.progress.ShadowingProgressRules
 import com.english.app.domain.progress.ShadowingResume
@@ -78,6 +80,9 @@ sealed interface ShadowingUiState {
 }
 
 enum class ShadowingStage { DEMO_PLAYING, AWAITING, RECORDING, RECORDED, REPLAYING, ALL_DONE }
+
+/** 结束前提示用的未完成选段；文本随提示一起定格，避免弹窗期间列表变化。 */
+data class IncompleteSegment(val index: Int, val text: String)
 
 /** 当前句的评分展示状态；[ScoringUi.Scored] 只带归一化结果，不带原始 JSON。 */
 sealed interface ScoringUi {
@@ -151,6 +156,8 @@ class ShadowingViewModel(
     val prompt: StateFlow<ScoringPrompt?> = mutablePrompt.asStateFlow()
     private val mutableCompletion = MutableStateFlow(false)
     val completionEvent: StateFlow<Boolean> = mutableCompletion.asStateFlow()
+    private val mutableFinishPrompt = MutableStateFlow<List<IncompleteSegment>?>(null)
+    val finishPrompt: StateFlow<List<IncompleteSegment>?> = mutableFinishPrompt.asStateFlow()
     private var completionJob: Job? = null
     private var promptSeen = false
     private var scoringJob: Job? = null
@@ -235,6 +242,13 @@ class ShadowingViewModel(
         currentRecording = result
         updateSegment { it.copy(stage = ShadowingStage.RECORDED, errorTextRes = null) }
         sessionRecorder.recordingSucceeded(currentIndex)
+        SegmentCompletionRules.recordingCompletionMode(
+            scoringEnabled = settings.scoringEnabled,
+            scoringAvailable = scoringAvailable(),
+        )?.let { mode ->
+            sessionRecorder.markCompleted(currentIndex, mode)
+            publishSegments()
+        }
         maybeScore()
     }
 
@@ -319,13 +333,33 @@ class ShadowingViewModel(
         if (current.stage == ShadowingStage.ALL_DONE) return
         if (ShadowingNavigation.isLast(currentIndex, segments.size)) {
             if (current.stage != ShadowingStage.RECORDED) return
-            completeArticle()
+            if (current.scoring == ScoringUi.Scoring) return
+            val missing = SegmentCompletionRules.missingIndices(
+                totalSegments = segments.size,
+                completedIndices = sessionRecorder.completedIndices,
+            )
+            if (missing.isEmpty()) {
+                completeArticle()
+            } else {
+                mutableFinishPrompt.value = missing.map {
+                    IncompleteSegment(it, segments[it].text)
+                }
+            }
             return
         }
         cancelRecordingAndPlayback()
         currentIndex += 1
         sessionRecorder.savePosition(currentIndex, segments[currentIndex].startMs)
         startSegment()
+    }
+
+    fun confirmFinish() {
+        mutableFinishPrompt.value = null
+        completeArticle()
+    }
+
+    fun dismissFinishPrompt() {
+        mutableFinishPrompt.value = null
     }
 
     /** 一次性完成事件：Activity 播放动画前调用，防止重建重复播放。 */
@@ -336,6 +370,7 @@ class ShadowingViewModel(
     /** 先落库完成标记（不可取消），再发布完成事件；动画播放时数据已可查询。 */
     private fun completeArticle() {
         if (completionJob?.isActive == true) return
+        mutableFinishPrompt.value = null
         cancelRecordingAndPlayback()
         updateSegment { it.copy(stage = ShadowingStage.ALL_DONE, errorTextRes = null) }
         val lastIndex = currentIndex
@@ -567,7 +602,11 @@ class ShadowingViewModel(
         }
         if (currentRecording?.file != recording.file) return
         when (outcome) {
-            null -> updateSegment { it.copy(scoring = ScoringUi.Unavailable) }
+            null -> {
+                updateSegment { it.copy(scoring = ScoringUi.Unavailable) }
+                sessionRecorder.markCompleted(index, CompletionMode.RECORD)
+                publishSegments()
+            }
             is NormalizedOutcome.Invalid ->
                 updateSegment { it.copy(scoring = ScoringUi.Invalid(outcome.reason)) }
             is NormalizedOutcome.Scored -> {
@@ -580,6 +619,8 @@ class ShadowingViewModel(
                     )
                 }
                 persistScore(index, outcome.sentence)
+                sessionRecorder.markCompleted(index, CompletionMode.SCORE)
+                publishSegments()
             }
         }
     }
@@ -601,6 +642,8 @@ class ShadowingViewModel(
             )
         }
     }
+
+    private fun scoringAvailable(): Boolean = !lowRam && models.assessor() != null
 
     private fun maybeAskEnable() {
         if (promptSeen) return
