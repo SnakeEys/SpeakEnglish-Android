@@ -92,7 +92,7 @@
 | 版本 | 归档文档 | 内容 |
 |---|---|---|
 | 2.5.0 | [versions/2.5.x/2.5.0-history-filter-and-progress.md](versions/2.5.x/2.5.0-history-filter-and-progress.md) | 跟读记录筛选页、月历着色与当天明细、当月统计、首页/历史选段进度、刷新图标；A-1–A-11 与设备证据 |
-| 2.5.1 | [versions/2.5.x/2.5.1-mine-cards-and-heatmap.md](versions/2.5.x/2.5.1-mine-cards-and-heatmap.md) | 「我的」卡片标题与内间距、强度图日号文本与空白格描边、跟读/完成双维度档位与三态双色、两行三态图例；A-1–A-12 与设备证据 |
+| 2.5.1 | [versions/2.5.x/2.5.1-mine-cards-and-heatmap.md](versions/2.5.x/2.5.1-mine-cards-and-heatmap.md) | 「我的」卡片标题与内间距、强度图日号文本与空白格描边、跟读/完成双维度档位与三态双色、单行双组图例；A-1–A-12 与设备证据 |
 
 跨版本契约（`AudioPlayer.currentPositionMs()`）的唯一定义点保留在 1.2.0 计划「3.3 位置采样与 LRC 高亮」；M1/M2 归档计划不改写，引用关系以本文索引为准。
 

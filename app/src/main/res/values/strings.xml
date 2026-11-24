@@ -96,11 +96,8 @@
     <string name="mine_recent_empty">暂无可继续的跟读记录</string>
     <string name="mine_more">更多</string>
     <string name="mine_month_format">%1$d 年 %2$d 月</string>
-    <string name="mine_heat_less">少</string>
-    <string name="mine_heat_more">多</string>
-    <string name="mine_legend_recorded">跟读次数</string>
-    <string name="mine_legend_completed">已完成文章</string>
-    <string name="mine_legend_empty">无记录</string>
+    <string name="mine_legend_recorded">跟读中</string>
+    <string name="mine_legend_completed">已完成</string>
     <string name="mine_weekday_mon">一</string>
     <string name="mine_weekday_tue">二</string>
     <string name="mine_weekday_wed">三</string>
