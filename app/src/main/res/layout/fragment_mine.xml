@@ -221,28 +221,28 @@
                             android:layout_width="12dp"
                             android:layout_height="12dp"
                             android:layout_marginStart="6dp"
-                            android:background="@drawable/bg_practice_heat_cell"
+                            android:background="@drawable/bg_heat_legend_swatch"
                             android:backgroundTint="@color/practice_heat_1" />
 
                         <View
                             android:layout_width="12dp"
                             android:layout_height="12dp"
                             android:layout_marginStart="4dp"
-                            android:background="@drawable/bg_practice_heat_cell"
+                            android:background="@drawable/bg_heat_legend_swatch"
                             android:backgroundTint="@color/practice_heat_2" />
 
                         <View
                             android:layout_width="12dp"
                             android:layout_height="12dp"
                             android:layout_marginStart="4dp"
-                            android:background="@drawable/bg_practice_heat_cell"
+                            android:background="@drawable/bg_heat_legend_swatch"
                             android:backgroundTint="@color/practice_heat_3" />
 
                         <View
                             android:layout_width="12dp"
                             android:layout_height="12dp"
                             android:layout_marginStart="4dp"
-                            android:background="@drawable/bg_practice_heat_cell"
+                            android:background="@drawable/bg_heat_legend_swatch"
                             android:backgroundTint="@color/practice_heat_4" />
 
                         <TextView
