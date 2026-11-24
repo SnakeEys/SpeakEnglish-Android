@@ -6,7 +6,10 @@ import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import com.english.app.R
 import com.english.app.domain.model.ShadowingSource
 import com.english.app.domain.shadowing.ShadowingResult
@@ -15,6 +18,7 @@ import com.english.app.ui.common.ConfettiView
 import com.english.app.ui.common.UpNavigableActivity
 import com.english.app.ui.home.HomeActivity
 import com.google.android.material.button.MaterialButton
+import kotlin.math.roundToInt
 
 /** 跟读完成页：只展示当次会话结果，返回与「回到首页」都会清理中间页面。 */
 class ShadowingResultActivity : UpNavigableActivity() {
@@ -75,6 +79,12 @@ class ShadowingResultActivity : UpNavigableActivity() {
         // 视觉高度 40dp，外层 48dp 容器承担触控高度，条带点击转发到同一动作。
         findViewById<View>(R.id.retryButtonTouch).setOnClickListener { retry() }
         findViewById<View>(R.id.homeButtonTouch).setOnClickListener { goHome() }
+        val actionsBar = findViewById<View>(R.id.resultActionsBar)
+        ViewCompat.setOnApplyWindowInsetsListener(actionsBar) { view, insets ->
+            val bottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            view.updatePadding(top = dp(8), bottom = dp(8) + bottom)
+            insets
+        }
         render(result)
     }
 
@@ -121,6 +131,8 @@ class ShadowingResultActivity : UpNavigableActivity() {
             lowestText.text = lowest.text
         }
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
 
     private fun retry() {
         if (navigating) return
