@@ -1,7 +1,6 @@
 package com.english.app.ui.history
 
 import android.content.res.ColorStateList
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -14,13 +13,13 @@ import com.english.app.domain.history.HistoryCalendarCell
 import java.text.NumberFormat
 import java.time.LocalDate
 
-/** 42 格月历：可选择日期，选中日期高亮。 */
+/** 42 格月历：有历史日期着色，选中日期高亮，无历史日期仍可点选。 */
 class HistoryCalendarAdapter(
     private val onClick: (LocalDate) -> Unit,
 ) : ListAdapter<HistoryCalendarCell, HistoryCalendarAdapter.ViewHolder>(DIFF_CALLBACK) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val view = LayoutInflater.from(parent.context)
+        val view = android.view.LayoutInflater.from(parent.context)
             .inflate(R.layout.item_history_calendar_day, parent, false)
         return ViewHolder(view)
     }
@@ -39,16 +38,32 @@ class HistoryCalendarAdapter(
             return
         }
 
+        val context = holder.itemView.context
         holder.day.visibility = View.VISIBLE
         holder.day.isClickable = true
         holder.day.text = NumberFormat.getIntegerInstance().format(date.dayOfMonth)
-        holder.day.contentDescription = null
-        if (cell.selected) {
-            holder.day.setBackgroundResource(R.drawable.bg_history_day_selected)
-            holder.day.setTextColor(ContextCompat.getColor(holder.itemView.context, R.color.white))
-        } else {
-            holder.day.background = null
-            holder.day.setTextColor(holder.defaultTextColors)
+        holder.day.contentDescription = context.getString(
+            if (cell.hasHistory) {
+                R.string.history_filter_day_has_history_format
+            } else {
+                R.string.history_filter_day_no_history_format
+            },
+            date.monthValue,
+            date.dayOfMonth,
+        )
+        when {
+            cell.selected -> {
+                holder.day.setBackgroundResource(R.drawable.bg_history_day_selected)
+                holder.day.setTextColor(ContextCompat.getColor(context, R.color.white))
+            }
+            cell.hasHistory -> {
+                holder.day.setBackgroundResource(R.drawable.bg_history_day_has_history)
+                holder.day.setTextColor(holder.defaultTextColors)
+            }
+            else -> {
+                holder.day.background = null
+                holder.day.setTextColor(holder.defaultTextColors)
+            }
         }
         holder.day.setOnClickListener { onClick(date) }
     }
