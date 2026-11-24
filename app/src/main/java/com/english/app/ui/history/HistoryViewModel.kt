@@ -7,6 +7,7 @@ import com.english.app.data.library.LibraryDatabase
 import com.english.app.data.library.LibraryItemStore
 import com.english.app.data.library.LibraryPaging
 import com.english.app.data.progress.articleProgressRepository
+import com.english.app.data.progress.segmentCompletionRepository
 import com.english.app.domain.model.ArticleProgress
 import com.english.app.domain.model.LibraryItem
 import com.english.app.ui.library.LibraryRow
@@ -31,12 +32,14 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
 
     private val store = LibraryItemStore(LibraryDatabase(application))
     private val progressRepository = articleProgressRepository(application)
+    private val completionRepository = segmentCompletionRepository(application)
 
     private val mutableState = MutableStateFlow(HistoryUiState())
     val state: StateFlow<HistoryUiState> = mutableState.asStateFlow()
 
     private var allItems: List<LibraryItem> = emptyList()
     private var progressById: Map<String, ArticleProgress> = emptyMap()
+    private var completedSegmentsById: Map<String, Int> = emptyMap()
     private var inProgressPages = 1
     private var completedPages = 1
 
@@ -45,6 +48,9 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             allItems = withContext(Dispatchers.IO) { store.loadAll() }
             progressById = withContext(Dispatchers.IO) { progressRepository.loadAll() }
+            completedSegmentsById = withContext(Dispatchers.IO) {
+                completionRepository.loadCounts()
+            }
             inProgressPages = 1
             completedPages = 1
             publish()
@@ -84,6 +90,11 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
 
     private fun row(item: LibraryItem): LibraryRow {
         val progress = progressById[item.id]
-        return LibraryRowMapper.from(item, progress, progress?.lastPracticedAtMs)
+        return LibraryRowMapper.from(
+            item = item,
+            progress = progress,
+            practicedAtMs = progress?.lastPracticedAtMs,
+            completedSegments = completedSegmentsById[item.id] ?: 0,
+        )
     }
 }

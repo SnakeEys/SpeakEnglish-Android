@@ -8,6 +8,7 @@ import com.english.app.data.library.LibraryDatabase
 import com.english.app.data.library.LibraryItemStore
 import com.english.app.data.progress.articleProgressRepository
 import com.english.app.data.progress.practiceEventRepository
+import com.english.app.data.progress.segmentCompletionRepository
 import com.english.app.domain.history.HistoryCalendarCell
 import com.english.app.domain.history.HistoryDayLog
 import com.english.app.domain.history.HistoryFilterCalculator
@@ -41,13 +42,14 @@ data class HistoryFilterUiState(
     val canGoNext: Boolean = false,
 )
 
-/** 跟读记录筛选页：年月切换、42 格月历与当天明细。 */
+/** 跟读记录筛选页：年月切换、42 格月历、当天明细与当月统计。 */
 class HistoryFilterViewModel(application: Application) : AndroidViewModel(application) {
 
     private val zone = ZoneId.systemDefault()
     private var month = YearMonth.now(zone)
     private val store = LibraryItemStore(LibraryDatabase(application))
     private val progressRepository = articleProgressRepository(application)
+    private val completionRepository = segmentCompletionRepository(application)
     private val eventRepository = practiceEventRepository(application)
 
     private val mutableState = MutableStateFlow(
@@ -64,6 +66,7 @@ class HistoryFilterViewModel(application: Application) : AndroidViewModel(applic
     private var logsByDay: Map<LocalDate, List<HistoryDayLog>> = emptyMap()
     private var itemsById: Map<String, LibraryItem> = emptyMap()
     private var progressById: Map<String, ArticleProgress> = emptyMap()
+    private var completedCountById: Map<String, Int> = emptyMap()
     private var loadJob: Job? = null
 
     fun reload() {
@@ -115,12 +118,14 @@ class HistoryFilterViewModel(application: Application) : AndroidViewModel(applic
                 LoadSnapshot(
                     items = store.loadAll(),
                     progress = progressRepository.loadAll(),
+                    completedCounts = completionRepository.loadCounts(),
                     events = eventRepository.loadBetween(startMs, endMs),
                 )
             }
             if (month != target) return@launch
             itemsById = snapshot.items.associateBy { it.id }
             progressById = snapshot.progress
+            completedCountById = snapshot.completedCounts
             val visibleIds = itemsById.keys intersect progressById.keys
             logsByDay = HistoryFilterCalculator.dayLogs(snapshot.events, zone)
                 .mapValues { (_, logs) -> logs.filter { it.articleId in visibleIds } }
@@ -154,6 +159,7 @@ class HistoryFilterViewModel(application: Application) : AndroidViewModel(applic
                 item = item,
                 progress = progress,
                 practicedAtMs = log.practicedAtMs,
+                completedSegments = completedCountById[log.articleId] ?: 0,
             )
         }
     }
@@ -168,6 +174,7 @@ class HistoryFilterViewModel(application: Application) : AndroidViewModel(applic
     private data class LoadSnapshot(
         val items: List<LibraryItem>,
         val progress: Map<String, ArticleProgress>,
+        val completedCounts: Map<String, Int>,
         val events: List<PracticeEvent>,
     )
 

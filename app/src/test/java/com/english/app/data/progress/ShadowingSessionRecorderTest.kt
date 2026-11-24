@@ -155,6 +155,9 @@ class ShadowingSessionRecorderTest {
         override fun loadForArticle(articleId: String): List<SegmentCompletion> =
             rows.values.filter { it.articleId == articleId }.sortedBy { it.segmentIndex }
 
+        override fun loadCounts(): Map<String, Int> =
+            rows.values.groupingBy { it.articleId }.eachCount()
+
         override fun markCompleted(completion: SegmentCompletion) {
             rows[completion.articleId to completion.segmentIndex] = completion
         }

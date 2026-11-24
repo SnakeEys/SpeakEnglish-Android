@@ -13,6 +13,8 @@ data class LibraryRow(
     val followable: Boolean,
     val progressState: ShadowingState,
     val practicedAtMs: Long? = null,
+    val completedSegments: Int = 0,
+    val totalSegments: Int = 0,
 )
 
 object LibraryRowMapper {
@@ -20,6 +22,7 @@ object LibraryRowMapper {
         item: LibraryItem,
         progress: ArticleProgress?,
         practicedAtMs: Long? = null,
+        completedSegments: Int = 0,
     ): LibraryRow = LibraryRow(
         item = item,
         displayTitle = LibraryTitle.displayTitle(item.title),
@@ -27,5 +30,7 @@ object LibraryRowMapper {
         followable = item.lrcUrl != null,
         progressState = ShadowingState.of(progress),
         practicedAtMs = practicedAtMs,
+        completedSegments = completedSegments,
+        totalSegments = progress?.totalSegments ?: 0,
     )
 }

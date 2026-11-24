@@ -83,6 +83,15 @@ class SqliteSegmentCompletionStoreTest {
     }
 
     @Test
+    fun loadCounts_groupsByArticle() {
+        store.markCompleted(SegmentCompletion("a1", 0, CompletionMode.SCORE, 10L))
+        store.markCompleted(SegmentCompletion("a1", 1, CompletionMode.RECORD, 20L))
+        store.markCompleted(SegmentCompletion("a2", 0, CompletionMode.SCORE, 30L))
+
+        assertEquals(mapOf("a1" to 2, "a2" to 1), store.loadCounts())
+    }
+
+    @Test
     fun clearForArticle_removesOnlyTargetArticle() {
         store.markCompleted(SegmentCompletion("a1", 0, CompletionMode.SCORE, 10L))
         store.markCompleted(SegmentCompletion("a2", 0, CompletionMode.SCORE, 10L))

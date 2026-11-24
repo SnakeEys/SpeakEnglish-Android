@@ -68,6 +68,19 @@ class LibraryAdapter(
             )
         }
 
+        val showSegmentProgress =
+            row.progressState == ShadowingState.IN_PROGRESS && row.totalSegments > 0
+        holder.segmentProgress.isVisible = showSegmentProgress
+        holder.segmentProgress.text = if (showSegmentProgress) {
+            context.getString(
+                R.string.library_segment_progress_format,
+                row.completedSegments,
+                row.totalSegments,
+            )
+        } else {
+            ""
+        }
+
         val practicedAtMs = row.practicedAtMs
         holder.practicedAt.isVisible = practicedAtMs != null
         holder.practicedAt.text = if (practicedAtMs == null) {
@@ -88,6 +101,7 @@ class LibraryAdapter(
         val date: TextView = view.findViewById(R.id.libraryDate)
         val icon: ImageView = view.findViewById(R.id.libraryFollowableIcon)
         val stateIcon: ImageView = view.findViewById(R.id.libraryStateIcon)
+        val segmentProgress: TextView = view.findViewById(R.id.librarySegmentProgress)
         val practicedAt: TextView = view.findViewById(R.id.libraryPracticedAt)
     }
 

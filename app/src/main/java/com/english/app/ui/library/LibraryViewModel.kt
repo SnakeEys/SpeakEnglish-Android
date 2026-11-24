@@ -13,6 +13,7 @@ import com.english.app.data.library.LibraryPaging
 import com.english.app.data.library.LibraryResult
 import com.english.app.data.library.RemoteLibraryRepository
 import com.english.app.data.progress.articleProgressRepository
+import com.english.app.data.progress.segmentCompletionRepository
 import com.english.app.domain.library.LibrarySorter
 import com.english.app.domain.model.ArticleProgress
 import com.english.app.domain.model.LibraryItem
@@ -47,6 +48,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     private val remoteRepository = RemoteLibraryRepository(application.filesDir)
     private val store = LibraryItemStore(LibraryDatabase(application))
     private val progressRepository = articleProgressRepository(application)
+    private val completionRepository = segmentCompletionRepository(application)
     private val scheduler = LibraryFetchScheduler(
         application.getSharedPreferences(LibraryFetchScheduler.PREFS_NAME, Context.MODE_PRIVATE),
     )
@@ -59,6 +61,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     private var items: List<LibraryItem> = emptyList()
     private var progressById: Map<String, ArticleProgress> = emptyMap()
+    private var completedSegmentsById: Map<String, Int> = emptyMap()
     private var started = false
     private var skippedCount = 0
     private var selectedCategory: String? = null
@@ -75,6 +78,9 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val fromDb = withContext(Dispatchers.IO) { store.loadAll() }
             progressById = withContext(Dispatchers.IO) { progressRepository.loadAll() }
+            completedSegmentsById = withContext(Dispatchers.IO) {
+                completionRepository.loadCounts()
+            }
             val cachedItems = if (fromDb.isNotEmpty()) {
                 fromDb
             } else {
@@ -96,6 +102,9 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     fun reloadProgress() {
         viewModelScope.launch {
             progressById = withContext(Dispatchers.IO) { progressRepository.loadAll() }
+            completedSegmentsById = withContext(Dispatchers.IO) {
+                completionRepository.loadCounts()
+            }
             if (mutableState.value is LibraryUiState.Content) {
                 mutableState.value = contentState()
             }
@@ -174,7 +183,13 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         return LibraryUiState.Content(
             categories = categoryOptions(items),
             selectedCategory = selectedCategory,
-            rows = visible.map { LibraryRowMapper.from(it, progressById[it.id]) },
+            rows = visible.map {
+                LibraryRowMapper.from(
+                    item = it,
+                    progress = progressById[it.id],
+                    completedSegments = completedSegmentsById[it.id] ?: 0,
+                )
+            },
             hasMore = visible.size < filtered.size,
             skippedCount = skippedCount,
             noticeRes = if (stale) R.string.library_stale_notice else null,
