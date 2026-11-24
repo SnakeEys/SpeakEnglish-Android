@@ -1,6 +1,7 @@
 package com.english.app.data.library
 
 import android.content.ContentValues
+import android.database.Cursor
 import com.english.app.domain.model.LibraryItem
 
 /** `library_items` 的读写：整表替换写入、按日期倒序读取。 */
@@ -36,6 +37,21 @@ class LibraryItemStore(private val helper: LibraryDatabase) {
         }
     }
 
+    fun findById(id: String): LibraryItem? {
+        helper.readableDatabase.query(
+            LibraryDatabase.TABLE_NAME,
+            COLUMNS,
+            "$COLUMN_ID = ?",
+            arrayOf(id),
+            null,
+            null,
+            null,
+            "1",
+        ).use { cursor ->
+            return if (cursor.moveToFirst()) readItem(cursor) else null
+        }
+    }
+
     fun loadAll(): List<LibraryItem> {
         val items = mutableListOf<LibraryItem>()
         helper.readableDatabase.query(
@@ -47,30 +63,27 @@ class LibraryItemStore(private val helper: LibraryDatabase) {
             null,
             "$COLUMN_DATE DESC, $COLUMN_ID ASC",
         ).use { cursor ->
-            val idIndex = cursor.getColumnIndexOrThrow(COLUMN_ID)
-            val titleIndex = cursor.getColumnIndexOrThrow(COLUMN_TITLE)
-            val dateIndex = cursor.getColumnIndexOrThrow(COLUMN_DATE)
-            val categoryIndex = cursor.getColumnIndexOrThrow(COLUMN_CATEGORY)
-            val categoryCnIndex = cursor.getColumnIndexOrThrow(COLUMN_CATEGORY_CN)
-            val sourcePageIndex = cursor.getColumnIndexOrThrow(COLUMN_SOURCE_PAGE)
-            val mp3Index = cursor.getColumnIndexOrThrow(COLUMN_MP3_URL)
-            val txtIndex = cursor.getColumnIndexOrThrow(COLUMN_TXT_URL)
-            val lrcIndex = cursor.getColumnIndexOrThrow(COLUMN_LRC_URL)
             while (cursor.moveToNext()) {
-                items += LibraryItem(
-                    id = cursor.getString(idIndex),
-                    title = cursor.getString(titleIndex),
-                    date = cursor.getString(dateIndex),
-                    category = cursor.getString(categoryIndex),
-                    categoryCn = cursor.getString(categoryCnIndex),
-                    sourcePage = cursor.getString(sourcePageIndex),
-                    mp3Url = cursor.getString(mp3Index),
-                    txtUrl = if (cursor.isNull(txtIndex)) null else cursor.getString(txtIndex),
-                    lrcUrl = if (cursor.isNull(lrcIndex)) null else cursor.getString(lrcIndex),
-                )
+                items += readItem(cursor)
             }
         }
         return items
+    }
+
+    private fun readItem(cursor: Cursor): LibraryItem {
+        val txtIndex = cursor.getColumnIndexOrThrow(COLUMN_TXT_URL)
+        val lrcIndex = cursor.getColumnIndexOrThrow(COLUMN_LRC_URL)
+        return LibraryItem(
+            id = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_ID)),
+            title = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_TITLE)),
+            date = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_DATE)),
+            category = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CATEGORY)),
+            categoryCn = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_CATEGORY_CN)),
+            sourcePage = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_SOURCE_PAGE)),
+            mp3Url = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_MP3_URL)),
+            txtUrl = if (cursor.isNull(txtIndex)) null else cursor.getString(txtIndex),
+            lrcUrl = if (cursor.isNull(lrcIndex)) null else cursor.getString(lrcIndex),
+        )
     }
 
     private companion object {
