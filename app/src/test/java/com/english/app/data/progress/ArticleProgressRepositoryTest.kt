@@ -32,7 +32,7 @@ class ArticleProgressRepositoryTest {
             ArticleProgress("a1", 4, 900L, completed = true, 1000L, 1100L),
         )
 
-        repository.reset("a1", practicedAtMs = 2000L)
+        repository.reset("a1", practicedAtMs = 2000L, totalSegments = 6)
 
         val reset = requireNotNull(repository.get("a1"))
         assertEquals("a1", reset.articleId)
@@ -41,15 +41,16 @@ class ArticleProgressRepositoryTest {
         assertFalse(reset.completed)
         assertNull(reset.completedAtMs)
         assertEquals(2000L, reset.lastPracticedAtMs)
+        assertEquals(6, reset.totalSegments)
         assertEquals(1, store.rowCount())
     }
 
     @Test
     fun reset_missingRow_insertsZeroedRow() {
-        repository.reset("a9", practicedAtMs = 500L)
+        repository.reset("a9", practicedAtMs = 500L, totalSegments = 4)
 
         val row = requireNotNull(repository.get("a9"))
-        assertEquals(ArticleProgress("a9", 0, 0L, false, 500L, null), row)
+        assertEquals(ArticleProgress("a9", 0, 0L, false, 500L, null, 4), row)
     }
 
     @Test
@@ -79,7 +80,7 @@ class ArticleProgressRepositoryTest {
 
         assertEquals(setOf("a1"), repository.completedIds())
 
-        repository.reset("a1", practicedAtMs = 200L)
+        repository.reset("a1", practicedAtMs = 200L, totalSegments = 3)
 
         assertEquals(emptySet<String>(), repository.completedIds())
         assertEquals(setOf("a1"), repository.inProgressIds())

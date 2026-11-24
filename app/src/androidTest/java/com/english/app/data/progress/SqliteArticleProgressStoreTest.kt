@@ -72,7 +72,7 @@ class SqliteArticleProgressStoreTest {
         val repository = DefaultArticleProgressRepository(store)
         repository.save(ArticleProgress("a1", 4, 900L, true, 100L, 110L))
 
-        repository.reset("a1", practicedAtMs = 500L)
+        repository.reset("a1", practicedAtMs = 500L, totalSegments = 8)
 
         val row = requireNotNull(repository.get("a1"))
         assertEquals(0, row.lastSegmentIndex)
@@ -80,6 +80,7 @@ class SqliteArticleProgressStoreTest {
         assertEquals(false, row.completed)
         assertNull(row.completedAtMs)
         assertEquals(500L, row.lastPracticedAtMs)
+        assertEquals(8, row.totalSegments)
     }
 
     @Test

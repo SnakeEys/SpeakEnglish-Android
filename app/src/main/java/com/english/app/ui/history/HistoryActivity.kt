@@ -58,17 +58,12 @@ class HistoryActivity : UpNavigableActivity() {
                 .setTitle(R.string.history_restart_title)
                 .setMessage(R.string.history_restart_message)
                 .setPositiveButton(R.string.history_restart_confirm) { _, _ ->
-                    lifecycleScope.launch {
-                        withContext(Dispatchers.IO) {
-                            progressRepository.reset(item.id, System.currentTimeMillis())
-                        }
-                        startActivity(
-                            ShadowingActivity.newIntentForRemoteResume(
-                                this@HistoryActivity,
-                                item.id,
-                            ),
-                        )
-                    }
+                    startActivity(
+                        ShadowingActivity.newIntentForRemoteResume(
+                            this@HistoryActivity,
+                            item.id,
+                        ),
+                    )
                 }
                 .setNegativeButton(R.string.history_restart_cancel, null)
                 .show()

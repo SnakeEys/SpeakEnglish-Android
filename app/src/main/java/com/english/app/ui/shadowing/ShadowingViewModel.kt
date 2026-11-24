@@ -18,7 +18,10 @@ import com.english.app.data.player.AudioPlayer
 import com.english.app.data.player.AudioPlayerProvider
 import com.english.app.data.player.PlaybackStatus
 import com.english.app.data.progress.SegmentScoreRepository
+import com.english.app.data.progress.ShadowingSessionRecorder
 import com.english.app.data.progress.articleProgressRepository
+import com.english.app.data.progress.practiceEventRepository
+import com.english.app.data.progress.segmentCompletionRepository
 import com.english.app.data.progress.segmentScoreRepository
 import com.english.app.data.pronunciation.ModelState
 import com.english.app.data.pronunciation.PronunciationProvider
@@ -28,11 +31,12 @@ import com.english.app.data.recorder.VoiceRecorder
 import com.english.app.data.settings.PronSettings
 import com.english.app.data.shadowing.ShadowingLoadError
 import com.english.app.data.shadowing.ShadowingLoadResult
+import com.english.app.domain.model.CompletionMode
 import com.english.app.domain.model.MediaSource
-import com.english.app.domain.model.ArticleProgress
 import com.english.app.domain.model.SegmentScore
 import com.english.app.domain.model.ShadowingSegment
 import com.english.app.domain.model.ShadowingSource
+import com.english.app.domain.progress.SegmentCompletionRules
 import com.english.app.domain.progress.ShadowingNavigation
 import com.english.app.domain.progress.ShadowingProgressRules
 import com.english.app.domain.progress.ShadowingResume
@@ -71,10 +75,14 @@ sealed interface ShadowingUiState {
         val errorTextRes: Int?,
         val permissionDenied: Boolean,
         val scoring: ScoringUi = ScoringUi.Idle,
+        val segments: List<SegmentUi> = emptyList(),
     ) : ShadowingUiState
 }
 
 enum class ShadowingStage { DEMO_PLAYING, AWAITING, RECORDING, RECORDED, REPLAYING, ALL_DONE }
+
+/** 结束前提示用的未完成选段；文本随提示一起定格，避免弹窗期间列表变化。 */
+data class IncompleteSegment(val index: Int, val text: String)
 
 /** 当前句的评分展示状态；[ScoringUi.Scored] 只带归一化结果，不带原始 JSON。 */
 sealed interface ScoringUi {
@@ -124,7 +132,13 @@ class ShadowingViewModel(
     private val progressRepository = articleProgressRepository(application)
     private val remoteItemId = (source as? ShadowingSource.RemoteItem)?.itemId
     private val player: AudioPlayer = AudioPlayerProvider.get(application)
-    private val recorder: VoiceRecorder = AudioRecordVoiceRecorder()
+    private val voiceRecorder: VoiceRecorder = AudioRecordVoiceRecorder()
+    private val sessionRecorder = ShadowingSessionRecorder(
+        articleId = remoteItemId,
+        progressRepository = progressRepository,
+        completionRepository = segmentCompletionRepository(application),
+        eventRepository = practiceEventRepository(application),
+    )
 
     private var segments: List<ShadowingSegment> = emptyList()
     private var currentIndex = 0
@@ -142,6 +156,8 @@ class ShadowingViewModel(
     val prompt: StateFlow<ScoringPrompt?> = mutablePrompt.asStateFlow()
     private val mutableCompletion = MutableStateFlow(false)
     val completionEvent: StateFlow<Boolean> = mutableCompletion.asStateFlow()
+    private val mutableFinishPrompt = MutableStateFlow<List<IncompleteSegment>?>(null)
+    val finishPrompt: StateFlow<List<IncompleteSegment>?> = mutableFinishPrompt.asStateFlow()
     private var completionJob: Job? = null
     private var promptSeen = false
     private var scoringJob: Job? = null
@@ -179,7 +195,7 @@ class ShadowingViewModel(
             getApplication<Application>().cacheDir,
             "shadowing/attempt_${System.currentTimeMillis()}.wav",
         )
-        if (recorder.start(file)) {
+        if (voiceRecorder.start(file)) {
             updateSegment {
                 it.copy(
                     stage = ShadowingStage.RECORDING,
@@ -210,7 +226,7 @@ class ShadowingViewModel(
         recordTimeoutJob?.cancel()
         recordTimeoutJob = null
 
-        val result = recorder.stop()
+        val result = voiceRecorder.stop()
         val tooShort = result != null && result.durationMs < MIN_RECORDING_MS
         if (result == null || tooShort) {
             result?.file?.delete()
@@ -225,6 +241,14 @@ class ShadowingViewModel(
         }
         currentRecording = result
         updateSegment { it.copy(stage = ShadowingStage.RECORDED, errorTextRes = null) }
+        sessionRecorder.recordingSucceeded(currentIndex)
+        SegmentCompletionRules.recordingCompletionMode(
+            scoringEnabled = settings.scoringEnabled,
+            scoringAvailable = scoringAvailable(),
+        )?.let { mode ->
+            sessionRecorder.markCompleted(currentIndex, mode)
+            publishSegments()
+        }
         maybeScore()
     }
 
@@ -283,13 +307,24 @@ class ShadowingViewModel(
         startSegment()
     }
 
+    fun onSegmentSelected(index: Int) {
+        if (mutableState.value !is ShadowingUiState.Segment) return
+        if (index !in segments.indices) return
+        if (index == currentIndex) return
+        cancelRecordingAndPlayback()
+        pendingResumeMs = null
+        currentIndex = index
+        sessionRecorder.savePosition(index, segments[index].startMs)
+        startSegment()
+    }
+
     fun onPrevious() {
         val current = mutableState.value as? ShadowingUiState.Segment ?: return
         if (current.stage == ShadowingStage.ALL_DONE) return
         if (!ShadowingNavigation.canGoPrevious(current.index)) return
         cancelRecordingAndPlayback()
         currentIndex = ShadowingNavigation.previousIndex(currentIndex)
-        persist(currentIndex, 0L, completed = false)
+        sessionRecorder.savePosition(currentIndex, 0L)
         startSegment()
     }
 
@@ -298,13 +333,33 @@ class ShadowingViewModel(
         if (current.stage == ShadowingStage.ALL_DONE) return
         if (ShadowingNavigation.isLast(currentIndex, segments.size)) {
             if (current.stage != ShadowingStage.RECORDED) return
-            completeArticle()
+            if (current.scoring == ScoringUi.Scoring) return
+            val missing = SegmentCompletionRules.missingIndices(
+                totalSegments = segments.size,
+                completedIndices = sessionRecorder.completedIndices,
+            )
+            if (missing.isEmpty()) {
+                completeArticle()
+            } else {
+                mutableFinishPrompt.value = missing.map {
+                    IncompleteSegment(it, segments[it].text)
+                }
+            }
             return
         }
         cancelRecordingAndPlayback()
         currentIndex += 1
-        persist(currentIndex, segments[currentIndex].startMs, completed = false)
+        sessionRecorder.savePosition(currentIndex, segments[currentIndex].startMs)
         startSegment()
+    }
+
+    fun confirmFinish() {
+        mutableFinishPrompt.value = null
+        completeArticle()
+    }
+
+    fun dismissFinishPrompt() {
+        mutableFinishPrompt.value = null
     }
 
     /** 一次性完成事件：Activity 播放动画前调用，防止重建重复播放。 */
@@ -315,12 +370,13 @@ class ShadowingViewModel(
     /** 先落库完成标记（不可取消），再发布完成事件；动画播放时数据已可查询。 */
     private fun completeArticle() {
         if (completionJob?.isActive == true) return
+        mutableFinishPrompt.value = null
         cancelRecordingAndPlayback()
         updateSegment { it.copy(stage = ShadowingStage.ALL_DONE, errorTextRes = null) }
         val lastIndex = currentIndex
         completionJob = viewModelScope.launch {
             withContext(NonCancellable + Dispatchers.IO) {
-                saveProgress(lastIndex, 0L, completed = true)
+                sessionRecorder.completeArticle(lastIndex)
             }
             mutableCompletion.value = true
         }
@@ -336,7 +392,7 @@ class ShadowingViewModel(
         scoringJob?.cancel()
         scoringJob = null
         player.pause()
-        recorder.cancel()
+        voiceRecorder.cancel()
         deleteRecording()
     }
 
@@ -344,7 +400,7 @@ class ShadowingViewModel(
         val positionMs = player.currentPositionMs()
         cancelRecordingAndPlayback()
         if (currentStage() != ShadowingStage.ALL_DONE) {
-            persist(currentIndex, positionMs, completed = false)
+            sessionRecorder.savePosition(currentIndex, positionMs)
         }
         val stage = currentStage()
         if (stage == ShadowingStage.RECORDING ||
@@ -361,7 +417,7 @@ class ShadowingViewModel(
         replayJob?.cancel()
         recordTimeoutJob?.cancel()
         scoringJob?.cancel()
-        recorder.cancel()
+        voiceRecorder.cancel()
         deleteRecording()
         super.onCleared()
     }
@@ -388,6 +444,7 @@ class ShadowingViewModel(
                         stage = ShadowingStage.AWAITING,
                         errorTextRes = null,
                         permissionDenied = false,
+                        segments = segmentItems(),
                     )
                     startSegment()
                 }
@@ -428,27 +485,22 @@ class ShadowingViewModel(
         }
     }
 
-    /** 读取已存进度；已完成文章在此重置为未完成并从第 1 段开始。 */
+    /** 读取已存进度；已完成文章在此重置为未完成并从第 1 段开始，同时清空选段完成状态。 */
     private fun applyProgress(loaded: List<ShadowingSegment>): ShadowingResume {
-        val articleId = remoteItemId ?: return ShadowingResume(0, 0L, false)
+        val articleId = remoteItemId
+        if (articleId == null) {
+            sessionRecorder.load(loaded.size)
+            return ShadowingResume(0, 0L, false)
+        }
         val resume = ShadowingProgressRules.resume(
             progress = progressRepository.get(articleId),
             lastSegmentIndex = loaded.lastIndex,
         )
-        val now = System.currentTimeMillis()
         if (resume.reset) {
-            progressRepository.reset(articleId, now)
+            sessionRecorder.resetAndLoad(loaded.size)
         } else {
-            progressRepository.save(
-                ArticleProgress(
-                    articleId = articleId,
-                    lastSegmentIndex = resume.index,
-                    lastPositionMs = resume.positionMs,
-                    completed = false,
-                    lastPracticedAtMs = now,
-                    completedAtMs = null,
-                ),
-            )
+            sessionRecorder.load(loaded.size)
+            sessionRecorder.savePosition(resume.index, resume.positionMs)
         }
         return resume
     }
@@ -550,7 +602,11 @@ class ShadowingViewModel(
         }
         if (currentRecording?.file != recording.file) return
         when (outcome) {
-            null -> updateSegment { it.copy(scoring = ScoringUi.Unavailable) }
+            null -> {
+                updateSegment { it.copy(scoring = ScoringUi.Unavailable) }
+                sessionRecorder.markCompleted(index, CompletionMode.RECORD)
+                publishSegments()
+            }
             is NormalizedOutcome.Invalid ->
                 updateSegment { it.copy(scoring = ScoringUi.Invalid(outcome.reason)) }
             is NormalizedOutcome.Scored -> {
@@ -563,6 +619,8 @@ class ShadowingViewModel(
                     )
                 }
                 persistScore(index, outcome.sentence)
+                sessionRecorder.markCompleted(index, CompletionMode.SCORE)
+                publishSegments()
             }
         }
     }
@@ -584,6 +642,8 @@ class ShadowingViewModel(
             )
         }
     }
+
+    private fun scoringAvailable(): Boolean = !lowRam && models.assessor() != null
 
     private fun maybeAskEnable() {
         if (promptSeen) return
@@ -649,23 +709,11 @@ class ShadowingViewModel(
         }
     }
 
-    private fun persist(index: Int, positionMs: Long, completed: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) { saveProgress(index, positionMs, completed) }
-    }
+    private fun segmentItems(): List<SegmentUi> =
+        SegmentOverviews.build(segments, sessionRecorder.completedIndices)
 
-    private fun saveProgress(index: Int, positionMs: Long, completed: Boolean) {
-        val articleId = remoteItemId ?: return
-        val now = System.currentTimeMillis()
-        progressRepository.save(
-            ArticleProgress(
-                articleId = articleId,
-                lastSegmentIndex = index,
-                lastPositionMs = positionMs,
-                completed = completed,
-                lastPracticedAtMs = now,
-                completedAtMs = if (completed) now else null,
-            ),
-        )
+    private fun publishSegments() {
+        updateSegment { it.copy(segments = segmentItems()) }
     }
 
     private fun currentStage(): ShadowingStage? {
