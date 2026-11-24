@@ -12,6 +12,8 @@ interface PracticeEventRepository {
     fun append(event: PracticeEvent)
 
     fun loadForArticle(articleId: String): List<PracticeEvent>
+
+    fun loadBetween(startMs: Long, endMs: Long): List<PracticeEvent>
 }
 
 class DefaultPracticeEventRepository(
@@ -31,6 +33,14 @@ class DefaultPracticeEventRepository(
             store.loadForArticle(articleId)
         } catch (e: SQLiteException) {
             Log.w(TAG, "读取练习事件失败: $articleId", e)
+            emptyList()
+        }
+
+    override fun loadBetween(startMs: Long, endMs: Long): List<PracticeEvent> =
+        try {
+            store.loadBetween(startMs, endMs)
+        } catch (e: SQLiteException) {
+            Log.w(TAG, "读取练习事件失败: $startMs..$endMs", e)
             emptyList()
         }
 

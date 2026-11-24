@@ -10,6 +10,8 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.english.app.R
 import com.english.app.domain.history.PracticeTimeFormatter
 import com.english.app.ui.common.OperationThrottle
@@ -22,12 +24,15 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
 
     private val viewModel: MineViewModel by viewModels()
     private val throttle = OperationThrottle()
+    private val heatmapAdapter = PracticeHeatmapAdapter()
     private var currentState = MineUiState()
 
     private lateinit var versionText: TextView
     private lateinit var recentTitle: TextView
     private lateinit var recentTime: TextView
     private lateinit var recentEmpty: TextView
+    private lateinit var historyMonth: TextView
+    private lateinit var historyHeatmap: RecyclerView
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -35,6 +40,11 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
         recentTitle = view.findViewById(R.id.recentTitle)
         recentTime = view.findViewById(R.id.recentTime)
         recentEmpty = view.findViewById(R.id.recentEmpty)
+        historyMonth = view.findViewById(R.id.historyMonth)
+        historyHeatmap = view.findViewById(R.id.historyHeatmap)
+        historyHeatmap.layoutManager = GridLayoutManager(requireContext(), 7)
+        historyHeatmap.adapter = heatmapAdapter
+        historyHeatmap.isNestedScrollingEnabled = false
 
         val version = versionName()
         if (version.isEmpty()) {
@@ -71,6 +81,8 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
                 PracticeTimeFormatter.format(recent.practicedAtMs),
             )
         }
+        historyMonth.text = state.monthLabel
+        heatmapAdapter.submitList(state.heatmap)
     }
 
     private fun openRecent() {

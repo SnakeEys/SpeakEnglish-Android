@@ -173,5 +173,8 @@ class ShadowingSessionRecorderTest {
 
         override fun loadForArticle(articleId: String): List<PracticeEvent> =
             events.filter { it.articleId == articleId }
+
+        override fun loadBetween(startMs: Long, endMs: Long): List<PracticeEvent> =
+            events.filter { it.occurredAtMs in startMs until endMs }
     }
 }

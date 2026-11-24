@@ -78,4 +78,29 @@ class SqlitePracticeEventStoreTest {
 
         assertEquals(2, store.loadForArticle("a1").size)
     }
+
+    @Test
+    fun loadBetween_includesStartExcludesEndAndOrders() {
+        store.append(PracticeEvent("a1", PracticeEventType.SEGMENT_RECORDED, 0, 99L))
+        store.append(PracticeEvent("a1", PracticeEventType.SEGMENT_RECORDED, 1, 100L))
+        store.append(PracticeEvent("a1", PracticeEventType.SEGMENT_RECORDED, 2, 150L))
+        store.append(PracticeEvent("a1", PracticeEventType.SEGMENT_RECORDED, 3, 199L))
+        store.append(PracticeEvent("a1", PracticeEventType.SEGMENT_RECORDED, 4, 200L))
+
+        assertEquals(
+            listOf(100L, 150L, 199L),
+            store.loadBetween(100L, 200L).map { it.occurredAtMs },
+        )
+    }
+
+    @Test
+    fun loadBetween_includesOtherArticles() {
+        store.append(PracticeEvent("a1", PracticeEventType.SEGMENT_RECORDED, 0, 120L))
+        store.append(PracticeEvent("a2", PracticeEventType.ARTICLE_COMPLETED, null, 140L))
+
+        assertEquals(
+            listOf("a1", "a2"),
+            store.loadBetween(100L, 200L).map { it.articleId },
+        )
+    }
 }

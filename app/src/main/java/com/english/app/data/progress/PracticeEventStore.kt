@@ -12,6 +12,8 @@ interface PracticeEventStore {
     fun append(event: PracticeEvent)
 
     fun loadForArticle(articleId: String): List<PracticeEvent>
+
+    fun loadBetween(startMs: Long, endMs: Long): List<PracticeEvent>
 }
 
 /** 追加写、按发生时间读；未知事件类型在读取时跳过。 */
@@ -42,6 +44,24 @@ class SqlitePracticeEventStore(private val helper: LibraryDatabase) : PracticeEv
             COLUMNS,
             "$COLUMN_ARTICLE_ID = ?",
             arrayOf(articleId),
+            null,
+            null,
+            "$COLUMN_OCCURRED_AT_MS ASC, $COLUMN_ID ASC",
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                items += readRow(cursor) ?: continue
+            }
+        }
+        return items
+    }
+
+    override fun loadBetween(startMs: Long, endMs: Long): List<PracticeEvent> {
+        val items = mutableListOf<PracticeEvent>()
+        helper.readableDatabase.query(
+            LibraryDatabase.PRACTICE_EVENT_TABLE_NAME,
+            COLUMNS,
+            "$COLUMN_OCCURRED_AT_MS >= ? AND $COLUMN_OCCURRED_AT_MS < ?",
+            arrayOf(startMs.toString(), endMs.toString()),
             null,
             null,
             "$COLUMN_OCCURRED_AT_MS ASC, $COLUMN_ID ASC",
