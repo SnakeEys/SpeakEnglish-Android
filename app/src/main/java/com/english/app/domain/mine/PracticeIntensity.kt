@@ -9,12 +9,13 @@ import java.time.ZoneId
 
 data class PracticeHeatmapCell(
     val date: LocalDate?,
-    val count: Int,
-    val level: Int,
+    val recordedCount: Int,
+    val recordedLevel: Int,
+    val completedCount: Int,
 )
 
 object PracticeIntensity {
-    fun levelFor(count: Int): Int = when {
+    fun recordedLevelFor(count: Int): Int = when {
         count <= 0 -> 0
         count <= 2 -> 1
         count <= 5 -> 2
@@ -22,30 +23,56 @@ object PracticeIntensity {
         else -> 4
     }
 
-    fun countsForMonth(
+    fun recordedCountsForMonth(
         events: List<PracticeEvent>,
         month: YearMonth,
         zone: ZoneId,
+    ): Map<LocalDate, Int> =
+        countsForMonth(events, PracticeEventType.SEGMENT_RECORDED, month, zone)
+
+    fun completedCountsForMonth(
+        events: List<PracticeEvent>,
+        month: YearMonth,
+        zone: ZoneId,
+    ): Map<LocalDate, Int> =
+        countsForMonth(events, PracticeEventType.ARTICLE_COMPLETED, month, zone)
+
+    fun cellsForMonth(
+        month: YearMonth,
+        recordedCounts: Map<LocalDate, Int>,
+        completedCounts: Map<LocalDate, Int>,
+    ): List<PracticeHeatmapCell> {
+        val cells = ArrayList<PracticeHeatmapCell>(42)
+        repeat(month.atDay(1).dayOfWeek.value - 1) {
+            cells += PracticeHeatmapCell(
+                date = null,
+                recordedCount = 0,
+                recordedLevel = 0,
+                completedCount = 0,
+            )
+        }
+        for (day in 1..month.lengthOfMonth()) {
+            val date = month.atDay(day)
+            val recorded = recordedCounts[date] ?: 0
+            cells += PracticeHeatmapCell(
+                date = date,
+                recordedCount = recorded,
+                recordedLevel = recordedLevelFor(recorded),
+                completedCount = completedCounts[date] ?: 0,
+            )
+        }
+        return cells
+    }
+
+    private fun countsForMonth(
+        events: List<PracticeEvent>,
+        type: PracticeEventType,
+        month: YearMonth,
+        zone: ZoneId,
     ): Map<LocalDate, Int> = events.asSequence()
-        .filter { it.type == PracticeEventType.SEGMENT_RECORDED }
+        .filter { it.type == type }
         .map { Instant.ofEpochMilli(it.occurredAtMs).atZone(zone).toLocalDate() }
         .filter { YearMonth.from(it) == month }
         .groupingBy { it }
         .eachCount()
-
-    fun cellsForMonth(
-        month: YearMonth,
-        counts: Map<LocalDate, Int>,
-    ): List<PracticeHeatmapCell> {
-        val cells = ArrayList<PracticeHeatmapCell>(42)
-        repeat(month.atDay(1).dayOfWeek.value - 1) {
-            cells += PracticeHeatmapCell(date = null, count = 0, level = 0)
-        }
-        for (day in 1..month.lengthOfMonth()) {
-            val date = month.atDay(day)
-            val count = counts[date] ?: 0
-            cells += PracticeHeatmapCell(date, count, levelFor(count))
-        }
-        return cells
-    }
 }

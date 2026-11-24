@@ -40,7 +40,7 @@ class PracticeHeatmapAdapter : RecyclerView.Adapter<PracticeHeatmapAdapter.Holde
                 return
             }
             itemView.visibility = View.VISIBLE
-            val colorRes = when (cell.level) {
+            val colorRes = when (cell.recordedLevel) {
                 0 -> R.color.practice_heat_empty
                 1 -> R.color.practice_heat_1
                 2 -> R.color.practice_heat_2
@@ -55,13 +55,13 @@ class PracticeHeatmapAdapter : RecyclerView.Adapter<PracticeHeatmapAdapter.Holde
                 date.monthValue,
                 date.dayOfMonth,
             )
-            itemView.contentDescription = if (cell.count == 0) {
+            itemView.contentDescription = if (cell.recordedCount == 0) {
                 itemView.context.getString(R.string.mine_heatmap_day_empty_format, dateLabel)
             } else {
                 itemView.context.getString(
                     R.string.mine_heatmap_day_format,
                     dateLabel,
-                    cell.count,
+                    cell.recordedCount,
                 )
             }
         }
