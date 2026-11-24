@@ -43,7 +43,10 @@ class PracticeHeatmapAdapter : RecyclerView.Adapter<PracticeHeatmapAdapter.Holde
                 return
             }
             itemView.visibility = View.VISIBLE
-            heatCell.text = date.dayOfMonth.toString()
+            heatCell.text = itemView.context.getString(
+                R.string.mine_heatmap_cell_day_format,
+                date.dayOfMonth,
+            )
             heatCell.bind(
                 heatColor = if (cell.recordedCount > 0) recordedColor(cell.recordedLevel) else null,
                 completedColor = if (cell.completedCount > 0) {

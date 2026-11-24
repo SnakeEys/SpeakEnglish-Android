@@ -208,49 +208,117 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:orientation="vertical">
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/mine_heat_less"
-                            android:textAppearance="?attr/textAppearanceCaption" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <View
-                            android:layout_width="12dp"
-                            android:layout_height="12dp"
-                            android:layout_marginStart="6dp"
-                            android:background="@drawable/bg_heat_legend_swatch"
-                            android:backgroundTint="@color/practice_heat_1" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/mine_legend_recorded"
+                                android:textAppearance="?attr/textAppearanceCaption" />
 
-                        <View
-                            android:layout_width="12dp"
-                            android:layout_height="12dp"
-                            android:layout_marginStart="4dp"
-                            android:background="@drawable/bg_heat_legend_swatch"
-                            android:backgroundTint="@color/practice_heat_2" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:text="@string/mine_heat_less"
+                                android:textAppearance="?attr/textAppearanceCaption" />
 
-                        <View
-                            android:layout_width="12dp"
-                            android:layout_height="12dp"
-                            android:layout_marginStart="4dp"
-                            android:background="@drawable/bg_heat_legend_swatch"
-                            android:backgroundTint="@color/practice_heat_3" />
+                            <View
+                                android:layout_width="12dp"
+                                android:layout_height="12dp"
+                                android:layout_marginStart="4dp"
+                                android:background="@drawable/bg_heat_legend_swatch"
+                                android:backgroundTint="@color/practice_heat_1" />
 
-                        <View
-                            android:layout_width="12dp"
-                            android:layout_height="12dp"
-                            android:layout_marginStart="4dp"
-                            android:background="@drawable/bg_heat_legend_swatch"
-                            android:backgroundTint="@color/practice_heat_4" />
+                            <View
+                                android:layout_width="12dp"
+                                android:layout_height="12dp"
+                                android:layout_marginStart="4dp"
+                                android:background="@drawable/bg_heat_legend_swatch"
+                                android:backgroundTint="@color/practice_heat_2" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                            <View
+                                android:layout_width="12dp"
+                                android:layout_height="12dp"
+                                android:layout_marginStart="4dp"
+                                android:background="@drawable/bg_heat_legend_swatch"
+                                android:backgroundTint="@color/practice_heat_3" />
+
+                            <View
+                                android:layout_width="12dp"
+                                android:layout_height="12dp"
+                                android:layout_marginStart="4dp"
+                                android:background="@drawable/bg_heat_legend_swatch"
+                                android:backgroundTint="@color/practice_heat_4" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="4dp"
+                                android:text="@string/mine_heat_more"
+                                android:textAppearance="?attr/textAppearanceCaption" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:text="@string/mine_heat_more"
-                            android:textAppearance="?attr/textAppearanceCaption" />
+                            android:layout_marginTop="6dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/mine_legend_completed"
+                                android:textAppearance="?attr/textAppearanceCaption" />
+
+                            <View
+                                android:layout_width="12dp"
+                                android:layout_height="12dp"
+                                android:layout_marginStart="6dp"
+                                android:background="@drawable/bg_heat_legend_swatch"
+                                android:backgroundTint="@color/practice_completed_1" />
+
+                            <View
+                                android:layout_width="12dp"
+                                android:layout_height="12dp"
+                                android:layout_marginStart="4dp"
+                                android:background="@drawable/bg_heat_legend_swatch"
+                                android:backgroundTint="@color/practice_completed_2" />
+
+                            <View
+                                android:layout_width="12dp"
+                                android:layout_height="12dp"
+                                android:layout_marginStart="4dp"
+                                android:background="@drawable/bg_heat_legend_swatch"
+                                android:backgroundTint="@color/practice_completed_3" />
+
+                            <View
+                                android:layout_width="12dp"
+                                android:layout_height="12dp"
+                                android:layout_marginStart="4dp"
+                                android:background="@drawable/bg_heat_legend_swatch"
+                                android:backgroundTint="@color/practice_completed_4" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:text="@string/mine_legend_empty"
+                                android:textAppearance="?attr/textAppearanceCaption" />
+
+                            <View
+                                android:layout_width="12dp"
+                                android:layout_height="12dp"
+                                android:layout_marginStart="4dp"
+                                android:background="@drawable/bg_practice_heat_cell" />
+                        </LinearLayout>
                     </LinearLayout>
 
                     <TextView

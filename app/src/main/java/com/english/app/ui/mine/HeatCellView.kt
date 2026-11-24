@@ -10,6 +10,7 @@ import android.util.AttributeSet
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.withClip
 import com.english.app.R
 
 /**
@@ -63,18 +64,17 @@ class HeatCellView @JvmOverloads constructor(
         val heat = heatColor
         val completed = completedColor
         if (heat == null && completed == null) return
-        canvas.save()
-        canvas.clipPath(fillPath)
-        if (heat != null && completed != null) {
-            fillPaint.color = heat
-            canvas.drawRect(0f, 0f, width / 2f, height.toFloat(), fillPaint)
-            fillPaint.color = completed
-            canvas.drawRect(width / 2f, 0f, width.toFloat(), height.toFloat(), fillPaint)
-        } else {
-            fillPaint.color = heat ?: checkNotNull(completed)
-            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fillPaint)
+        canvas.withClip(fillPath) {
+            if (heat != null && completed != null) {
+                fillPaint.color = heat
+                drawRect(0f, 0f, width / 2f, height.toFloat(), fillPaint)
+                fillPaint.color = completed
+                drawRect(width / 2f, 0f, width.toFloat(), height.toFloat(), fillPaint)
+            } else {
+                fillPaint.color = heat ?: checkNotNull(completed)
+                drawRect(0f, 0f, width.toFloat(), height.toFloat(), fillPaint)
+            }
         }
-        canvas.restore()
     }
 
     /** 有填充时按最差对比度在白/黑中选日号颜色，保证深色档位上的文字可读。 */
