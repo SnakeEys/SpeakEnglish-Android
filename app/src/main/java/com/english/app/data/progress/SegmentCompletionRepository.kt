@@ -11,6 +11,8 @@ interface SegmentCompletionRepository {
 
     fun loadForArticle(articleId: String): List<SegmentCompletion>
 
+    fun loadCounts(): Map<String, Int>
+
     fun markCompleted(completion: SegmentCompletion)
 
     fun clearForArticle(articleId: String)
@@ -26,6 +28,14 @@ class DefaultSegmentCompletionRepository(
         } catch (e: SQLiteException) {
             Log.w(TAG, "读取选段完成状态失败: $articleId", e)
             emptyList()
+        }
+
+    override fun loadCounts(): Map<String, Int> =
+        try {
+            store.loadCounts()
+        } catch (e: SQLiteException) {
+            Log.w(TAG, "读取选段完成计数失败", e)
+            emptyMap()
         }
 
     override fun markCompleted(completion: SegmentCompletion) {

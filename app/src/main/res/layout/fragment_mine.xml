@@ -253,6 +253,20 @@
                             android:textAppearance="?attr/textAppearanceCaption" />
                     </LinearLayout>
 
+                    <TextView
+                        android:id="@+id/historyMoreFilter"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="end|center_vertical"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:text="@string/history_filter_more"
+                        android:textAppearance="?attr/textAppearanceButton"
+                        android:textColor="?attr/colorPrimary" />
+
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

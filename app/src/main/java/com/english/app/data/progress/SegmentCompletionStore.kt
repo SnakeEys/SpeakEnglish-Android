@@ -12,6 +12,8 @@ interface SegmentCompletionStore {
 
     fun loadForArticle(articleId: String): List<SegmentCompletion>
 
+    fun loadCounts(): Map<String, Int>
+
     fun markCompleted(completion: SegmentCompletion)
 
     fun clearForArticle(articleId: String)
@@ -36,6 +38,20 @@ class SqliteSegmentCompletionStore(private val helper: LibraryDatabase) : Segmen
             }
         }
         return items
+    }
+
+    override fun loadCounts(): Map<String, Int> {
+        val counts = mutableMapOf<String, Int>()
+        helper.readableDatabase.rawQuery(
+            "SELECT $COLUMN_ARTICLE_ID, COUNT(*) FROM " +
+                "${LibraryDatabase.SEGMENT_COMPLETION_TABLE_NAME} GROUP BY $COLUMN_ARTICLE_ID",
+            null,
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                counts[cursor.getString(0)] = cursor.getInt(1)
+            }
+        }
+        return counts
     }
 
     override fun markCompleted(completion: SegmentCompletion) {
