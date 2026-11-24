@@ -37,6 +37,7 @@ class ShadowingResultActivity : UpNavigableActivity() {
     private var resultConfetti: ConfettiView? = null
     private var animationStarted = false
     private var navigating = false
+    private var completionTitleRes = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,8 +50,9 @@ class ShadowingResultActivity : UpNavigableActivity() {
         source = parsedSource
         result = parsedResult
         setContentView(R.layout.activity_shadowing_result)
-        findViewById<TextView>(R.id.completionTitle).text =
-            getString(R.string.shadowing_result_title)
+        completionTitleRes = savedInstanceState?.getInt(KEY_COMPLETION_TITLE, 0)?.takeIf { it != 0 }
+            ?: ShadowingCompletionMessages.pick()
+        findViewById<TextView>(R.id.completionTitle).text = getString(completionTitleRes)
         scoreBlock = findViewById(R.id.scoreBlock)
         scoreText = findViewById(R.id.scoreText)
         coverageText = findViewById(R.id.coverageText)
@@ -90,6 +92,7 @@ class ShadowingResultActivity : UpNavigableActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(KEY_ANIMATION_STARTED, animationStarted)
+        outState.putInt(KEY_COMPLETION_TITLE, completionTitleRes)
         super.onSaveInstanceState(outState)
     }
 
@@ -203,6 +206,7 @@ class ShadowingResultActivity : UpNavigableActivity() {
     companion object {
         private const val RESULT_ANIMATION_MS = 2_000L
         private const val KEY_ANIMATION_STARTED = "animation_started"
+        private const val KEY_COMPLETION_TITLE = "completion_title"
         private const val EXTRA_SOURCE_KIND = "extra_source_kind"
         private const val EXTRA_SOURCE_ID = "extra_source_id"
         private const val EXTRA_TOTAL_SEGMENTS = "extra_total_segments"
