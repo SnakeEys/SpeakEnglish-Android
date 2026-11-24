@@ -72,6 +72,9 @@ class ShadowingResultActivity : UpNavigableActivity() {
         })
         findViewById<MaterialButton>(R.id.retryButton).setOnClickListener { retry() }
         findViewById<MaterialButton>(R.id.homeButton).setOnClickListener { goHome() }
+        // 视觉高度 40dp，外层 48dp 容器承担触控高度，条带点击转发到同一动作。
+        findViewById<View>(R.id.retryButtonTouch).setOnClickListener { retry() }
+        findViewById<View>(R.id.homeButtonTouch).setOnClickListener { goHome() }
         render(result)
     }
 
