@@ -45,13 +45,13 @@ class ConfettiView @JvmOverloads constructor(
     private var progress = 0f
 
     /** 播放一次；[onEnd] 仅在自然播完后调用，取消/重复播放不会调用。 */
-    fun play(onEnd: () -> Unit) {
+    fun play(durationMs: Long = DURATION_MS, onEnd: () -> Unit = {}) {
         if (animator?.isRunning == true) return
         ensureParticles()
         progress = 0f
         visibility = VISIBLE
         val valueAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = DURATION_MS
+            duration = durationMs.coerceAtLeast(1L)
             addUpdateListener {
                 progress = it.animatedValue as Float
                 invalidate()

@@ -178,12 +178,6 @@
         </LinearLayout>
     </LinearLayout>
 
-    <com.english.app.ui.common.ConfettiView
-        android:id="@+id/confettiView"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:visibility="gone" />
-
     <com.english.app.ui.common.StateView
         android:id="@+id/stateView"
         android:layout_width="match_parent"

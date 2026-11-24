@@ -46,6 +46,8 @@ import com.english.app.domain.pronunciation.NormalizedOutcome
 import com.english.app.domain.pronunciation.NormalizedSentence
 import com.english.app.domain.pronunciation.SentenceNormalizer
 import com.english.app.domain.pronunciation.WavDecoder
+import com.english.app.domain.shadowing.ShadowingResult
+import com.english.app.domain.shadowing.ShadowingResultCalculator
 import com.english.app.ui.common.messageRes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -141,6 +143,7 @@ class ShadowingViewModel(
     )
 
     private var segments: List<ShadowingSegment> = emptyList()
+    private val sessionScores = LinkedHashMap<Int, Int>()
     private var currentIndex = 0
     private var pendingResumeMs: Long? = null
     private var currentRecording: RecordingResult? = null
@@ -154,8 +157,8 @@ class ShadowingViewModel(
     val modelState: StateFlow<ModelState> = models.state
     private val mutablePrompt = MutableStateFlow<ScoringPrompt?>(null)
     val prompt: StateFlow<ScoringPrompt?> = mutablePrompt.asStateFlow()
-    private val mutableCompletion = MutableStateFlow(false)
-    val completionEvent: StateFlow<Boolean> = mutableCompletion.asStateFlow()
+    private val mutableCompletion = MutableStateFlow<ShadowingResult?>(null)
+    val completionResult: StateFlow<ShadowingResult?> = mutableCompletion.asStateFlow()
     private val mutableFinishPrompt = MutableStateFlow<List<IncompleteSegment>?>(null)
     val finishPrompt: StateFlow<List<IncompleteSegment>?> = mutableFinishPrompt.asStateFlow()
     private var completionJob: Job? = null
@@ -362,12 +365,12 @@ class ShadowingViewModel(
         mutableFinishPrompt.value = null
     }
 
-    /** 一次性完成事件：Activity 播放动画前调用，防止重建重复播放。 */
+    /** 一次性完成事件：Activity 消费结果前调用，防止重建重复处理。 */
     fun onCompletionHandled() {
-        mutableCompletion.value = false
+        mutableCompletion.value = null
     }
 
-    /** 先落库完成标记（不可取消），再发布完成事件；动画播放时数据已可查询。 */
+    /** 先落库完成标记（不可取消），再发布结果；完成页打开时数据已可查询。 */
     private fun completeArticle() {
         if (completionJob?.isActive == true) return
         mutableFinishPrompt.value = null
@@ -378,7 +381,10 @@ class ShadowingViewModel(
             withContext(NonCancellable + Dispatchers.IO) {
                 sessionRecorder.completeArticle(lastIndex)
             }
-            mutableCompletion.value = true
+            mutableCompletion.value = ShadowingResultCalculator.calculate(
+                segments,
+                sessionScores,
+            )
         }
     }
 
@@ -620,6 +626,7 @@ class ShadowingViewModel(
                 }
                 persistScore(index, outcome.sentence)
                 sessionRecorder.markCompleted(index, CompletionMode.SCORE)
+                sessionScores[index] = outcome.sentence.sentenceScore
                 publishSegments()
             }
         }

@@ -76,6 +76,16 @@
     <string name="shadowing_error_lrc_unavailable">跟读文本加载失败，请检查网络后重试</string>
     <string name="shadowing_error_item_unavailable">内容不存在或已下线，请返回重试</string>
     <string name="shadowing_error_offline_no_cache">当前无网络，该内容尚未缓存，请先在文章中缓存后再跟读</string>
+    <string name="shadowing_result_title">跟读完成</string>
+    <string name="shadowing_result_trophy_desc">完成奖杯</string>
+    <string name="shadowing_result_score_label">整篇评分</string>
+    <string name="shadowing_result_score_format">%1$d 分</string>
+    <string name="shadowing_result_coverage_format">已覆盖 %1$d/%2$d 段</string>
+    <string name="shadowing_result_high_format">最高分选段 · %1$d 分</string>
+    <string name="shadowing_result_low_format">最低分选段 · %1$d 分</string>
+    <string name="shadowing_result_no_score">本次没有可用的评分结果</string>
+    <string name="shadowing_result_retry">重新跟读</string>
+    <string name="shadowing_result_home">回到首页</string>
     <string name="library_title">内容库</string>
     <string name="tab_articles">文章</string>
     <string name="tab_mine">我的</string>
