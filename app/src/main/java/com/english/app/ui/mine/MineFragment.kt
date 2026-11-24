@@ -55,6 +55,7 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
 
         view.findViewById<View>(R.id.recentCard).setOnClickListener { openRecent() }
         view.findViewById<View>(R.id.historyCard).setOnClickListener { openHistory() }
+        view.findViewById<View>(R.id.historyMore).setOnClickListener { openHistory() }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
