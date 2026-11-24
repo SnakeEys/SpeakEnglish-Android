@@ -11,6 +11,7 @@ import com.english.app.data.progress.practiceEventRepository
 import com.english.app.domain.history.HistoryCalendarCell
 import com.english.app.domain.history.HistoryDayLog
 import com.english.app.domain.history.HistoryFilterCalculator
+import com.english.app.domain.history.HistoryMonthStats
 import com.english.app.domain.model.ArticleProgress
 import com.english.app.domain.model.LibraryItem
 import com.english.app.domain.model.PracticeEvent
@@ -34,6 +35,8 @@ data class HistoryFilterUiState(
     val cells: List<HistoryCalendarCell> = emptyList(),
     val selectedDate: LocalDate? = null,
     val rows: List<LibraryRow> = emptyList(),
+    val stats: HistoryMonthStats = HistoryMonthStats(0, 0),
+    val monthHasHistory: Boolean = false,
     val canGoPrevious: Boolean = false,
     val canGoNext: Boolean = false,
 )
@@ -135,6 +138,8 @@ class HistoryFilterViewModel(application: Application) : AndroidViewModel(applic
             cells = HistoryFilterCalculator.cellsForMonth(month, logsByDay, selected),
             selectedDate = selected,
             rows = rowsFor(selected),
+            stats = HistoryFilterCalculator.monthStats(month, logsByDay, progressById),
+            monthHasHistory = logsByDay.isNotEmpty(),
             canGoPrevious = month > MIN_MONTH,
             canGoNext = month < YearMonth.now(zone),
         )

@@ -23,7 +23,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import kotlinx.coroutines.launch
 
-/** 跟读记录：按年月切换的月历与当天明细。 */
+/** 跟读记录：按年月切换的月历、当天明细与当月统计。 */
 class HistoryFilterActivity : UpNavigableActivity() {
 
     private val viewModel: HistoryFilterViewModel by viewModels()
@@ -90,9 +90,9 @@ class HistoryFilterActivity : UpNavigableActivity() {
         previousMonth.isEnabled = state.canGoPrevious
         nextMonth.isEnabled = state.canGoNext
         calendarAdapter.submitList(state.cells)
-        monthSummary.isVisible = false
 
         if (!state.loaded) {
+            monthSummary.isVisible = false
             dayTitle.isVisible = false
             dayList.isVisible = false
             dayState.showLoading()
@@ -101,12 +101,23 @@ class HistoryFilterActivity : UpNavigableActivity() {
 
         val selectedDate = state.selectedDate
         if (selectedDate == null) {
+            monthSummary.isVisible = true
             dayTitle.isVisible = false
             dayList.isVisible = false
             dayState.hide()
+            monthSummary.text = if (state.monthHasHistory) {
+                getString(
+                    R.string.history_filter_month_stats,
+                    state.stats.completed,
+                    state.stats.inProgress,
+                )
+            } else {
+                getString(R.string.history_filter_month_empty)
+            }
             return
         }
 
+        monthSummary.isVisible = false
         dayTitle.isVisible = true
         dayTitle.text = getString(
             R.string.history_filter_day_title_format,

@@ -1,5 +1,6 @@
 package com.english.app.domain.history
 
+import com.english.app.domain.model.ArticleProgress
 import com.english.app.domain.model.PracticeEvent
 import com.english.app.domain.model.PracticeEventType
 import java.time.Instant
@@ -19,6 +20,11 @@ data class HistoryCalendarCell(
     val date: LocalDate?,
     val hasHistory: Boolean,
     val selected: Boolean,
+)
+
+data class HistoryMonthStats(
+    val completed: Int,
+    val inProgress: Int,
 )
 
 object HistoryFilterCalculator {
@@ -74,5 +80,29 @@ object HistoryFilterCalculator {
                 selected = date != null && date == selected,
             )
         }
+    }
+
+    fun monthStats(
+        month: YearMonth,
+        logs: Map<LocalDate, List<HistoryDayLog>>,
+        progressById: Map<String, ArticleProgress>,
+    ): HistoryMonthStats {
+        val articleIds = logs
+            .filterKeys { YearMonth.from(it) == month }
+            .values
+            .flatten()
+            .map { it.articleId }
+            .toSet()
+        var completed = 0
+        var inProgress = 0
+        articleIds.forEach { articleId ->
+            val progress = progressById[articleId] ?: return@forEach
+            if (progress.completed) {
+                completed += 1
+            } else {
+                inProgress += 1
+            }
+        }
+        return HistoryMonthStats(completed = completed, inProgress = inProgress)
     }
 }
