@@ -18,13 +18,46 @@ class PracticeIntensityTest {
     fun recordedLevelFor_zeroAndThresholds() {
         assertEquals(0, PracticeIntensity.recordedLevelFor(0))
         assertEquals(1, PracticeIntensity.recordedLevelFor(1))
-        assertEquals(1, PracticeIntensity.recordedLevelFor(2))
-        assertEquals(2, PracticeIntensity.recordedLevelFor(3))
-        assertEquals(2, PracticeIntensity.recordedLevelFor(5))
-        assertEquals(3, PracticeIntensity.recordedLevelFor(6))
-        assertEquals(3, PracticeIntensity.recordedLevelFor(9))
-        assertEquals(4, PracticeIntensity.recordedLevelFor(10))
-        assertEquals(4, PracticeIntensity.recordedLevelFor(100))
+        assertEquals(1, PracticeIntensity.recordedLevelFor(20))
+        assertEquals(2, PracticeIntensity.recordedLevelFor(21))
+        assertEquals(2, PracticeIntensity.recordedLevelFor(50))
+        assertEquals(3, PracticeIntensity.recordedLevelFor(51))
+        assertEquals(3, PracticeIntensity.recordedLevelFor(90))
+        assertEquals(4, PracticeIntensity.recordedLevelFor(91))
+        assertEquals(4, PracticeIntensity.recordedLevelFor(999))
+    }
+
+    @Test
+    fun completedLevelFor_zeroAndThresholds() {
+        assertEquals(0, PracticeIntensity.completedLevelFor(0))
+        assertEquals(1, PracticeIntensity.completedLevelFor(1))
+        assertEquals(1, PracticeIntensity.completedLevelFor(2))
+        assertEquals(2, PracticeIntensity.completedLevelFor(3))
+        assertEquals(2, PracticeIntensity.completedLevelFor(4))
+        assertEquals(3, PracticeIntensity.completedLevelFor(5))
+        assertEquals(3, PracticeIntensity.completedLevelFor(6))
+        assertEquals(4, PracticeIntensity.completedLevelFor(7))
+        assertEquals(4, PracticeIntensity.completedLevelFor(99))
+    }
+
+    @Test
+    fun modeFor_coversFourStates() {
+        assertEquals(
+            PracticeHeatmapMode.NONE,
+            PracticeIntensity.modeFor(recordedCount = 0, completedCount = 0),
+        )
+        assertEquals(
+            PracticeHeatmapMode.RECORDED_ONLY,
+            PracticeIntensity.modeFor(recordedCount = 1, completedCount = 0),
+        )
+        assertEquals(
+            PracticeHeatmapMode.COMPLETED_ONLY,
+            PracticeIntensity.modeFor(recordedCount = 0, completedCount = 1),
+        )
+        assertEquals(
+            PracticeHeatmapMode.MIXED,
+            PracticeIntensity.modeFor(recordedCount = 1, completedCount = 1),
+        )
     }
 
     @Test
@@ -142,10 +175,10 @@ class PracticeIntensityTest {
     @Test
     fun cellsForMonth_usesRecordedLevelThresholds() {
         val recordedCounts = mapOf(
-            LocalDate.of(2026, 11, 1) to 1,
-            LocalDate.of(2026, 11, 2) to 3,
-            LocalDate.of(2026, 11, 3) to 6,
-            LocalDate.of(2026, 11, 4) to 10,
+            LocalDate.of(2026, 11, 1) to 20,
+            LocalDate.of(2026, 11, 2) to 21,
+            LocalDate.of(2026, 11, 3) to 51,
+            LocalDate.of(2026, 11, 4) to 91,
         )
         val cells = PracticeIntensity.cellsForMonth(
             YearMonth.of(2026, 11),
@@ -171,8 +204,10 @@ class PracticeIntensityTest {
         val cell = cells.single { it.date == date }
 
         assertEquals(4, cell.recordedCount)
-        assertEquals(2, cell.recordedLevel)
+        assertEquals(1, cell.recordedLevel)
         assertEquals(3, cell.completedCount)
+        assertEquals(2, cell.completedLevel)
+        assertEquals(PracticeHeatmapMode.MIXED, cell.mode)
     }
 
     private fun eventAt(
