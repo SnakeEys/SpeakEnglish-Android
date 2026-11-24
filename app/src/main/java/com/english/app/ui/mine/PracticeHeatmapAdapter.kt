@@ -1,6 +1,5 @@
 package com.english.app.ui.mine
 
-import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -23,39 +22,37 @@ class PracticeHeatmapAdapter : RecyclerView.Adapter<PracticeHeatmapAdapter.Holde
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder =
         Holder(
             LayoutInflater.from(parent.context)
-                .inflate(R.layout.item_practice_heatmap, parent, false),
+                .inflate(R.layout.item_practice_heatmap, parent, false) as HeatCellView,
         )
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
         holder.bind(items[position])
     }
 
-    class Holder(view: View) : RecyclerView.ViewHolder(view) {
+    class Holder(view: HeatCellView) : RecyclerView.ViewHolder(view) {
+        private val heatCell: HeatCellView = view
+
         fun bind(cell: PracticeHeatmapCell) {
             val date = cell.date
             if (date == null) {
                 itemView.visibility = View.INVISIBLE
-                itemView.backgroundTintList = null
-                itemView.contentDescription = null
+                heatCell.text = null
+                heatCell.bind(null, null)
+                heatCell.contentDescription = null
                 return
             }
             itemView.visibility = View.VISIBLE
-            val colorRes = when (cell.recordedLevel) {
-                0 -> R.color.practice_heat_empty
-                1 -> R.color.practice_heat_1
-                2 -> R.color.practice_heat_2
-                3 -> R.color.practice_heat_3
-                else -> R.color.practice_heat_4
-            }
-            itemView.backgroundTintList = ColorStateList.valueOf(
-                ContextCompat.getColor(itemView.context, colorRes),
+            heatCell.text = date.dayOfMonth.toString()
+            heatCell.bind(
+                heatColor = if (cell.recordedCount > 0) recordedColor(cell.recordedLevel) else null,
+                completedColor = null,
             )
             val dateLabel = itemView.context.getString(
                 R.string.mine_heatmap_date_format,
                 date.monthValue,
                 date.dayOfMonth,
             )
-            itemView.contentDescription = if (cell.recordedCount == 0) {
+            heatCell.contentDescription = if (cell.recordedCount == 0) {
                 itemView.context.getString(R.string.mine_heatmap_day_empty_format, dateLabel)
             } else {
                 itemView.context.getString(
@@ -64,6 +61,16 @@ class PracticeHeatmapAdapter : RecyclerView.Adapter<PracticeHeatmapAdapter.Holde
                     cell.recordedCount,
                 )
             }
+        }
+
+        private fun recordedColor(level: Int): Int {
+            val colorRes = when (level) {
+                1 -> R.color.practice_heat_1
+                2 -> R.color.practice_heat_2
+                3 -> R.color.practice_heat_3
+                else -> R.color.practice_heat_4
+            }
+            return ContextCompat.getColor(itemView.context, colorRes)
         }
     }
 }
