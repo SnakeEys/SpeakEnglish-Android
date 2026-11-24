@@ -1,5 +1,6 @@
 package com.english.app.ui.mine
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
@@ -11,12 +12,17 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.english.app.R
 import com.english.app.domain.history.PracticeTimeFormatter
+import com.english.app.ui.common.OperationThrottle
+import com.english.app.ui.history.HistoryActivity
+import com.english.app.ui.shadowing.ShadowingActivity
 import kotlinx.coroutines.launch
 
 /** MINE TAB：最近跟读 / 跟读历史卡片与底部版本号。 */
 class MineFragment : Fragment(R.layout.fragment_mine) {
 
     private val viewModel: MineViewModel by viewModels()
+    private val throttle = OperationThrottle()
+    private var currentState = MineUiState()
 
     private lateinit var versionText: TextView
     private lateinit var recentTitle: TextView
@@ -37,6 +43,9 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
             versionText.text = getString(R.string.mine_version_format, version)
         }
 
+        view.findViewById<View>(R.id.recentCard).setOnClickListener { openRecent() }
+        view.findViewById<View>(R.id.historyCard).setOnClickListener { openHistory() }
+
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.state.collect { render(it) }
@@ -50,6 +59,7 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
     }
 
     private fun render(state: MineUiState) {
+        currentState = state
         val recent = state.recent
         recentTitle.isVisible = recent != null
         recentTime.isVisible = recent != null
@@ -61,6 +71,19 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
                 PracticeTimeFormatter.format(recent.practicedAtMs),
             )
         }
+    }
+
+    private fun openRecent() {
+        val recent = currentState.recent ?: return
+        if (!throttle.tryAcquire("mine_recent")) return
+        startActivity(
+            ShadowingActivity.newIntentForRemoteResume(requireContext(), recent.articleId),
+        )
+    }
+
+    private fun openHistory() {
+        if (!throttle.tryAcquire("mine_history")) return
+        startActivity(Intent(requireContext(), HistoryActivity::class.java))
     }
 
     private fun versionName(): String = runCatching {
