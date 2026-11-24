@@ -62,6 +62,11 @@
             android:label="@string/history_title" />
 
         <activity
+            android:name=".ui.history.HistoryFilterActivity"
+            android:exported="false"
+            android:label="@string/history_filter_title" />
+
+        <activity
             android:name=".ui.settings.SettingsActivity"
             android:exported="false"
             android:label="@string/settings_title" />

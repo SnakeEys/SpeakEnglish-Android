@@ -16,6 +16,7 @@ import com.english.app.R
 import com.english.app.domain.history.PracticeTimeFormatter
 import com.english.app.ui.common.OperationThrottle
 import com.english.app.ui.history.HistoryActivity
+import com.english.app.ui.history.HistoryFilterActivity
 import com.english.app.ui.shadowing.ShadowingActivity
 import kotlinx.coroutines.launch
 
@@ -56,6 +57,9 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
         view.findViewById<View>(R.id.recentCard).setOnClickListener { openRecent() }
         view.findViewById<View>(R.id.historyCard).setOnClickListener { openHistory() }
         view.findViewById<View>(R.id.historyMore).setOnClickListener { openHistory() }
+        view.findViewById<View>(R.id.historyMoreFilter).setOnClickListener {
+            openHistoryFilter()
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -97,6 +101,11 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
     private fun openHistory() {
         if (!throttle.tryAcquire("mine_history")) return
         startActivity(Intent(requireContext(), HistoryActivity::class.java))
+    }
+
+    private fun openHistoryFilter() {
+        if (!throttle.tryAcquire("mine_history_filter")) return
+        startActivity(Intent(requireContext(), HistoryFilterActivity::class.java))
     }
 
     private fun versionName(): String = runCatching {
