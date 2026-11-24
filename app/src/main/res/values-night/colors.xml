@@ -14,6 +14,11 @@
     <color name="practice_heat_3">#FF517E9E</color>
     <color name="practice_heat_4">#FF7FB6E0</color>
 
+    <color name="practice_completed_1">#FF1F302B</color>
+    <color name="practice_completed_2">#FF2F4D43</color>
+    <color name="practice_completed_3">#FF527F6F</color>
+    <color name="practice_completed_4">#FF8FD6C1</color>
+
     <color name="control_icon_color">#FFE9EDF2</color>
     <!-- 麦克风 FAB 图标：浅色主题用白，深色主题用黑，确保与按钮底色对比。 -->
     <color name="mic_icon">#FF000000</color>

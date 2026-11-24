@@ -210,6 +210,43 @@ class PracticeIntensityTest {
         assertEquals(PracticeHeatmapMode.MIXED, cell.mode)
     }
 
+    @Test
+    fun cellsForMonth_exposesFourStates() {
+        val month = YearMonth.of(2026, 11)
+        val cells = PracticeIntensity.cellsForMonth(
+            month,
+            mapOf(
+                LocalDate.of(2026, 11, 1) to 30,
+                LocalDate.of(2026, 11, 3) to 2,
+            ),
+            mapOf(
+                LocalDate.of(2026, 11, 2) to 3,
+                LocalDate.of(2026, 11, 3) to 1,
+            ),
+        )
+        val byDate = cells.filter { it.date != null }.associateBy { it.date!! }
+
+        val recordedOnly = byDate.getValue(LocalDate.of(2026, 11, 1))
+        assertEquals(PracticeHeatmapMode.RECORDED_ONLY, recordedOnly.mode)
+        assertEquals(2, recordedOnly.recordedLevel)
+        assertEquals(0, recordedOnly.completedLevel)
+
+        val completedOnly = byDate.getValue(LocalDate.of(2026, 11, 2))
+        assertEquals(PracticeHeatmapMode.COMPLETED_ONLY, completedOnly.mode)
+        assertEquals(0, completedOnly.recordedLevel)
+        assertEquals(2, completedOnly.completedLevel)
+
+        val mixed = byDate.getValue(LocalDate.of(2026, 11, 3))
+        assertEquals(PracticeHeatmapMode.MIXED, mixed.mode)
+        assertEquals(1, mixed.recordedLevel)
+        assertEquals(1, mixed.completedLevel)
+
+        val none = byDate.getValue(LocalDate.of(2026, 11, 4))
+        assertEquals(PracticeHeatmapMode.NONE, none.mode)
+        assertEquals(0, none.recordedLevel)
+        assertEquals(0, none.completedLevel)
+    }
+
     private fun eventAt(
         localDateTime: LocalDateTime,
         type: PracticeEventType = PracticeEventType.SEGMENT_RECORDED,
