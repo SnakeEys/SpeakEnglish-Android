@@ -32,33 +32,27 @@
             android:src="@drawable/ic_followable"
             android:visibility="gone" />
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+        <ImageView
+            android:id="@+id/libraryStateIcon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:layout_marginStart="8dp"
-            android:gravity="end"
-            android:orientation="vertical"
-            tools:ignore="UseCompoundDrawables">
-
-            <ImageView
-                android:id="@+id/libraryStateIcon"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:visibility="gone"
-                tools:ignore="ContentDescription" />
-
-            <TextView
-                android:id="@+id/librarySegmentProgress"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:maxLines="1"
-                android:textAppearance="?attr/textAppearanceCaption"
-                android:visibility="gone" />
-
-        </LinearLayout>
+            android:visibility="gone"
+            tools:ignore="ContentDescription" />
 
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/librarySegmentProgress"
+        android:layout_width="64dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textAppearance="?attr/textAppearanceCaption"
+        android:visibility="gone" />
 
     <LinearLayout
         android:layout_width="match_parent"
