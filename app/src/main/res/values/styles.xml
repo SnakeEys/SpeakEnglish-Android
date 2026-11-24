@@ -18,4 +18,11 @@
         parent="TextAppearance.MaterialComponents.Body1">
         <item name="android:textSize">16sp</item>
     </style>
+
+    <!-- 「我的」两张卡片的标题：比卡片正文更大且加粗。 -->
+    <style name="TextAppearance.SpeakEnglish.MineCardTitle"
+        parent="TextAppearance.MaterialComponents.Subtitle1">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
 </resources>
