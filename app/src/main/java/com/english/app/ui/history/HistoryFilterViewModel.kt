@@ -14,6 +14,8 @@ import com.english.app.domain.history.HistoryFilterCalculator
 import com.english.app.domain.model.ArticleProgress
 import com.english.app.domain.model.LibraryItem
 import com.english.app.domain.model.PracticeEvent
+import com.english.app.ui.library.LibraryRow
+import com.english.app.ui.library.LibraryRowMapper
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -31,11 +33,12 @@ data class HistoryFilterUiState(
     val monthLabel: String = "",
     val cells: List<HistoryCalendarCell> = emptyList(),
     val selectedDate: LocalDate? = null,
+    val rows: List<LibraryRow> = emptyList(),
     val canGoPrevious: Boolean = false,
     val canGoNext: Boolean = false,
 )
 
-/** 跟读记录筛选页：年月切换与 42 格月历。 */
+/** 跟读记录筛选页：年月切换、42 格月历与当天明细。 */
 class HistoryFilterViewModel(application: Application) : AndroidViewModel(application) {
 
     private val zone = ZoneId.systemDefault()
@@ -131,9 +134,23 @@ class HistoryFilterViewModel(application: Application) : AndroidViewModel(applic
             monthLabel = formatMonth(month),
             cells = HistoryFilterCalculator.cellsForMonth(month, logsByDay, selected),
             selectedDate = selected,
+            rows = rowsFor(selected),
             canGoPrevious = month > MIN_MONTH,
             canGoNext = month < YearMonth.now(zone),
         )
+    }
+
+    private fun rowsFor(date: LocalDate?): List<LibraryRow> {
+        if (date == null) return emptyList()
+        return logsByDay[date].orEmpty().mapNotNull { log ->
+            val item = itemsById[log.articleId] ?: return@mapNotNull null
+            val progress = progressById[log.articleId] ?: return@mapNotNull null
+            LibraryRowMapper.from(
+                item = item,
+                progress = progress,
+                practicedAtMs = log.practicedAtMs,
+            )
+        }
     }
 
     private fun formatMonth(value: YearMonth): String =

@@ -5,26 +5,32 @@ import android.widget.ImageButton
 import android.widget.NumberPicker
 import android.widget.TextView
 import androidx.activity.viewModels
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.english.app.R
 import com.english.app.ui.common.StateView
 import com.english.app.ui.common.UpNavigableActivity
+import com.english.app.ui.library.LibraryAdapter
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.time.YearMonth
 import java.time.ZoneId
 import kotlinx.coroutines.launch
 
-/** 跟读记录：按年月切换的月历。 */
+/** 跟读记录：按年月切换的月历与当天明细。 */
 class HistoryFilterActivity : UpNavigableActivity() {
 
     private val viewModel: HistoryFilterViewModel by viewModels()
     private val zone: ZoneId = ZoneId.systemDefault()
+    private val itemNavigator by lazy { HistoryItemNavigator(this) }
     private val calendarAdapter = HistoryCalendarAdapter { date -> viewModel.selectDate(date) }
+    private val dayAdapter = LibraryAdapter { row -> itemNavigator.open(row.item) }
 
     private lateinit var previousMonth: ImageButton
     private lateinit var nextMonth: ImageButton
@@ -51,6 +57,18 @@ class HistoryFilterActivity : UpNavigableActivity() {
         calendarGrid.layoutManager = GridLayoutManager(this, CALENDAR_COLUMNS)
         calendarGrid.adapter = calendarAdapter
 
+        dayList.layoutManager = LinearLayoutManager(this)
+        dayList.addItemDecoration(
+            DividerItemDecoration(this, DividerItemDecoration.VERTICAL).apply {
+                setDrawable(
+                    requireNotNull(
+                        ContextCompat.getDrawable(this@HistoryFilterActivity, R.drawable.divider_list),
+                    ),
+                )
+            },
+        )
+        dayList.adapter = dayAdapter
+
         monthLabel.setOnClickListener { showMonthPicker() }
         previousMonth.setOnClickListener { viewModel.showPreviousMonth() }
         nextMonth.setOnClickListener { viewModel.showNextMonth() }
@@ -73,12 +91,35 @@ class HistoryFilterActivity : UpNavigableActivity() {
         nextMonth.isEnabled = state.canGoNext
         calendarAdapter.submitList(state.cells)
         monthSummary.isVisible = false
-        dayTitle.isVisible = false
-        dayList.isVisible = false
-        if (state.loaded) {
-            dayState.hide()
-        } else {
+
+        if (!state.loaded) {
+            dayTitle.isVisible = false
+            dayList.isVisible = false
             dayState.showLoading()
+            return
+        }
+
+        val selectedDate = state.selectedDate
+        if (selectedDate == null) {
+            dayTitle.isVisible = false
+            dayList.isVisible = false
+            dayState.hide()
+            return
+        }
+
+        dayTitle.isVisible = true
+        dayTitle.text = getString(
+            R.string.history_filter_day_title_format,
+            selectedDate.monthValue,
+            selectedDate.dayOfMonth,
+        )
+        if (state.rows.isEmpty()) {
+            dayList.isVisible = false
+            dayState.showEmpty(getString(R.string.history_filter_day_empty))
+        } else {
+            dayState.hide()
+            dayList.isVisible = true
+            dayAdapter.submitList(state.rows)
         }
     }
 
