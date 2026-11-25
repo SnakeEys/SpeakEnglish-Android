@@ -50,7 +50,7 @@ class PronunciationModels(private val context: Context) {
     private suspend fun install(): ModelState {
         val assets = AndroidAssetProvider(context.assets)
         val models = ModelInstaller(createModelSource(assets)).install(modelsDir(context.filesDir))
-        if (models !is ModelInstall.Ready) return models.toState()
+        if (models !is ModelInstall.Ready) return models.toModelState()
 
         val espeak = EspeakDataInstaller(assets)
             .install(EspeakDataInstaller.targetDir(context.filesDir))
@@ -86,13 +86,6 @@ class PronunciationModels(private val context: Context) {
             phonemes = provider,
             modelVersion = models.version,
         )
-    }
-
-    private fun ModelInstall.toState(): ModelState = when (this) {
-        is ModelInstall.Ready -> ModelState.Ready(version)
-        is ModelInstall.Missing -> ModelState.NotReady(missing)
-        is ModelInstall.Failed -> ModelState.Failed(message)
-        ModelInstall.NotImplemented -> ModelState.Failed("服务端模型下载尚未实现")
     }
 
     companion object {

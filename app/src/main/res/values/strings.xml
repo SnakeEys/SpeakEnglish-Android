@@ -188,6 +188,7 @@
     <string name="pron_download_confirm">开始拷贝</string>
     <string name="pron_model_missing">安装包内缺少评分模型文件，请重新安装应用</string>
     <string name="pron_model_failed">模型准备失败，正在重试</string>
+    <string name="pron_model_unsupported">当前构建未支持模型下载</string>
     <string name="pron_cancel">取消</string>
     <string name="pron_prompt_title">启用跟读发音评分</string>
     <string name="pron_prompt_message">启用后，每次录音结束会自动给出整句与单词的发音评分（实验性，阈值未校准）。</string>
