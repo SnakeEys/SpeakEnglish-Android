@@ -49,7 +49,7 @@ class PronunciationModels(private val context: Context) {
 
     private suspend fun install(): ModelState {
         val assets = AndroidAssetProvider(context.assets)
-        val models = ModelInstaller(AssetModelSource(assets)).install(modelsDir(context.filesDir))
+        val models = ModelInstaller(createModelSource(assets)).install(modelsDir(context.filesDir))
         if (models !is ModelInstall.Ready) return models.toState()
 
         val espeak = EspeakDataInstaller(assets)
