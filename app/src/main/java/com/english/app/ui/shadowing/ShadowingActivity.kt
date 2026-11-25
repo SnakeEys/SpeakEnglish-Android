@@ -1,6 +1,10 @@
 package com.english.app.ui.shadowing
 
 import android.Manifest
+import android.animation.Animator
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -20,6 +24,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
@@ -101,6 +106,7 @@ class ShadowingActivity : UpNavigableActivity() {
     private var shownPrompt: ScoringPrompt? = null
     private var shownFinishPrompt: List<IncompleteSegment>? = null
 
+    private var recordPulse: Animator? = null
     private var longPressArmed = false
     private var startedByLongPress = false
     private var handoffToDetail = false
@@ -258,6 +264,7 @@ class ShadowingActivity : UpNavigableActivity() {
     override fun onStop() {
         super.onStop()
         recordButton.removeCallbacks(longPressRunnable)
+        applyRecordPulse(false)
         // 仅「详情页 -> 跟读页」的交接场景在退出时不暂停，由详情页 onStart 重新 prepare 并续播。
         if (!isFinishing || !handoffToDetail) viewModel.onScreenStopped()
     }
@@ -381,7 +388,30 @@ class ShadowingActivity : UpNavigableActivity() {
             resources.displayMetrics,
         ).toInt()
 
+    /** 录音状态的视觉反馈：唯一入口，避免点击/长按两条路径各写一份。 */
+    private fun applyRecordPulse(active: Boolean) {
+        if (active) {
+            if (recordPulse?.isRunning == true) return
+            recordPulse = ObjectAnimator.ofPropertyValuesHolder(
+                recordButton,
+                PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, PULSE_SCALE_MAX),
+                PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, PULSE_SCALE_MAX),
+            ).apply {
+                duration = PULSE_DURATION_MS
+                repeatMode = ValueAnimator.REVERSE
+                repeatCount = ValueAnimator.INFINITE
+                interpolator = AccelerateDecelerateInterpolator()
+            }.also { it.start() }
+        } else {
+            recordPulse?.cancel()
+            recordPulse = null
+            recordButton.scaleX = 1f
+            recordButton.scaleY = 1f
+        }
+    }
+
     private fun render(state: ShadowingUiState) {
+        applyRecordPulse(state is ShadowingUiState.Segment && state.stage == ShadowingStage.RECORDING)
         when (state) {
             ShadowingUiState.Loading -> {
                 contentScroll.isVisible = false
@@ -729,6 +759,8 @@ class ShadowingActivity : UpNavigableActivity() {
         private const val SOURCE_KIND_ASSET = "asset"
         private const val SOURCE_KIND_REMOTE = "remote"
         private const val LONG_PRESS_MS = 300L
+        private const val PULSE_SCALE_MAX = 1.08f
+        private const val PULSE_DURATION_MS = 400L
 
         fun newIntent(context: Context, lessonId: String): Intent {
             return Intent(context, ShadowingActivity::class.java)
