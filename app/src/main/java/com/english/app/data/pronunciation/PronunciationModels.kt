@@ -41,7 +41,7 @@ class PronunciationModels(private val context: Context) {
     /** 本地是否已有完整模型文件；有则调用方可以 prepare() 走版本相同的快路径。 */
     fun isInstalled(): Boolean {
         val dir = modelsDir(context.filesDir)
-        return AssetModelSource.REQUIRED.all { File(dir, it).isFile }
+        return ModelFiles.REQUIRED.all { File(dir, it).isFile }
     }
 
     /** 未就绪时返回 null；UI 据此显示「发音评分未就绪」。 */
