@@ -23,11 +23,11 @@ class AssetModelSourceTest {
             deleteRecursively()
             mkdirs()
         }
-        val models = File(sourceRoot, AssetModelSource.ASSET_DIR).apply { mkdirs() }
-        for (name in AssetModelSource.REQUIRED) {
+        val models = File(sourceRoot, ModelFiles.ASSET_DIR).apply { mkdirs() }
+        for (name in ModelFiles.REQUIRED) {
             File(models, name).writeText("content-of-$name")
         }
-        File(models, AssetModelSource.VERSION_FILE).writeText(version)
+        File(models, ModelFiles.VERSION_FILE).writeText(version)
         target = File(tmp.root, "filesDir/models")
     }
 
@@ -41,8 +41,8 @@ class AssetModelSourceTest {
         result as ModelInstall.Ready
         assertEquals("w2v2-espeak-cv-ft-v1", result.version)
         assertEquals(target.absoluteFile, result.dir.absoluteFile)
-        for (name in AssetModelSource.REQUIRED) {
-            val expected = if (name == AssetModelSource.VERSION_FILE) {
+        for (name in ModelFiles.REQUIRED) {
+            val expected = if (name == ModelFiles.VERSION_FILE) {
                 "w2v2-espeak-cv-ft-v1"
             } else {
                 "content-of-$name"
@@ -57,7 +57,7 @@ class AssetModelSourceTest {
         val source = AssetModelSource(DirAssetProvider(sourceRoot))
         source.obtain(target)
 
-        val versionFile = File(target, AssetModelSource.VERSION_FILE)
+        val versionFile = File(target, ModelFiles.VERSION_FILE)
         val pinned = 1_000_000_000_000L
         assertTrue(versionFile.setLastModified(pinned))
 
@@ -73,7 +73,7 @@ class AssetModelSourceTest {
         AssetModelSource(DirAssetProvider(sourceRoot)).obtain(target)
 
         prepareSource(version = "w2v2-espeak-cv-ft-v2")
-        File(File(sourceRoot, AssetModelSource.ASSET_DIR), "vocab.json").writeText("new-vocab")
+        File(File(sourceRoot, ModelFiles.ASSET_DIR), "vocab.json").writeText("new-vocab")
 
         val result = AssetModelSource(DirAssetProvider(sourceRoot)).obtain(target)
 
@@ -85,7 +85,7 @@ class AssetModelSourceTest {
     @Test
     fun obtain_reportsMissingFilesWithoutWritingAnything() = runBlocking {
         prepareSource()
-        File(File(sourceRoot, AssetModelSource.ASSET_DIR), "silero_vad.onnx").delete()
+        File(File(sourceRoot, ModelFiles.ASSET_DIR), "silero_vad.onnx").delete()
 
         val result = AssetModelSource(DirAssetProvider(sourceRoot)).obtain(target)
 

@@ -670,6 +670,7 @@ class ShadowingActivity : UpNavigableActivity() {
         val description = when (state) {
             ModelState.Copying -> R.string.pron_model_preparing
             is ModelState.Ready -> R.string.pron_model_ready
+            ModelState.Unsupported -> R.string.pron_model_unsupported
             else -> R.string.pron_model_action
         }
         modelActionView?.contentDescription = getString(description)
@@ -702,6 +703,8 @@ class ShadowingActivity : UpNavigableActivity() {
             }
             is ModelState.NotReady ->
                 Toast.makeText(this, R.string.pron_model_missing, Toast.LENGTH_SHORT).show()
+            ModelState.Unsupported ->
+                Toast.makeText(this, R.string.pron_model_unsupported, Toast.LENGTH_SHORT).show()
             ModelState.NotPrepared -> confirmCopyModels()
         }
     }

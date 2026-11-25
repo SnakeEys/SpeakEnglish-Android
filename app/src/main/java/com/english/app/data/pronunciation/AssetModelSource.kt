@@ -19,19 +19,21 @@ interface ModelSource {
 class AssetModelSource(private val assets: AssetProvider) : ModelSource {
 
     override suspend fun obtain(targetDir: File): ModelInstall {
-        val available = assets.list(ASSET_DIR).toSet()
-        val missing = REQUIRED.filterNot { it in available }
+        val available = assets.list(ModelFiles.ASSET_DIR).toSet()
+        val missing = ModelFiles.REQUIRED.filterNot { it in available }
         if (missing.isNotEmpty()) {
             return ModelInstall.Missing(missing)
         }
 
         val assetVersion = try {
-            assets.readText("$ASSET_DIR/$VERSION_FILE").trim()
+            assets.readText("${ModelFiles.ASSET_DIR}/${ModelFiles.VERSION_FILE}").trim()
         } catch (e: IOException) {
-            return ModelInstall.Failed("无法读取 $ASSET_DIR/$VERSION_FILE: ${e.message}")
+            return ModelInstall.Failed(
+                "无法读取 ${ModelFiles.ASSET_DIR}/${ModelFiles.VERSION_FILE}: ${e.message}",
+            )
         }
 
-        val versionFile = File(targetDir, VERSION_FILE)
+        val versionFile = File(targetDir, ModelFiles.VERSION_FILE)
         if (versionFile.isFile && versionFile.readText().trim() == assetVersion) {
             return ModelInstall.Ready(targetDir, assetVersion)
         }
@@ -40,10 +42,10 @@ class AssetModelSource(private val assets: AssetProvider) : ModelSource {
             return ModelInstall.Failed("无法创建模型目录: ${targetDir.absolutePath}")
         }
 
-        for (name in REQUIRED) {
+        for (name in ModelFiles.REQUIRED) {
             val part = File(targetDir, "$name.part")
             try {
-                assets.copyTo("$ASSET_DIR/$name", part)
+                assets.copyTo("${ModelFiles.ASSET_DIR}/$name", part)
                 val dest = File(targetDir, name)
                 dest.delete()
                 if (!part.renameTo(dest)) {
@@ -58,16 +60,5 @@ class AssetModelSource(private val assets: AssetProvider) : ModelSource {
             }
         }
         return ModelInstall.Ready(targetDir, assetVersion)
-    }
-
-    companion object {
-        const val ASSET_DIR = "models"
-        const val VERSION_FILE = "model_version.txt"
-        val REQUIRED = listOf(
-            "wav2vec2_espeak_int8.onnx",
-            "silero_vad.onnx",
-            "vocab.json",
-            VERSION_FILE,
-        )
     }
 }

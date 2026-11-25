@@ -41,7 +41,7 @@ class PronunciationModels(private val context: Context) {
     /** 本地是否已有完整模型文件；有则调用方可以 prepare() 走版本相同的快路径。 */
     fun isInstalled(): Boolean {
         val dir = modelsDir(context.filesDir)
-        return AssetModelSource.REQUIRED.all { File(dir, it).isFile }
+        return ModelFiles.REQUIRED.all { File(dir, it).isFile }
     }
 
     /** 未就绪时返回 null；UI 据此显示「发音评分未就绪」。 */
@@ -49,8 +49,8 @@ class PronunciationModels(private val context: Context) {
 
     private suspend fun install(): ModelState {
         val assets = AndroidAssetProvider(context.assets)
-        val models = ModelInstaller(AssetModelSource(assets)).install(modelsDir(context.filesDir))
-        if (models !is ModelInstall.Ready) return models.toState()
+        val models = ModelInstaller(createModelSource(assets)).install(modelsDir(context.filesDir))
+        if (models !is ModelInstall.Ready) return models.toModelState()
 
         val espeak = EspeakDataInstaller(assets)
             .install(EspeakDataInstaller.targetDir(context.filesDir))
@@ -86,13 +86,6 @@ class PronunciationModels(private val context: Context) {
             phonemes = provider,
             modelVersion = models.version,
         )
-    }
-
-    private fun ModelInstall.toState(): ModelState = when (this) {
-        is ModelInstall.Ready -> ModelState.Ready(version)
-        is ModelInstall.Missing -> ModelState.NotReady(missing)
-        is ModelInstall.Failed -> ModelState.Failed(message)
-        ModelInstall.NotImplemented -> ModelState.Failed("服务端模型下载尚未实现")
     }
 
     companion object {
