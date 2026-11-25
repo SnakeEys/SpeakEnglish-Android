@@ -11,8 +11,8 @@
 
 ## 当前版本
 
-- 最新完成版本：`2.5.3 (20503)`。
-- 下一版本：`2.5.4`、`2.5.5`、`2.5.6`（三个补丁版本，互不依赖，可并行开发、串行准出）。
+- 最新完成版本：`2.5.6 (20506)`。
+- 下一版本：`暂无`。
 
 ## 版本目标
 
@@ -36,9 +36,9 @@
 | 2.5.1 | 已完成 | 补丁·「我的」页面卡片版式与热度图：卡片标题加粗放大、卡片内间距缩减、热度图单元格日期文本、无热度日期空白格（描边无填充）、同一天双维度（跟读次数 + 已完成文章数）、已完成文章数 4 档（每 2 篇一档，超过 6 篇为最高档）、跟读次数档位阈值 ×10、双色色块（仅完成 / 仅跟读中 / 两者兼有各占 50%）（共 11 条，T1–T8） | 2.5.0 准出；纯展示与统计口径调整，不新增持久化、不改导航与完成语义（F3 判为补丁）；`T5` 为 `T6`/`T7` 前置，`T8` 收口（顺序见[计划](archive/versions/2.5.x/2.5.1-mine-cards-and-heatmap.md)） | 验收 A-1–A-12 逐条有证据；`clean`、`assembleDebug`、`testDebugUnitTest`、`lintDebug`、`connectedDebugAndroidTest` 全绿；单元 267 例（2 跳过）、仪器 32 例、lint 0 error / 29 warning；设备 `SM-G9500` 覆盖卡片版式、日期文本、空白格描边、双维度三态与双组图例；产出 `2.5.1 (20501)` 构建 | [2.5.1 计划](archive/versions/2.5.x/2.5.1-mine-cards-and-heatmap.md) |
 | 2.5.2 | 已完成 | 补丁·跟读结果页版式与完成提示：两个按钮缩小并水平排列（40dp 高、12dp 间距、48dp 触控区）、按钮固定页面底部不被遮挡、动画区左右紧贴屏幕且顶部对齐 ActionBar 下沿（高度保持 200dp）、完成提示文案池 6 条随机显示（共 4 条，T1–T5） | 2.5.0 准出；只改版式与文案，不改评分/选段展示逻辑与导航语义（F3 判为补丁）；`T1`/`T2` 同批，`T5` 收口（顺序见[计划](archive/versions/2.5.x/2.5.2-shadowing-result-layout.md)） | 验收 A-1–A-8 逐条有证据；单元 270 例（2 跳过）、仪器 32 例、lint 0 error / 29 warning；产出 `2.5.2 (20502)` 构建 | [2.5.2 计划](archive/versions/2.5.x/2.5.2-shadowing-result-layout.md) |
 | 2.5.3 | 已完成 | 补丁·列表进度文本与点击反馈：进度文本横跨可跟读图标与状态图标正下方并加大加粗（14sp bold、独占一行）、首页/跟读历史/按日筛选三处统一、「更多」与「查看更多」及筛选页顶部年月的点击高亮不越界（共 5 条，T1–T6） | 2.5.0 准出；只改版式与点击反馈，进度文本口径沿用 2.5.0（F3 判为补丁）；`T1`/`T2` 为 `T3` 前置，`T6` 收口（顺序见[计划](archive/versions/2.5.x/2.5.3-list-progress-and-ripple.md)） | 验收 A-1–A-7、A-9、A-10 逐条有证据，A-8（48dp 触控）为负责人确认的偏差（三处控件保持 36dp 高、热区不外溢）；单元 270 例（2 跳过）、lint 0 error / 29 warning；产出 `2.5.3 (20503)` 构建 | [2.5.3 计划](archive/versions/2.5.x/2.5.3-list-progress-and-ripple.md) |
-| 2.5.4 | 已确认，未启动 | 补丁·首页排序口径与「我的」页版本号：首页严格按内容日期倒序（取消同日次级键与已完成沉底，首屏与刷新两条路径同规）、移除「我的」页底部版本号（共 5 条，T1–T6） | 2.5.3 准出；不改 `library.db` schema 与列表行版式；`T2` 依赖 `T1`，`T3` 依赖 `T2`，`T4`/`T5` 独立，`T6` 收口（顺序见[计划](plan/2.5.4-home-sort-and-mine-version.md)） | 验收 A-1–A-7 逐条有证据；`assembleDebug`、`testDebugUnitTest`、`lintDebug` 无回归；产出 `2.5.4 (20504)` 构建 | [2.5.4 计划](plan/2.5.4-home-sort-and-mine-version.md) |
-| 2.5.5 | 已确认，未启动 | 补丁·跟读麦克风按钮：去除按钮投影、录音进行中显示脉冲动画（点击与长按 300 ms 两条入口一致，共 4 条，T1–T4） | 2.5.3 准出；只改按钮外观与录音期间的视觉反馈，不改录音/评分流程、手势阈值与文案；`T2` 依赖 `T1`，`T3` 依赖 `T2`，`T4` 收口（顺序见[计划](plan/2.5.5-shadowing-mic-shadow-and-animation.md)） | 验收 A-1–A-7 逐条有证据；`assembleDebug`、`testDebugUnitTest`、`lintDebug` 无回归；产出 `2.5.5 (20505)` 构建 | [2.5.5 计划](plan/2.5.5-shadowing-mic-shadow-and-animation.md) |
-| 2.5.6 | 已确认，未启动 | 补丁·按构建类型区分模型来源与打包内容：debug 从内置模型拷贝、release 使用服务端来源（保持未实现）且产物不含内置模型、release 提示未支持下载（共 4 条，T1–T5） | 2.5.3 准出；不改构建脚本（不启用 `buildConfig`、不改 `sourceSets`）、不改评分算法与 `library.db`；`T2` 依赖 `T1`，`T3` 依赖 `T2`，`T4`/`T5` 收口（顺序见[计划](plan/2.5.6-build-variant-model-source.md)） | 验收 A-1–A-7 逐条有证据（release 变体无 JVM 测试源集，该未覆盖项已记录）；`assembleDebug`、`assembleRelease`、`testDebugUnitTest`、`lintDebug`、`connectedDebugAndroidTest` 通过；产出 `2.5.6 (20506)` 构建 | [2.5.6 计划](plan/2.5.6-build-variant-model-source.md) |
+| 2.5.4 | 已完成（设备项未覆盖） | 补丁·首页排序口径与「我的」页版本号：首页严格按内容日期倒序（取消同日次级键与已完成沉底，首屏与刷新两条路径同规）、移除「我的」页底部版本号（共 5 条，T1–T6） | 2.5.3 准出；不改 `library.db` schema 与列表行版式；`T2` 依赖 `T1`，`T3` 依赖 `T2`，`T4`/`T5` 独立，`T6` 收口（顺序见[计划](archive/versions/2.5.x/2.5.4-home-sort-and-mine-version.md)） | T1–T5 逐任务提交；`assembleDebug`、`testDebugUnitTest`（271 例，2 跳过）、`lintDebug` 无回归；反向检索 `LibrarySorter`／`mineVersionText`／`mine_version_format` 零命中；与 `2.5.5`／`2.5.6` 同批产出 `2.5.6 (20506)` 构建；未覆盖：A-1、A-2、A-3、A-5（无可用连接设备） | [2.5.4 计划](archive/versions/2.5.x/2.5.4-home-sort-and-mine-version.md) |
+| 2.5.5 | 已完成（设备项未覆盖） | 补丁·跟读麦克风按钮：去除按钮投影、录音进行中显示脉冲动画（点击与长按 300 ms 两条入口一致，共 4 条，T1–T4） | 2.5.3 准出；只改按钮外观与录音期间的视觉反馈，不改录音/评分流程、手势阈值与文案；`T2` 依赖 `T1`，`T3` 依赖 `T2`，`T4` 收口（顺序见[计划](archive/versions/2.5.x/2.5.5-shadowing-mic-shadow-and-animation.md)） | T1–T3 逐任务提交（T4 收口并入本批次集成提交）；`assembleDebug`、`testDebugUnitTest`（270 例，2 跳过）、`lintDebug` 无回归；静态证据：`app:elevation="0dp"`、`android:stateListAnimator="@null"`、`app:pressedTranslationZ="0dp"`、动画仅在 `render()` 单一入口驱动；与 `2.5.4`／`2.5.6` 同批产出 `2.5.6 (20506)` 构建；未覆盖：A-1–A-6（无可用连接设备） | [2.5.5 计划](archive/versions/2.5.x/2.5.5-shadowing-mic-shadow-and-animation.md) |
+| 2.5.6 | 已完成（设备项未覆盖） | 补丁·按构建类型区分模型来源与打包内容：debug 从内置模型拷贝、release 使用服务端来源（保持未实现）且产物不含内置模型、release 提示未支持下载（共 4 条，T1–T5） | 2.5.3 准出；不改构建脚本（不启用 `buildConfig`、不改 `sourceSets`）、不改评分算法与 `library.db`；`T2` 依赖 `T1`，`T3` 依赖 `T2`，`T4`/`T5` 收口（顺序见[计划](archive/versions/2.5.x/2.5.6-build-variant-model-source.md)） | T1–T4 逐任务提交；`assembleDebug`、`assembleRelease`、`testDebugUnitTest`（273 例，2 跳过）、`lintDebug` 全绿（合并后全量 `clean` 复跑：274 例，2 跳过，lint 0 error / 30 warning）；APK 取证：debug `assets/models/` = 4、release `assets/models/` = 0、release `assets/espeak-ng-data/` = 10；release 变体无 JVM 测试源集，`createModelSource` 选择仅由 APK 内容与编译结果覆盖；未覆盖：A-2、A-5（无可用连接设备） | [2.5.6 计划](archive/versions/2.5.x/2.5.6-build-variant-model-source.md) |
 
 版本依赖说明：
 
@@ -64,8 +64,8 @@
 - `2.5.2` 与 `2.5.3` 无跨版本数据依赖，可与 `2.5.1` 并行开发；`2.5.3` 的进度文本取值口径沿用 `2.5.0`，不得在本版改动判定规则。`2.5.1`、`2.5.2` 与 `2.5.3` 已于 2026-11-24 全部准出。
 - `2.5.2` 只调整结果页布局与提示文案：按钮与动画区的容器归属、inset 处理与文案池均在结果页内部完成，不触碰 `2.3.0` 的评分/最高最低分计算与 `ShadowingResultActivity` 的 extras 契约；证据见 [2.5.2 归档计划](archive/versions/2.5.x/2.5.2-shadowing-result-layout.md)。
 
-- `2.5.4`–`2.5.6` 均为 `2.5.3` 准出后的补丁版本：只含列表排序口径与展示项移除、按钮外观与录音期间视觉反馈、构建变体下的模型来源装配与不可用提示，不增减页面、不改变导航与完成/重置/续读语义、不新增或变更持久化数据（按 `review-checklist` F1–F3 判为补丁范围）；三者互不依赖，可并行开发、串行准出。
-- `2.5.4` 的排序口径**取代** `1.3.0` 交付的「已完成沉底」策略：首页严格按内容日期倒序，不再保留同日次级排序键。`1.3.0` 归档计划与结论不改写，取代关系以本行与 [2.5.4 计划](plan/2.5.4-home-sort-and-mine-version.md) 为准。
+- `2.5.4`–`2.5.6` 均为 `2.5.3` 准出后的补丁版本：只含列表排序口径与展示项移除、按钮外观与录音期间视觉反馈、构建变体下的模型来源装配与不可用提示，不增减页面、不改变导航与完成/重置/续读语义、不新增或变更持久化数据（按 `review-checklist` F1–F3 判为补丁范围）；三者互不依赖，并行开发、串行准出，**三版于同一次 `2.5.6` 构建内交付，`2.5.4`／`2.5.5` 无独立产物**。
+- `2.5.4` 的排序口径**取代** `1.3.0` 交付的「已完成沉底」策略：首页严格按内容日期倒序，不再保留同日次级排序键。`1.3.0` 归档计划与结论不改写，取代关系以本行与 [2.5.4 计划](archive/versions/2.5.x/2.5.4-home-sort-and-mine-version.md) 为准。
 - `2.5.5` 只改麦克风按钮的投影与录音期间的视觉反馈：长按阈值（300 ms）、录音状态机、评分与选段流程均不变；动画由录音状态单向驱动，离开状态即复位。
 - `2.5.6` 只改构建变体下的模型来源装配与 release 的不可用提示：真实下载实现仍为未实现状态，不属于本版范围；eSpeak G2P 数据（`src/main/assets/espeak-ng-data/`）在两个变体中均保留。
 
@@ -194,3 +194,4 @@
 | 2026-11-24 | 2.5.2 完成 | 结果页按钮 40dp 高、12dp 间距、48dp 触控容器并排固定底部，动画区满宽并对齐 ActionBar 下沿（200dp），完成提示改为 6 条文案随机且旋转保持；T1–T5 逐任务提交，单元 270 例（2 跳过）、仪器 32 例、lint 0 error / 29 warning；设备 `SM-G9500`（API 28）A-1–A-8 逐条取证（A-7 夜间受 ROM 锁定，以 `values-night` 对比度为准；手势导航不受该机支持，底部 inset 分支按代码与三键导航取证）；「当前版本」改为 `2.5.2 (20502)`、下一版本 `2.5.3`；计划归档至 `archive/versions/2.5.x/` |
 | 2026-11-24 | 2.5.3 完成 | 列表进度文本独占一行（64dp，居中对齐）并改为 14sp bold，首页/跟读历史/按日筛选三处统一；「更多」「查看更多」与筛选页年月的背景改为 bounded 波纹，点击高亮不越界；T1–T6 逐任务提交，单元 270 例（2 跳过）、lint 0 error / 29 warning；设备 `SM-G9500`（API 28）A-1–A-7、A-9、A-10 逐条取证，A-8（48dp 触控）为负责人确认偏差（保持 36dp 控件高度、热区不外溢），浅色主题受 ROM 锁定以资源取值计算对比度（4.56:1，深色实测 8.69:1）；「当前版本」改为 `2.5.3 (20503)`、下一版本暂无；计划归档至 `archive/versions/2.5.x/` |
 | 2026-11-25 | 登记 2.5.4–2.5.6 | 依据当期规划登记三个补丁版本（首页排序口径与「我的」页版本号、跟读麦克风按钮阴影与录音动画、按构建类型区分模型来源与打包内容），补三条版本目标行、四条依赖说明与 `docs/plan/` 计划链接；「下一版本」改为 `2.5.4`–`2.5.6`（互不依赖，并行开发、串行准出）；三版均按 `review-checklist` F1–F3 判定为补丁范围；`2.5.4` 明确取代 `1.3.0` 的「已完成沉底」策略（归档不改写） |
+| 2026-11-25 | 2.5.4–2.5.6 完成（设备项未覆盖） | 三版分支 `feat/2.5.4-home-sort-and-mine-version`、`feat/2.5.5-shadowing-mic-shadow-and-animation`、`feat/2.5.6-build-variant-model-source` 自 `7938dc6` 并行开发后以 `--no-ff` 依次合并；首页改为严格按 `date` 倒序（删除 `LibrarySorter` 与沉底用例，新增 `LibraryDateOrder`）、精简 SQL 排序键、移除「我的」页版本号；麦克风按钮去投影并在录音期间脉冲（`render()` 单一入口驱动、`onStop()` 复位）；模型文件清单抽为 `ModelFiles`、`createModelSource` 按 debug/release 源集分流、新增 `ModelState.Unsupported` 与「当前构建未支持模型下载」提示；单元 274 例（2 跳过）、lint 0 error / 30 warning（与 `7938dc6` 基线同为 0/30）；APK 取证 debug `assets/models/`=4、release `assets/models/`=0；版本升至 `2.5.6 (20506)`；三份计划归档至 `archive/versions/2.5.x/`；设备项（2.5.4 的 A-1/A-2/A-3/A-5、2.5.5 的 A-1–A-6、2.5.6 的 A-2/A-5）未覆盖（无可用连接设备） |
