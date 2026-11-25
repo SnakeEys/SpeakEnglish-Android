@@ -61,7 +61,7 @@ class LibraryItemStore(private val helper: LibraryDatabase) {
             null,
             null,
             null,
-            "$COLUMN_DATE DESC, $COLUMN_ID ASC",
+            "$COLUMN_DATE DESC",
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 items += readItem(cursor)

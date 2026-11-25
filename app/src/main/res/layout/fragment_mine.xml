@@ -304,12 +304,4 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <TextView
-        android:id="@+id/mineVersionText"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:paddingBottom="16dp"
-        android:textAppearance="?attr/textAppearanceCaption" />
-
 </LinearLayout>

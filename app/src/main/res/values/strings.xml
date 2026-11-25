@@ -99,7 +99,6 @@
     <string name="mine_title">我的</string>
     <string name="mine_history">跟读历史</string>
     <string name="mine_recent">最近跟读</string>
-    <string name="mine_version_format">v%1$s</string>
     <string name="mine_recent_empty">暂无可继续的跟读记录</string>
     <string name="mine_more">更多</string>
     <string name="mine_month_format">%1$d 年 %2$d 月</string>
