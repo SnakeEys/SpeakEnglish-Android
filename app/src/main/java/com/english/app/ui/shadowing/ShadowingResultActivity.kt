@@ -6,7 +6,10 @@ import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import com.english.app.R
 import com.english.app.domain.model.ShadowingSource
 import com.english.app.domain.shadowing.ShadowingResult
@@ -15,6 +18,7 @@ import com.english.app.ui.common.ConfettiView
 import com.english.app.ui.common.UpNavigableActivity
 import com.english.app.ui.home.HomeActivity
 import com.google.android.material.button.MaterialButton
+import kotlin.math.roundToInt
 
 /** 跟读完成页：只展示当次会话结果，返回与「回到首页」都会清理中间页面。 */
 class ShadowingResultActivity : UpNavigableActivity() {
@@ -33,6 +37,7 @@ class ShadowingResultActivity : UpNavigableActivity() {
     private var resultConfetti: ConfettiView? = null
     private var animationStarted = false
     private var navigating = false
+    private var completionTitleRes = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,8 +50,9 @@ class ShadowingResultActivity : UpNavigableActivity() {
         source = parsedSource
         result = parsedResult
         setContentView(R.layout.activity_shadowing_result)
-        findViewById<TextView>(R.id.completionTitle).text =
-            getString(R.string.shadowing_result_title)
+        completionTitleRes = savedInstanceState?.getInt(KEY_COMPLETION_TITLE, 0)?.takeIf { it != 0 }
+            ?: ShadowingCompletionMessages.pick()
+        findViewById<TextView>(R.id.completionTitle).text = getString(completionTitleRes)
         scoreBlock = findViewById(R.id.scoreBlock)
         scoreText = findViewById(R.id.scoreText)
         coverageText = findViewById(R.id.coverageText)
@@ -72,11 +78,21 @@ class ShadowingResultActivity : UpNavigableActivity() {
         })
         findViewById<MaterialButton>(R.id.retryButton).setOnClickListener { retry() }
         findViewById<MaterialButton>(R.id.homeButton).setOnClickListener { goHome() }
+        // 视觉高度 40dp，外层 48dp 容器承担触控高度，条带点击转发到同一动作。
+        findViewById<View>(R.id.retryButtonTouch).setOnClickListener { retry() }
+        findViewById<View>(R.id.homeButtonTouch).setOnClickListener { goHome() }
+        val actionsBar = findViewById<View>(R.id.resultActionsBar)
+        ViewCompat.setOnApplyWindowInsetsListener(actionsBar) { view, insets ->
+            val bottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            view.updatePadding(top = dp(8), bottom = dp(8) + bottom)
+            insets
+        }
         render(result)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(KEY_ANIMATION_STARTED, animationStarted)
+        outState.putInt(KEY_COMPLETION_TITLE, completionTitleRes)
         super.onSaveInstanceState(outState)
     }
 
@@ -118,6 +134,8 @@ class ShadowingResultActivity : UpNavigableActivity() {
             lowestText.text = lowest.text
         }
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
 
     private fun retry() {
         if (navigating) return
@@ -188,6 +206,7 @@ class ShadowingResultActivity : UpNavigableActivity() {
     companion object {
         private const val RESULT_ANIMATION_MS = 2_000L
         private const val KEY_ANIMATION_STARTED = "animation_started"
+        private const val KEY_COMPLETION_TITLE = "completion_title"
         private const val EXTRA_SOURCE_KIND = "extra_source_kind"
         private const val EXTRA_SOURCE_ID = "extra_source_id"
         private const val EXTRA_TOTAL_SEGMENTS = "extra_total_segments"

@@ -77,6 +77,13 @@
     <string name="shadowing_error_item_unavailable">内容不存在或已下线，请返回重试</string>
     <string name="shadowing_error_offline_no_cache">当前无网络，该内容尚未缓存，请先在文章中缓存后再跟读</string>
     <string name="shadowing_result_title">跟读完成</string>
+    <!-- 完成页标题文案池：每次进入随机取一条，语义与「跟读完成」一致。 -->
+    <string name="shadowing_result_complete_1">跟读完成</string>
+    <string name="shadowing_result_complete_2">这一段读得不错</string>
+    <string name="shadowing_result_complete_3">语感正在变好</string>
+    <string name="shadowing_result_complete_4">保持这个节奏</string>
+    <string name="shadowing_result_complete_5">完成得越来越稳</string>
+    <string name="shadowing_result_complete_6">听得出你的进步</string>
     <string name="shadowing_result_trophy_desc">完成奖杯</string>
     <string name="shadowing_result_score_label">整篇评分</string>
     <string name="shadowing_result_score_format">%1$d 分</string>
