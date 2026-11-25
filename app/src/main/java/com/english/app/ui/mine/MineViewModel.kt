@@ -59,7 +59,8 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
                 Triple(progress, item, events)
             }
             val (progress, item, events) = data
-            val counts = PracticeIntensity.countsForMonth(events, month, zone)
+            val recordedCounts = PracticeIntensity.recordedCountsForMonth(events, month, zone)
+            val completedCounts = PracticeIntensity.completedCountsForMonth(events, month, zone)
             mutableState.value = MineUiState(
                 loaded = true,
                 recent = progress?.let {
@@ -74,7 +75,7 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
                     month.year,
                     month.monthValue,
                 ),
-                heatmap = PracticeIntensity.cellsForMonth(month, counts),
+                heatmap = PracticeIntensity.cellsForMonth(month, recordedCounts, completedCounts),
             )
         }
     }

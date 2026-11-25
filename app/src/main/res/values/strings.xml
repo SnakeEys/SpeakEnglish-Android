@@ -96,8 +96,8 @@
     <string name="mine_recent_empty">暂无可继续的跟读记录</string>
     <string name="mine_more">更多</string>
     <string name="mine_month_format">%1$d 年 %2$d 月</string>
-    <string name="mine_heat_less">少</string>
-    <string name="mine_heat_more">多</string>
+    <string name="mine_legend_recorded">跟读中</string>
+    <string name="mine_legend_completed">已完成</string>
     <string name="mine_weekday_mon">一</string>
     <string name="mine_weekday_tue">二</string>
     <string name="mine_weekday_wed">三</string>
@@ -106,7 +106,10 @@
     <string name="mine_weekday_sat">六</string>
     <string name="mine_weekday_sun">日</string>
     <string name="mine_heatmap_date_format">%1$d 月 %2$d 日</string>
-    <string name="mine_heatmap_day_format">%1$s，练习 %2$d 次</string>
+    <string name="mine_heatmap_cell_day_format">%1$d</string>
+    <string name="mine_heatmap_day_recorded_format">%1$s，跟读 %2$d 次</string>
+    <string name="mine_heatmap_day_completed_format">%1$s，完成文章 %2$d 篇</string>
+    <string name="mine_heatmap_day_both_format">%1$s，跟读 %2$d 次，完成文章 %3$d 篇</string>
     <string name="mine_heatmap_day_empty_format">%1$s，无练习</string>
     <string name="history_filter_title">跟读记录</string>
     <string name="history_filter_more">查看更多</string>

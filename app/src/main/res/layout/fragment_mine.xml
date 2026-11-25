@@ -37,13 +37,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="20dp">
+                    android:padding="16dp">
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/mine_recent"
-                        android:textAppearance="?attr/textAppearanceSubtitle1" />
+                        android:textAppearance="@style/TextAppearance.SpeakEnglish.MineCardTitle" />
 
                     <TextView
                         android:id="@+id/recentTitle"
@@ -79,7 +79,7 @@
                 android:id="@+id/historyCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="12dp"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
@@ -93,7 +93,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="20dp">
+                    android:padding="16dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -107,12 +107,12 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="@string/mine_history"
-                            android:textAppearance="?attr/textAppearanceSubtitle1" />
+                            android:textAppearance="@style/TextAppearance.SpeakEnglish.MineCardTitle" />
 
                         <TextView
                             android:id="@+id/historyMore"
                             android:layout_width="wrap_content"
-                            android:layout_height="48dp"
+                            android:layout_height="36dp"
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:clickable="true"
                             android:focusable="true"
@@ -214,52 +214,82 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/mine_heat_less"
+                            android:text="@string/mine_legend_recorded"
                             android:textAppearance="?attr/textAppearanceCaption" />
 
                         <View
                             android:layout_width="12dp"
                             android:layout_height="12dp"
-                            android:layout_marginStart="6dp"
-                            android:background="@drawable/bg_practice_heat_cell"
+                            android:layout_marginStart="4dp"
+                            android:background="@drawable/bg_heat_legend_swatch"
                             android:backgroundTint="@color/practice_heat_1" />
 
                         <View
                             android:layout_width="12dp"
                             android:layout_height="12dp"
                             android:layout_marginStart="4dp"
-                            android:background="@drawable/bg_practice_heat_cell"
+                            android:background="@drawable/bg_heat_legend_swatch"
                             android:backgroundTint="@color/practice_heat_2" />
 
                         <View
                             android:layout_width="12dp"
                             android:layout_height="12dp"
                             android:layout_marginStart="4dp"
-                            android:background="@drawable/bg_practice_heat_cell"
+                            android:background="@drawable/bg_heat_legend_swatch"
                             android:backgroundTint="@color/practice_heat_3" />
 
                         <View
                             android:layout_width="12dp"
                             android:layout_height="12dp"
                             android:layout_marginStart="4dp"
-                            android:background="@drawable/bg_practice_heat_cell"
+                            android:background="@drawable/bg_heat_legend_swatch"
                             android:backgroundTint="@color/practice_heat_4" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:text="@string/mine_heat_more"
+                            android:layout_marginStart="36dp"
+                            android:text="@string/mine_legend_completed"
                             android:textAppearance="?attr/textAppearanceCaption" />
+
+                        <View
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:layout_marginStart="6dp"
+                            android:background="@drawable/bg_heat_legend_swatch"
+                            android:backgroundTint="@color/practice_completed_1" />
+
+                        <View
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:layout_marginStart="4dp"
+                            android:background="@drawable/bg_heat_legend_swatch"
+                            android:backgroundTint="@color/practice_completed_2" />
+
+                        <View
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:layout_marginStart="4dp"
+                            android:background="@drawable/bg_heat_legend_swatch"
+                            android:backgroundTint="@color/practice_completed_3" />
+
+                        <View
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:layout_marginStart="4dp"
+                            android:background="@drawable/bg_heat_legend_swatch"
+                            android:backgroundTint="@color/practice_completed_4" />
+
                     </LinearLayout>
 
                     <TextView
                         android:id="@+id/historyMoreFilter"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"
+                        android:layout_gravity="end"
                         android:gravity="end|center_vertical"
                         android:paddingStart="8dp"
                         android:paddingEnd="8dp"
