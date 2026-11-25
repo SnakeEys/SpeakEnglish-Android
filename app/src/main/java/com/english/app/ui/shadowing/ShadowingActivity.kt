@@ -264,6 +264,7 @@ class ShadowingActivity : UpNavigableActivity() {
     override fun onStop() {
         super.onStop()
         recordButton.removeCallbacks(longPressRunnable)
+        applyRecordPulse(false)
         // 仅「详情页 -> 跟读页」的交接场景在退出时不暂停，由详情页 onStart 重新 prepare 并续播。
         if (!isFinishing || !handoffToDetail) viewModel.onScreenStopped()
     }
