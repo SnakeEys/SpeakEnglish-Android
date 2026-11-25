@@ -20,7 +20,7 @@ import com.english.app.ui.history.HistoryFilterActivity
 import com.english.app.ui.shadowing.ShadowingActivity
 import kotlinx.coroutines.launch
 
-/** MINE TAB：最近跟读 / 跟读历史卡片与底部版本号。 */
+/** MINE TAB：最近跟读与跟读历史卡片。 */
 class MineFragment : Fragment(R.layout.fragment_mine) {
 
     private val viewModel: MineViewModel by viewModels()
@@ -28,7 +28,6 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
     private val heatmapAdapter = PracticeHeatmapAdapter()
     private var currentState = MineUiState()
 
-    private lateinit var versionText: TextView
     private lateinit var recentTitle: TextView
     private lateinit var recentTime: TextView
     private lateinit var recentEmpty: TextView
@@ -37,7 +36,6 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        versionText = view.findViewById(R.id.mineVersionText)
         recentTitle = view.findViewById(R.id.recentTitle)
         recentTime = view.findViewById(R.id.recentTime)
         recentEmpty = view.findViewById(R.id.recentEmpty)
@@ -46,13 +44,6 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
         historyHeatmap.layoutManager = GridLayoutManager(requireContext(), 7)
         historyHeatmap.adapter = heatmapAdapter
         historyHeatmap.isNestedScrollingEnabled = false
-
-        val version = versionName()
-        if (version.isEmpty()) {
-            versionText.isVisible = false
-        } else {
-            versionText.text = getString(R.string.mine_version_format, version)
-        }
 
         view.findViewById<View>(R.id.recentCard).setOnClickListener { openRecent() }
         view.findViewById<View>(R.id.historyCard).setOnClickListener { openHistory() }
@@ -107,11 +98,4 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
         if (!throttle.tryAcquire("mine_history_filter")) return
         startActivity(Intent(requireContext(), HistoryFilterActivity::class.java))
     }
-
-    private fun versionName(): String = runCatching {
-        requireContext().packageManager
-            .getPackageInfo(requireContext().packageName, 0)
-            .versionName
-            .orEmpty()
-    }.getOrDefault("")
 }
