@@ -14,7 +14,7 @@ import com.english.app.data.library.LibraryResult
 import com.english.app.data.library.RemoteLibraryRepository
 import com.english.app.data.progress.articleProgressRepository
 import com.english.app.data.progress.segmentCompletionRepository
-import com.english.app.domain.library.LibrarySorter
+import com.english.app.domain.library.LibraryDateOrder
 import com.english.app.domain.model.ArticleProgress
 import com.english.app.domain.model.LibraryItem
 import kotlinx.coroutines.Dispatchers
@@ -178,7 +178,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     private fun contentState(): LibraryUiState.Content {
         val filtered = LibraryPaging.filter(items, selectedCategory)
-        val sorted = LibrarySorter.sort(filtered, progressById)
+        val sorted = LibraryDateOrder.byDateDesc(filtered)
         val visible = LibraryPaging.page(sorted, pagesShown)
         return LibraryUiState.Content(
             categories = categoryOptions(items),
