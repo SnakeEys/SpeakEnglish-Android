@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -9,50 +10,64 @@
     android:orientation="vertical"
     android:padding="16dp">
 
-    <LinearLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:gravity="center_vertical">
 
         <TextView
             android:id="@+id/libraryTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:textAppearance="?attr/textAppearanceSubtitle1"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            app:layout_constraintEnd_toStartOf="@id/libraryFollowableIcon"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="Test Code" />
 
         <ImageView
             android:id="@+id/libraryFollowableIcon"
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
             android:contentDescription="@string/library_followable_desc"
             android:src="@drawable/ic_followable"
-            android:visibility="gone" />
+            android:visibility="gone"
+            app:layout_constraintEnd_toStartOf="@id/libraryStateIcon"
+            app:layout_constraintTop_toTopOf="@id/libraryStateIcon"
+            tools:visibility="visible" />
 
         <ImageView
             android:id="@+id/libraryStateIcon"
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:layout_marginStart="8dp"
             android:visibility="gone"
-            tools:ignore="ContentDescription" />
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:ignore="ContentDescription"
+            tools:visibility="visible" />
 
-    </LinearLayout>
+        <TextView
+            android:id="@+id/librarySegmentProgress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.SpeakEnglish.ListProgress"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="@id/libraryStateIcon"
+            app:layout_constraintStart_toStartOf="@id/libraryFollowableIcon"
+            app:layout_constraintTop_toBottomOf="@id/libraryStateIcon"
+            tools:visibility="visible" />
 
-    <TextView
-        android:id="@+id/librarySegmentProgress"
-        android:layout_width="64dp"
-        android:layout_height="wrap_content"
-        android:layout_gravity="end"
-        android:layout_marginTop="2dp"
-        android:ellipsize="end"
-        android:gravity="center"
-        android:maxLines="1"
-        android:textAppearance="@style/TextAppearance.SpeakEnglish.ListProgress"
-        android:visibility="gone" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -86,6 +101,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:textAppearance="?attr/textAppearanceBody2"
-        android:visibility="gone" />
+        android:visibility="gone"
+        tools:visibility="visible" />
 
 </LinearLayout>
