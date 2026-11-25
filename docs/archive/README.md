@@ -87,17 +87,18 @@
 
 ## 2.5.x 定版快照
 
-2.5.0、2.5.1 与 2.5.2 均无独立入库的验收证据文档，结论与证据清单写在各自计划 §实现结论与准出证据；原始截图、UI XML 与造数 DB 在 `docs/evidence/2.5.0/`、`docs/evidence/2.5.1/`、`docs/evidence/2.5.2/`（被 `.gitignore` 忽略，不入库）。下表文件是 2.5.x 的**唯一副本**（计划源文件已从 `docs/plan/` 移入本目录，不保留重复文件）。
+2.5.0–2.5.3 均无独立入库的验收证据文档，结论与证据清单写在各自计划 §实现结论与准出证据；原始截图、UI XML 与造数 DB 在 `docs/evidence/2.5.0/`、`docs/evidence/2.5.1/`、`docs/evidence/2.5.2/`、`docs/evidence/2.5.3/`（被 `.gitignore` 忽略，不入库）。下表文件是 2.5.x 的**唯一副本**（计划源文件已从 `docs/plan/` 移入本目录，不保留重复文件）。
 
 | 版本 | 归档文档 | 内容 |
 |---|---|---|
 | 2.5.0 | [versions/2.5.x/2.5.0-history-filter-and-progress.md](versions/2.5.x/2.5.0-history-filter-and-progress.md) | 跟读记录筛选页、月历着色与当天明细、当月统计、首页/历史选段进度、刷新图标；A-1–A-11 与设备证据 |
 | 2.5.1 | [versions/2.5.x/2.5.1-mine-cards-and-heatmap.md](versions/2.5.x/2.5.1-mine-cards-and-heatmap.md) | 「我的」卡片标题与内间距、强度图日号文本与空白格描边、跟读/完成双维度档位与三态双色、单行双组图例；A-1–A-12 与设备证据 |
 | 2.5.2 | [versions/2.5.x/2.5.2-shadowing-result-layout.md](versions/2.5.x/2.5.2-shadowing-result-layout.md) | 结果页按钮 40dp 并排且固定底部、动画区满宽对齐 ActionBar 下沿、完成提示 6 条文案随机；A-1–A-8 与设备证据 |
+| 2.5.3 | [versions/2.5.x/2.5.3-list-progress-and-ripple.md](versions/2.5.x/2.5.3-list-progress-and-ripple.md) | 列表进度文本独占一行并加大加粗（三处列表统一）、「更多」「查看更多」与筛选页年月水波纹收进控件；A-1–A-10 与设备证据（A-8 为负责人确认偏差） |
 
 跨版本契约（`AudioPlayer.currentPositionMs()`）的唯一定义点保留在 1.2.0 计划「3.3 位置采样与 LRC 高亮」；M1/M2 归档计划不改写，引用关系以本文索引为准。
 
-当前进行中计划仅剩 `docs/plan/2.5.3-list-progress-and-ripple.md`（已确认、未启动）。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x、2.2.x、2.3.x、2.4.x、2.5.x），roadmap 与 bug-report 等长期文档不归档（见上表）。
+当前无进行中计划（`docs/plan/` 为空）。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x、2.2.x、2.3.x、2.4.x、2.5.x），roadmap 与 bug-report 等长期文档不归档（见上表）。
 
 ## 变更记录
 
@@ -121,3 +122,4 @@
 | 2026-11-24 | 归档 2.5.x | 2.5.0 完成并验收后新增 2.5.x 分组：计划自 `docs/plan/` 移入（唯一副本），同步上级文档相对链接；当前无进行中计划 |
 | 2026-11-24 | 归档 2.5.1 | 2.5.1 完成并验收后 2.5.x 表新增一行：计划自 `docs/plan/` 移入（唯一副本），同步上级文档相对链接与确认口径/准出证据；当前进行中计划改为仅 2.5.2、2.5.3 |
 | 2026-11-24 | 归档 2.5.2 | 2.5.2 完成并验收后 2.5.x 表新增一行：计划自 `docs/plan/` 移入（唯一副本），同步上级文档相对链接与确认口径/准出证据；当前进行中计划改为仅 2.5.3 |
+| 2026-11-24 | 归档 2.5.3 | 2.5.3 完成并验收后 2.5.x 表新增一行：计划自 `docs/plan/` 移入（唯一副本），同步上级文档相对链接与确认口径/准出证据（A-8 记为负责人确认偏差）；「当前进行中计划」改为「当前无进行中计划」（`docs/plan/` 已空） |

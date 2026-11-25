@@ -25,4 +25,11 @@
         <item name="android:textSize">20sp</item>
         <item name="android:textStyle">bold</item>
     </style>
+
+    <!-- 列表条目的跟读进度：比 Caption 更大且加粗。 -->
+    <style name="TextAppearance.SpeakEnglish.ListProgress"
+        parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
 </resources>
