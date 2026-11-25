@@ -166,6 +166,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
                 android:contentDescription="@string/shadowing_record_action"
+                android:stateListAnimator="@null"
+                app:elevation="0dp"
+                app:pressedTranslationZ="0dp"
                 app:srcCompat="@drawable/ic_mic" />
 
             <com.google.android.material.button.MaterialButton
