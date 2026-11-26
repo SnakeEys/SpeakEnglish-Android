@@ -1,9 +1,6 @@
 package com.english.app.ui.shadowing
 
 import android.Manifest
-import android.animation.Animator
-import android.animation.ObjectAnimator
-import android.animation.PropertyValuesHolder
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
@@ -24,7 +21,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
-import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.LinearInterpolator
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
@@ -91,6 +88,7 @@ class ShadowingActivity : UpNavigableActivity() {
     private lateinit var micHintText: TextView
     private lateinit var replayDemoButton: Button
     private lateinit var recordButton: FloatingActionButton
+    private lateinit var recordRing: MicRingView
     private lateinit var replayRecordingButton: Button
     private lateinit var recordingWaveform: RecordingWaveformView
     private lateinit var previousButton: MaterialButton
@@ -107,7 +105,7 @@ class ShadowingActivity : UpNavigableActivity() {
     private var shownPrompt: ScoringPrompt? = null
     private var shownFinishPrompt: List<IncompleteSegment>? = null
 
-    private var recordPulse: Animator? = null
+    private var ringAnimator: ValueAnimator? = null
     private var longPressArmed = false
     private var startedByLongPress = false
     private var handoffToDetail = false
@@ -145,6 +143,7 @@ class ShadowingActivity : UpNavigableActivity() {
         micHintText = findViewById(R.id.micHintText)
         replayDemoButton = findViewById(R.id.replayDemoButton)
         recordButton = findViewById(R.id.recordButton)
+        recordRing = findViewById(R.id.recordRing)
         // FAB 默认按 colorOnSecondary（两套主题均为黑）着色，会盖掉矢量填色；按主题显式指定。
         recordButton.imageTintList =
             ColorStateList.valueOf(ContextCompat.getColor(this, R.color.mic_icon))
@@ -273,7 +272,7 @@ class ShadowingActivity : UpNavigableActivity() {
     override fun onStop() {
         super.onStop()
         recordButton.removeCallbacks(longPressRunnable)
-        applyRecordPulse(false)
+        applyRecordingAnimation(false)
         // 仅「详情页 -> 跟读页」的交接场景在退出时不暂停，由详情页 onStart 重新 prepare 并续播。
         if (!isFinishing || !handoffToDetail) viewModel.onScreenStopped()
     }
@@ -398,29 +397,26 @@ class ShadowingActivity : UpNavigableActivity() {
         ).toInt()
 
     /** 录音状态的视觉反馈：唯一入口，避免点击/长按两条路径各写一份。 */
-    private fun applyRecordPulse(active: Boolean) {
+    private fun applyRecordingAnimation(active: Boolean) {
         if (active) {
-            if (recordPulse?.isRunning == true) return
-            recordPulse = ObjectAnimator.ofPropertyValuesHolder(
-                recordButton,
-                PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, PULSE_SCALE_MAX),
-                PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, PULSE_SCALE_MAX),
-            ).apply {
-                duration = PULSE_DURATION_MS
-                repeatMode = ValueAnimator.REVERSE
+            if (ringAnimator?.isRunning == true) return
+            recordRing.visibility = View.VISIBLE
+            ringAnimator = ValueAnimator.ofFloat(0f, 360f).apply {
+                duration = RING_ROTATION_MS
+                interpolator = LinearInterpolator()
                 repeatCount = ValueAnimator.INFINITE
-                interpolator = AccelerateDecelerateInterpolator()
+                addUpdateListener { recordRing.startAngle = it.animatedValue as Float }
             }.also { it.start() }
         } else {
-            recordPulse?.cancel()
-            recordPulse = null
-            recordButton.scaleX = 1f
-            recordButton.scaleY = 1f
+            ringAnimator?.cancel()
+            ringAnimator = null
+            recordRing.visibility = View.INVISIBLE
+            recordRing.startAngle = 0f
         }
     }
 
     private fun render(state: ShadowingUiState) {
-        applyRecordPulse(state is ShadowingUiState.Segment && state.stage == ShadowingStage.RECORDING)
+        applyRecordingAnimation(state is ShadowingUiState.Segment && state.stage == ShadowingStage.RECORDING)
         val recording = state is ShadowingUiState.Segment && state.stage == ShadowingStage.RECORDING
         recordingWaveform.isVisible = recording
         if (!recording) recordingWaveform.reset()
@@ -774,8 +770,7 @@ class ShadowingActivity : UpNavigableActivity() {
         private const val SOURCE_KIND_ASSET = "asset"
         private const val SOURCE_KIND_REMOTE = "remote"
         private const val LONG_PRESS_MS = 300L
-        private const val PULSE_SCALE_MAX = 1.08f
-        private const val PULSE_DURATION_MS = 400L
+        private const val RING_ROTATION_MS = 1200L
 
         fun newIntent(context: Context, lessonId: String): Intent {
             return Intent(context, ShadowingActivity::class.java)

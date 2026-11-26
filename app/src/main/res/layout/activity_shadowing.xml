@@ -166,16 +166,29 @@
                 android:layout_weight="1"
                 android:text="@string/shadowing_previous_segment" />
 
-            <com.google.android.material.floatingactionbutton.FloatingActionButton
-                android:id="@+id/recordButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="16dp"
-                android:contentDescription="@string/shadowing_record_action"
-                android:stateListAnimator="@null"
-                app:elevation="0dp"
-                app:pressedTranslationZ="0dp"
-                app:srcCompat="@drawable/ic_mic" />
+            <FrameLayout
+                android:id="@+id/recordButtonContainer"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:layout_marginHorizontal="16dp">
+
+                <com.english.app.ui.shadowing.MicRingView
+                    android:id="@+id/recordRing"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:visibility="invisible" />
+
+                <com.google.android.material.floatingactionbutton.FloatingActionButton
+                    android:id="@+id/recordButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/shadowing_record_action"
+                    android:stateListAnimator="@null"
+                    app:elevation="0dp"
+                    app:pressedTranslationZ="0dp"
+                    app:srcCompat="@drawable/ic_mic" />
+            </FrameLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/nextButton"
