@@ -46,6 +46,7 @@ import com.english.app.domain.pronunciation.NormalizedOutcome
 import com.english.app.domain.pronunciation.NormalizedSentence
 import com.english.app.domain.pronunciation.SentenceNormalizer
 import com.english.app.domain.pronunciation.WavDecoder
+import com.english.app.domain.shadowing.AutoReplayRule
 import com.english.app.domain.shadowing.ShadowingResult
 import com.english.app.domain.shadowing.ShadowingResultCalculator
 import com.english.app.ui.common.messageRes
@@ -147,6 +148,7 @@ class ShadowingViewModel(
     private var currentIndex = 0
     private var pendingResumeMs: Long? = null
     private var currentRecording: RecordingResult? = null
+    private var autoReplayedKey: String? = null
     private var segmentJob: Job? = null
     private var replayJob: Job? = null
     private var recordTimeoutJob: Job? = null
@@ -193,6 +195,7 @@ class ShadowingViewModel(
         scoringJob?.cancel()
         scoringJob = null
         deleteRecording()
+        autoReplayedKey = null
 
         val file = File(
             getApplication<Application>().cacheDir,
@@ -244,6 +247,11 @@ class ShadowingViewModel(
         }
         currentRecording = result
         updateSegment { it.copy(stage = ShadowingStage.RECORDED, errorTextRes = null) }
+        val key = result.file.path
+        if (AutoReplayRule.shouldAutoReplay(settings.autoReplayEnabled, key, autoReplayedKey)) {
+            autoReplayedKey = key
+            onReplayRecording()
+        }
         sessionRecorder.recordingSucceeded(currentIndex)
         SegmentCompletionRules.recordingCompletionMode(
             scoringEnabled = settings.scoringEnabled,

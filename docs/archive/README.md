@@ -98,10 +98,11 @@
 | 2.5.4 | [versions/2.5.x/2.5.4-home-sort-and-mine-version.md](versions/2.5.x/2.5.4-home-sort-and-mine-version.md) | 首页严格按 `date` 倒序（删除 `LibrarySorter` 沉底逻辑、`LibraryDateOrder` 统一首屏与刷新）、精简 SQL 排序键、移除「我的」页版本号；T1–T5 与设备实测（A-1/A-2/A-3/A-5 全部通过） |
 | 2.5.5 | [versions/2.5.x/2.5.5-shadowing-mic-shadow-and-animation.md](versions/2.5.x/2.5.5-shadowing-mic-shadow-and-animation.md) | 麦克风按钮去投影（`elevation=0dp` / `stateListAnimator=@null` / `pressedTranslationZ=0dp`）、录音期间脉冲（`render()` 单一入口、`onStop()` 复位）；T1–T3 与设备实测（A-1/A-2/A-3/A-4/A-5/A-6 全部通过，A-5 口径已修订） |
 | 2.5.6 | [versions/2.5.x/2.5.6-build-variant-model-source.md](versions/2.5.x/2.5.6-build-variant-model-source.md) | 模型清单抽为 `ModelFiles`、`createModelSource` 按 debug/release 源集分流、`ModelState.Unsupported` 与「当前构建未支持模型下载」；APK 取证 debug 4 / release 0，设备实测 A-2/A-5 通过 |
+| 2.5.7 | [versions/2.5.x/2.5.7-auto-replay-recording.md](versions/2.5.x/2.5.7-auto-replay-recording.md) | `AutoReplayRule`（默认开启 + 一次性守卫）、`PronSettings.auto_replay_enabled`、设置页「自动回放录音」开关、录音结束复用 `onReplayRecording()` 自动回放；T1–T4 逐任务提交后 `--no-ff` 合并，设备实测 A-1–A-7 全部通过（时延最大 150 ms） |
 
 跨版本契约（`AudioPlayer.currentPositionMs()`）的唯一定义点保留在 1.2.0 计划「3.3 位置采样与 LRC 高亮」；M1/M2 归档计划不改写，引用关系以本文索引为准。
 
-当前无进行中计划（`docs/plan/` 为空）。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x、2.2.x、2.3.x、2.4.x、2.5.x），roadmap 与 bug-report 等长期文档不归档（见上表）。
+当前进行中计划：`docs/plan/` 下的 2.5.8、2.6.0。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x、2.2.x、2.3.x、2.4.x、2.5.x），roadmap 与 bug-report 等长期文档不归档（见上表）。
 
 ## 变更记录
 
@@ -129,3 +130,4 @@
 | 2026-11-25 | 登记进行中计划 | 「当前进行中计划」改为 `docs/plan/` 下的 2.5.4、2.5.5、2.5.6 三份补丁计划；三者尚未准出，不进入 2.5.x 定版快照表 |
 | 2026-11-25 | 归档 2.5.4–2.5.6 | 三份补丁计划自 `docs/plan/` 移入 `versions/2.5.x/`（唯一副本）并追加 §实现结论与准出证据；2.5.x 表新增三行；三版于同一次 `2.5.6 (20506)` 构建内交付，无独立产物；「当前进行中计划」恢复「当前无进行中计划」 |
 | 2026-11-26 | 2.5.4–2.5.6 设备验收补齐 | 设备 `SM-G9500`（API 28）复测后更新三行说明：2.5.4 A-1/A-2/A-3/A-5 全部通过；2.5.5 A-1/A-2/A-3/A-4/A-5/A-6 全部通过（A-5 口径经负责人裁定修订）；2.5.6 A-2/A-5 通过；`connectedDebugAndroidTest` 31 例全绿 |
+| 2026-11-26 | 归档 2.5.7 | 2.5.7 完成并验收后 2.5.x 表新增一行：计划自 `docs/plan/` 移入 `versions/2.5.x/`（唯一副本）并追加 §实现结论与准出证据；「当前进行中计划」改为 2.5.8、2.6.0 |
