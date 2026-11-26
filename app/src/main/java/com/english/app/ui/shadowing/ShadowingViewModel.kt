@@ -157,6 +157,7 @@ class ShadowingViewModel(
     private val settings = PronSettings.create(application)
     private val segmentScores: SegmentScoreRepository = segmentScoreRepository(application)
     val modelState: StateFlow<ModelState> = models.state
+    val amplitude: StateFlow<Int> = voiceRecorder.amplitude
     private val mutablePrompt = MutableStateFlow<ScoringPrompt?>(null)
     val prompt: StateFlow<ScoringPrompt?> = mutablePrompt.asStateFlow()
     private val mutableCompletion = MutableStateFlow<ShadowingResult?>(null)
