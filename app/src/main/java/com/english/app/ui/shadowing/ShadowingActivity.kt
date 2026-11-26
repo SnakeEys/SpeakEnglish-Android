@@ -41,6 +41,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.english.app.R
+import com.english.app.data.pronunciation.ModelDownloadState
 import com.english.app.data.pronunciation.ModelState
 import com.english.app.domain.model.ShadowingSource
 import com.english.app.domain.progress.ShadowingNavigation
@@ -230,6 +231,19 @@ class ShadowingActivity : UpNavigableActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.modelState.collect(::renderModelState)
+            }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.modelDownloadState.collect { download ->
+                    when (download) {
+                        is ModelDownloadState.Downloading ->
+                            renderModelState(ModelState.Downloading(download.percent))
+                        is ModelDownloadState.Completed ->
+                            renderModelState(viewModel.modelState.value)
+                        else -> Unit
+                    }
+                }
             }
         }
         lifecycleScope.launch {
@@ -675,13 +689,15 @@ class ShadowingActivity : UpNavigableActivity() {
     /** 右上角环：就绪=满环不可点，首拷=不定态，其余=空环可点（弹下载确认）。 */
     private fun renderModelState(state: ModelState) {
         val ring = modelRing ?: return
-        val description = when (state) {
-            ModelState.Copying -> R.string.pron_model_preparing
-            is ModelState.Ready -> R.string.pron_model_ready
-            ModelState.Unsupported -> R.string.pron_model_unsupported
-            else -> R.string.pron_model_action
+        val description: CharSequence = when (state) {
+            ModelState.Copying -> getString(R.string.pron_model_preparing)
+            is ModelState.Ready -> getString(R.string.pron_model_ready)
+            ModelState.Unsupported -> getString(R.string.pron_model_unsupported)
+            is ModelState.Downloading ->
+                getString(R.string.pron_model_downloading_format, state.percent)
+            else -> getString(R.string.pron_model_action)
         }
-        modelActionView?.contentDescription = getString(description)
+        modelActionView?.contentDescription = description
         when (state) {
             ModelState.Copying -> {
                 ring.isIndeterminate = true
@@ -691,6 +707,11 @@ class ShadowingActivity : UpNavigableActivity() {
                 ring.isIndeterminate = false
                 ring.setProgressCompat(100, false)
                 modelActionView?.isClickable = false
+            }
+            is ModelState.Downloading -> {
+                ring.isIndeterminate = false
+                ring.setProgressCompat(state.percent, true)
+                modelActionView?.isClickable = true
             }
             else -> {
                 ring.isIndeterminate = false
@@ -711,6 +732,14 @@ class ShadowingActivity : UpNavigableActivity() {
             }
             is ModelState.NotReady ->
                 Toast.makeText(this, R.string.pron_model_missing, Toast.LENGTH_SHORT).show()
+            is ModelState.Downloading ->
+                Toast.makeText(
+                    this,
+                    getString(R.string.pron_model_downloading_format, viewModel.modelState.value.let {
+                        (it as? ModelState.Downloading)?.percent ?: 0
+                    }),
+                    Toast.LENGTH_SHORT,
+                ).show()
             ModelState.Unsupported ->
                 Toast.makeText(this, R.string.pron_model_unsupported, Toast.LENGTH_SHORT).show()
             ModelState.NotPrepared -> confirmCopyModels()

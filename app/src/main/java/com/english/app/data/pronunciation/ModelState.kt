@@ -14,8 +14,11 @@ sealed interface ModelState {
 
     data class Failed(val message: String) : ModelState
 
-    /** 当前构建未提供该来源（release 的服务端下载尚未实现）。 */
+    /** 当前构建未提供该来源（历史上用于 release 的服务端下载未实现）。 */
     data object Unsupported : ModelState
+
+    /** 模型下载通道进行中；UI 用确定态环展示百分比。 */
+    data class Downloading(val percent: Int) : ModelState
 }
 
 /** 装配结果到 UI 状态的唯一映射。 */
@@ -24,4 +27,5 @@ internal fun ModelInstall.toModelState(): ModelState = when (this) {
     is ModelInstall.Missing -> ModelState.NotReady(missing)
     is ModelInstall.Failed -> ModelState.Failed(message)
     ModelInstall.NotImplemented -> ModelState.Unsupported
+    ModelInstall.Downloading -> ModelState.Downloading(0)
 }

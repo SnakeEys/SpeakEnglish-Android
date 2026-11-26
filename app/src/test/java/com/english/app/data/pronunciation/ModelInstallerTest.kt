@@ -14,13 +14,36 @@ class ModelInstallerTest {
     val tmp = TemporaryFolder()
 
     @Test
-    fun remoteSource_reportsNotImplementedAndCreatesNothing() = runBlocking {
-        val target = File(tmp.root, "filesDir/models")
+    fun remoteSource_withoutLocalModelTriggersDownload() = runBlocking {
+        var triggered = 0
+        val source = RemoteModelSource(object : ModelDownloadTrigger {
+            override fun ensureDownloading() {
+                triggered += 1
+            }
+        })
 
-        val result = ModelInstaller(RemoteModelSource()).install(target)
+        val result = ModelInstaller(source).install(File(tmp.root, "filesDir/models"))
 
-        assertEquals(ModelInstall.NotImplemented, result)
-        assertFalse(target.exists())
+        assertEquals(ModelInstall.Downloading, result)
+        assertEquals(1, triggered)
+    }
+
+    @Test
+    fun remoteSource_withLocalModelReturnsReadyWithoutDownload() = runBlocking {
+        var triggered = 0
+        val source = RemoteModelSource(object : ModelDownloadTrigger {
+            override fun ensureDownloading() {
+                triggered += 1
+            }
+        })
+        val target = File(tmp.root, "filesDir/models").apply { mkdirs() }
+        ModelFiles.REQUIRED.forEach { File(target, it).writeText("x") }
+        File(target, ModelFiles.VERSION_FILE).writeText("v1")
+
+        val result = ModelInstaller(source).install(target)
+
+        assertEquals(ModelInstall.Ready(target, "v1"), result)
+        assertEquals(0, triggered)
     }
 
     @Test

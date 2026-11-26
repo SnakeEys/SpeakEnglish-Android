@@ -6,12 +6,20 @@ import android.view.Menu
 import android.view.MenuItem
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.commit
+import androidx.lifecycle.lifecycleScope
 import com.english.app.R
+import com.english.app.data.pronunciation.ModelDownloadManager
+import com.english.app.data.pronunciation.ModelDownloadState
+import com.english.app.data.pronunciation.ModelVersionChecker
 import com.english.app.ui.common.OperationThrottle
 import com.english.app.ui.library.LibraryFragment
 import com.english.app.ui.mine.MineFragment
 import com.english.app.ui.settings.SettingsActivity
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** 首页容器：底部 ARTICLES / MINE 双 TAB，Fragment 用 add + show/hide 保持状态。 */
 class HomeActivity : AppCompatActivity() {
@@ -52,6 +60,31 @@ class HomeActivity : AppCompatActivity() {
         }
 
         applyTab(selectedTab, restoreNav = true)
+        checkModelVersionOnceAWeek()
+    }
+
+    /** 每周首开检查一次模型版本；失败不落标记，下次启动重试。 */
+    private fun checkModelVersionOnceAWeek() {
+        lifecycleScope.launch {
+            val checker = ModelVersionChecker.create(applicationContext)
+            if (!checker.isDue()) return@launch
+            val fetched = withContext(Dispatchers.IO) { checker.fetchRemoteVersion() }
+            val remote = fetched.getOrNull() ?: return@launch
+            checker.markChecked()
+            val local = checker.localVersion(filesDir)
+            if (remote == local) return@launch
+            if (ModelDownloadManager.get(this@HomeActivity).state.value is ModelDownloadState.Downloading) {
+                return@launch
+            }
+            MaterialAlertDialogBuilder(this@HomeActivity)
+                .setTitle(R.string.model_version_dialog_title)
+                .setMessage(getString(R.string.model_version_dialog_message, remote, local ?: "—"))
+                .setPositiveButton(R.string.model_version_dialog_confirm) { _, _ ->
+                    ModelDownloadManager.get(this@HomeActivity).ensureDownloading()
+                }
+                .setNegativeButton(R.string.model_version_dialog_cancel, null)
+                .show()
+        }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

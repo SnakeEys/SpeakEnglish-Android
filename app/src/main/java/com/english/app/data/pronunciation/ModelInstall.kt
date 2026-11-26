@@ -16,4 +16,7 @@ sealed interface ModelInstall {
 
     /** 来源尚未实现（服务端下载）。 */
     data object NotImplemented : ModelInstall
+
+    /** 正在下载：目标目录尚未写入，下载完成后需重新 obtain。 */
+    data object Downloading : ModelInstall
 }

@@ -6,10 +6,12 @@ object ModelFiles {
     const val ASSET_DIR = "models"
     const val VERSION_FILE = "model_version.txt"
 
-    val REQUIRED: List<String> = listOf(
+    /** 模型包内必须存在的文件；版本文件单独下发，由下载通道在解压后写入。 */
+    val PAYLOAD: List<String> = listOf(
         "wav2vec2_espeak_int8.onnx",
         "silero_vad.onnx",
         "vocab.json",
-        VERSION_FILE,
     )
+
+    val REQUIRED: List<String> = PAYLOAD + VERSION_FILE
 }
