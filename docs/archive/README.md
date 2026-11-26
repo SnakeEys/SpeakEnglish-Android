@@ -96,7 +96,7 @@
 | 2.5.2 | [versions/2.5.x/2.5.2-shadowing-result-layout.md](versions/2.5.x/2.5.2-shadowing-result-layout.md) | 结果页按钮 40dp 并排且固定底部、动画区满宽对齐 ActionBar 下沿、完成提示 6 条文案随机；A-1–A-8 与设备证据 |
 | 2.5.3 | [versions/2.5.x/2.5.3-list-progress-and-ripple.md](versions/2.5.x/2.5.3-list-progress-and-ripple.md) | 列表进度文本独占一行并加大加粗（三处列表统一）、「更多」「查看更多」与筛选页年月水波纹收进控件；A-1–A-10 与设备证据（A-8 为负责人确认偏差） |
 | 2.5.4 | [versions/2.5.x/2.5.4-home-sort-and-mine-version.md](versions/2.5.x/2.5.4-home-sort-and-mine-version.md) | 首页严格按 `date` 倒序（删除 `LibrarySorter` 沉底逻辑、`LibraryDateOrder` 统一首屏与刷新）、精简 SQL 排序键、移除「我的」页版本号；T1–T5 与设备实测（A-1/A-2/A-3/A-5 全部通过） |
-| 2.5.5 | [versions/2.5.x/2.5.5-shadowing-mic-shadow-and-animation.md](versions/2.5.x/2.5.5-shadowing-mic-shadow-and-animation.md) | 麦克风按钮去投影（`elevation=0dp` / `stateListAnimator=@null` / `pressedTranslationZ=0dp`）、录音期间脉冲（`render()` 单一入口、`onStop()` 复位）；T1–T3 与设备实测（A-1/A-2/A-4/A-6 通过，A-3 未覆盖，A-5 不通过待裁定） |
+| 2.5.5 | [versions/2.5.x/2.5.5-shadowing-mic-shadow-and-animation.md](versions/2.5.x/2.5.5-shadowing-mic-shadow-and-animation.md) | 麦克风按钮去投影（`elevation=0dp` / `stateListAnimator=@null` / `pressedTranslationZ=0dp`）、录音期间脉冲（`render()` 单一入口、`onStop()` 复位）；T1–T3 与设备实测（A-1/A-2/A-3/A-4/A-6 通过，A-5 不通过待裁定） |
 | 2.5.6 | [versions/2.5.x/2.5.6-build-variant-model-source.md](versions/2.5.x/2.5.6-build-variant-model-source.md) | 模型清单抽为 `ModelFiles`、`createModelSource` 按 debug/release 源集分流、`ModelState.Unsupported` 与「当前构建未支持模型下载」；APK 取证 debug 4 / release 0，设备实测 A-2/A-5 通过 |
 
 跨版本契约（`AudioPlayer.currentPositionMs()`）的唯一定义点保留在 1.2.0 计划「3.3 位置采样与 LRC 高亮」；M1/M2 归档计划不改写，引用关系以本文索引为准。
@@ -128,4 +128,4 @@
 | 2026-11-24 | 归档 2.5.3 | 2.5.3 完成并验收后 2.5.x 表新增一行：计划自 `docs/plan/` 移入（唯一副本），同步上级文档相对链接与确认口径/准出证据（A-8 记为负责人确认偏差）；「当前进行中计划」改为「当前无进行中计划」（`docs/plan/` 已空） |
 | 2026-11-25 | 登记进行中计划 | 「当前进行中计划」改为 `docs/plan/` 下的 2.5.4、2.5.5、2.5.6 三份补丁计划；三者尚未准出，不进入 2.5.x 定版快照表 |
 | 2026-11-25 | 归档 2.5.4–2.5.6 | 三份补丁计划自 `docs/plan/` 移入 `versions/2.5.x/`（唯一副本）并追加 §实现结论与准出证据；2.5.x 表新增三行；三版于同一次 `2.5.6 (20506)` 构建内交付，无独立产物；「当前进行中计划」恢复「当前无进行中计划」 |
-| 2026-11-26 | 2.5.4–2.5.6 设备验收补齐 | 设备 `SM-G9500`（API 28）复测后更新三行说明：2.5.4 A-1/A-2/A-3/A-5 全部通过；2.5.5 A-1/A-2/A-4/A-6 通过、A-3 未覆盖、A-5 不通过（待裁定）；2.5.6 A-2/A-5 通过；`connectedDebugAndroidTest` 31 例全绿 |
+| 2026-11-26 | 2.5.4–2.5.6 设备验收补齐 | 设备 `SM-G9500`（API 28）复测后更新三行说明：2.5.4 A-1/A-2/A-3/A-5 全部通过；2.5.5 A-1/A-2/A-3/A-4/A-6 通过、A-5 不通过（待裁定）；2.5.6 A-2/A-5 通过；`connectedDebugAndroidTest` 31 例全绿 |
