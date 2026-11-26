@@ -1,6 +1,6 @@
 # R8 keep 规则（AGP 9：src/main/keepRules/*.keep 会自动并入 R8）
 #
-# 当前不需要任何 keep 规则，依据（逐条可在仓库核对）：
+# 除下方 ONNX Runtime 规则外当前不需要其他 keep 规则，依据（逐条可在仓库核对）：
 # 1. 课程 JSON 只用 Gson 树模型逐字段读取（data/lesson/LessonJsonParser.kt 使用
 #    JsonObject/JsonElement），不对业务类做反射反序列化，因此字段名不受混淆影响。
 # 2. 播放回调（MediaPlayer.setOnPreparedListener 等）为运行时注册的 lambda，不以反射查找。
@@ -13,3 +13,9 @@
 #    NoClassDefFoundError: kotlin/collections/h），因此改为全量作用域；不要退回该写法。
 #
 # 新增反射、序列化、JS 接口或动态类名查找时，必须在此补规则，并写明保护对象与原因。
+
+# ONNX Runtime 的 Java/JNI 桥接按固定 Class/Method 名做 JNI 查找
+# （ai.onnxruntime.OrtSession.run -> convertToTensorInfo -> JNI GetMethodID）。
+# 2.6.0 起 release 首次真正加载模型推理，R8 重命名成员会使首次 run 直接 native abort
+# （libart JniAbort，backtrace 指向 base.apk 的 convertToTensorInfo）。因此整包保留。
+-keep class ai.onnxruntime.** { *; }
