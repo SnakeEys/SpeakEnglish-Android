@@ -24,6 +24,10 @@ import kotlinx.coroutines.withContext
  */
 class PronunciationModels(private val context: Context) {
 
+    init {
+        ModelDownloadManagerHolder.install(ModelDownloadManager.get(context.applicationContext))
+    }
+
     private val gate = PrepareGate()
     private val mutableState = MutableStateFlow<ModelState>(ModelState.NotPrepared)
     val state: StateFlow<ModelState> = mutableState.asStateFlow()

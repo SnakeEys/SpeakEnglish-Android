@@ -711,6 +711,14 @@ class ShadowingActivity : UpNavigableActivity() {
             }
             is ModelState.NotReady ->
                 Toast.makeText(this, R.string.pron_model_missing, Toast.LENGTH_SHORT).show()
+            is ModelState.Downloading ->
+                Toast.makeText(
+                    this,
+                    getString(R.string.pron_model_downloading_format, viewModel.modelState.value.let {
+                        (it as? ModelState.Downloading)?.percent ?: 0
+                    }),
+                    Toast.LENGTH_SHORT,
+                ).show()
             ModelState.Unsupported ->
                 Toast.makeText(this, R.string.pron_model_unsupported, Toast.LENGTH_SHORT).show()
             ModelState.NotPrepared -> confirmCopyModels()

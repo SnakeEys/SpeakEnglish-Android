@@ -23,6 +23,8 @@ import com.english.app.data.progress.articleProgressRepository
 import com.english.app.data.progress.practiceEventRepository
 import com.english.app.data.progress.segmentCompletionRepository
 import com.english.app.data.progress.segmentScoreRepository
+import com.english.app.data.pronunciation.ModelDownloadManager
+import com.english.app.data.pronunciation.ModelDownloadState
 import com.english.app.data.pronunciation.ModelState
 import com.english.app.data.pronunciation.PronunciationProvider
 import com.english.app.data.recorder.AudioRecordVoiceRecorder
@@ -157,6 +159,8 @@ class ShadowingViewModel(
     private val settings = PronSettings.create(application)
     private val segmentScores: SegmentScoreRepository = segmentScoreRepository(application)
     val modelState: StateFlow<ModelState> = models.state
+    private val downloadManager = ModelDownloadManager.get(application)
+    val modelDownloadState: StateFlow<ModelDownloadState> = downloadManager.state
     val amplitude: StateFlow<Int> = voiceRecorder.amplitude
     private val mutablePrompt = MutableStateFlow<ScoringPrompt?>(null)
     val prompt: StateFlow<ScoringPrompt?> = mutablePrompt.asStateFlow()
@@ -178,6 +182,9 @@ class ShadowingViewModel(
         }
         viewModelScope.launch {
             models.state.collect { if (it is ModelState.Ready) maybeScore() }
+        }
+        viewModelScope.launch {
+            downloadManager.state.collect { if (it is ModelDownloadState.Completed) models.prepare() }
         }
     }
 
