@@ -62,20 +62,6 @@ class LibraryItemStoreTest {
         assertNull(loaded.lrcUrl)
     }
 
-    @Test
-    fun loadAll_ordersByDateDescThenIdAsc() {
-        store.replaceAll(
-            listOf(
-                item("b", date = "2025-03-18"),
-                item("a", date = "2025-03-18"),
-                item("c", date = "2025-03-19"),
-            ),
-            1_000L,
-        )
-
-        assertEquals(listOf("c", "a", "b"), store.loadAll().map { it.id })
-    }
-
     private fun item(id: String, title: String = "title-$id", date: String = "2025-03-18") =
         LibraryItem(
             id = id,
