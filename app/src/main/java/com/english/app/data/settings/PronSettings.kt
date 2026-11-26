@@ -25,10 +25,19 @@ class PronSettings(private val prefs: SharedPreferences) {
         prefs.edit().putBoolean(KEY_PROMPT_ANSWERED, true).apply()
     }
 
+    /** 录音结束后是否自动回放；默认开。 */
+    val autoReplayEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_REPLAY_ENABLED, true)
+
+    fun setAutoReplayEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_REPLAY_ENABLED, enabled).apply()
+    }
+
     companion object {
         const val PREFS_NAME = "pronunciation_settings"
         const val KEY_SCORING_ENABLED = "scoring_enabled"
         const val KEY_PROMPT_ANSWERED = "prompt_answered"
+        const val KEY_AUTO_REPLAY_ENABLED = "auto_replay_enabled"
 
         fun create(context: Context): PronSettings =
             PronSettings(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE))
