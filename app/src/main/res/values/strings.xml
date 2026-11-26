@@ -208,8 +208,8 @@
     <string name="pron_prompt_enable">启用</string>
     <string name="pron_prompt_skip">暂不启用</string>
     <string name="pron_prompt_download_title">需要发音模型</string>
-    <string name="pron_prompt_download_message">本地还没有评分模型（约 339 MB，随安装包内置），需要先拷贝才能评分。</string>
-    <string name="pron_prompt_download_confirm">去拷贝</string>
+    <string name="pron_prompt_download_message">本地还没有评分模型（约 339 MB）。确认后从安装包拷贝或联网下载到本地，完成后即可评分。</string>
+    <string name="pron_prompt_download_confirm">开始准备</string>
     <string name="pron_prompt_download_later">稍后</string>
     <string name="pron_scoring">评分中…</string>
     <string name="pron_score_format">整句 %1$d 分</string>
