@@ -1,6 +1,7 @@
 package com.english.app.data.recorder
 
 import java.io.File
+import kotlinx.coroutines.flow.StateFlow
 
 data class RecordingResult(
     val file: File,
@@ -10,6 +11,9 @@ data class RecordingResult(
 
 interface VoiceRecorder {
     val isRecording: Boolean
+
+    /** 录音中的相对音量 0..100；非录音状态为 0。 */
+    val amplitude: StateFlow<Int>
 
     /** 开始录音到 [outputFile]；失败返回 false 且不留下部分文件。 */
     fun start(outputFile: File): Boolean

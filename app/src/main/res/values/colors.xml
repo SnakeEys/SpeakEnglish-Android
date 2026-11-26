@@ -41,4 +41,7 @@
     <!-- 右上角模型环：ActionBar 底色浅色为品牌主色、深色为 #121212，白色 + 半透明轨道两处都能看清。 -->
     <color name="pron_ring_indicator">#FFFFFFFF</color>
     <color name="pron_ring_track">#4DFFFFFF</color>
+    <!-- 录音波形柱与环形光带；日间用品牌主色，夜间提亮以在 #121212 上可见。 -->
+    <color name="recording_waveform_bar">#FF2E7D6A</color>
+    <color name="recording_ring">#FF2E7D6A</color>
 </resources>

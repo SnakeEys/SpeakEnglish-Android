@@ -21,9 +21,9 @@ data class PracticeHeatmapCell(
 object PracticeIntensity {
     fun recordedLevelFor(count: Int): Int = when {
         count <= 0 -> 0
-        count <= 20 -> 1
-        count <= 50 -> 2
-        count <= 90 -> 3
+        count <= 10 -> 1
+        count <= 20 -> 2
+        count <= 30 -> 3
         else -> 4
     }
 

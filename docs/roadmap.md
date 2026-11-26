@@ -11,8 +11,8 @@
 
 ## 当前版本
 
-- 最新完成版本：`2.5.7 (20507)`。
-- 下一版本：`2.5.8`（随后 `2.6.0`；两版互不依赖，可并行开发、串行准出）。
+- 最新完成版本：`2.5.8 (20508)`。
+- 下一版本：`2.6.0`。
 
 ## 版本目标
 
@@ -40,7 +40,7 @@
 | 2.5.5 | 已完成 | 补丁·跟读麦克风按钮：去除按钮投影、录音进行中显示脉冲动画（点击与长按 300 ms 两条入口一致，共 4 条，T1–T4） | 2.5.3 准出；只改按钮外观与录音期间的视觉反馈，不改录音/评分流程、手势阈值与文案；`T2` 依赖 `T1`，`T3` 依赖 `T2`，`T4` 收口（顺序见[计划](archive/versions/2.5.x/2.5.5-shadowing-mic-shadow-and-animation.md)） | T1–T3 逐任务提交（T4 收口并入本批次集成提交）；`assembleDebug`、`testDebugUnitTest`（270 例，2 跳过）、`lintDebug` 无回归；静态证据：`app:elevation="0dp"`、`android:stateListAnimator="@null"`、`app:pressedTranslationZ="0dp"`、动画仅在 `render()` 单一入口驱动；与 `2.5.4`／`2.5.6` 同批产出 `2.5.6 (20506)` 构建；未覆盖：A-1（投影灰度差 0.0）、A-2（直径 168→182px）、A-4（复位 168）、A-6（着色不变）实测通过；A-3 通过（`monkey` 注入 3.5s 长按，直径 180→182→178→168→172，与点击同区间）；A-5 通过（口径修订为「旋转后复位无残留 + 重新起录动画恢复」，实测 167→179→167） | [2.5.5 计划](archive/versions/2.5.x/2.5.5-shadowing-mic-shadow-and-animation.md) |
 | 2.5.6 | 已完成 | 补丁·按构建类型区分模型来源与打包内容：debug 从内置模型拷贝、release 使用服务端来源（保持未实现）且产物不含内置模型、release 提示未支持下载（共 4 条，T1–T5） | 2.5.3 准出；不改构建脚本（不启用 `buildConfig`、不改 `sourceSets`）、不改评分算法与 `library.db`；`T2` 依赖 `T1`，`T3` 依赖 `T2`，`T4`/`T5` 收口（顺序见[计划](archive/versions/2.5.x/2.5.6-build-variant-model-source.md)） | T1–T4 逐任务提交；`assembleDebug`、`assembleRelease`、`testDebugUnitTest`（273 例，2 跳过）、`lintDebug` 全绿（合并后全量 `clean` 复跑：274 例，2 跳过，lint 0 error / 30 warning）；APK 取证：debug `assets/models/` = 4、release `assets/models/` = 0、release `assets/espeak-ng-data/` = 10；release 变体无 JVM 测试源集，`createModelSource` 选择仅由 APK 内容与编译结果覆盖；设备实测通过：A-2（首次拷贝 4 文件 + 满环 + 录音得评分）、A-5（release Toast「当前构建未支持模型下载」，无「评分失败」） | [2.5.6 计划](archive/versions/2.5.x/2.5.6-build-variant-model-source.md) |
 | 2.5.7 | 已完成 | 补丁·自动回放跟读录音：设置页新增「自动回放录音」开关（默认开启）、录音结束后自动播放本段录音、关闭开关时保持 2.5.6 现状（共 3 条，R1–R3，T1–T4） | 2.5.6 准出；只加设置项与一次自动回放，不增减页面、不改导航与完成/重置/续读语义；开关复用既有 `pronunciation_settings` 键空间，不新建 `SharedPreferences` 文件；`T2` 依赖 `T1`，`T3` 依赖 `T1`，`T4` 收口（顺序见[计划](archive/versions/2.5.x/2.5.7-auto-replay-recording.md)） | T1–T3 逐任务提交后 T4 收口（分支 `feat/2.5.7-auto-replay-recording`，`--no-ff` 合并回 `master`）；`assembleDebug`、`testDebugUnitTest`（279 例，2 跳过）、`lintDebug`（0 error / 31 warning）无回归；设备 `SM-G9500`（API 28）实测通过：A-1（默认开启且跨进程保持）、A-2（最大 150 ms）、A-3（10 s 内 1 次）、A-4（切段/重录各 1 次）、A-5（关闭后不播放、手动可用）、A-6（同进程切换即时生效）；A-7 由 `AutoReplayRuleTest` 5 例覆盖；产出 `2.5.7 (20507)` 构建 | [2.5.7 计划](archive/versions/2.5.x/2.5.7-auto-replay-recording.md) |
-| 2.5.8 | 已确认，未启动 | 补丁·麦克风录音动画、录音波形与跟读贡献档位：录音中改为光带环形环绕、操作栏正上方显示实时音量波形（约 100dp，录音结束隐藏且不占位）、强度图跟读次数档位改为 10/20/30 边界（共 3 条，R1–R3，T1–T5） | 2.5.6 准出；**取代** 2.5.5 的缩放脉冲；只改既有界面视觉反馈与统计阈值，不增减页面、不改导航与完成/重置/续读语义、不新增持久化；`T2` 依赖 `T1`，`T5` 收口（顺序见[计划](plan/2.5.8-mic-animation-and-contribution-tier.md)） | 验收 A-1–A-9 逐条有证据；`assembleDebug`、`testDebugUnitTest`、`lintDebug` 无回归；产出 `2.5.8 (20508)` 构建 | [2.5.8 计划](plan/2.5.8-mic-animation-and-contribution-tier.md) |
+| 2.5.8 | 已完成 | 补丁·麦克风录音动画、录音波形与跟读贡献档位：录音中改为光带环形环绕、操作栏正上方显示实时音量波形（约 100dp，录音结束隐藏且不占位）、强度图跟读次数档位改为 10/20/30 边界（共 3 条，R1–R3，T1–T5） | 2.5.6 准出；**取代** 2.5.5 的缩放脉冲；只改既有界面视觉反馈与统计阈值，不增减页面、不改导航与完成/重置/续读语义、不新增持久化；`T2` 依赖 `T1`，`T5` 收口（顺序见[计划](archive/versions/2.5.x/2.5.8-mic-animation-and-contribution-tier.md)） | T1–T4 逐任务提交后 T5 收口（分支 `feat/2.5.8-mic-animation-and-waveform`，`--no-ff` 合并回 `master`）；`assembleDebug`、`assembleRelease`、`testDebugUnitTest`（279 例，2 跳过）、`lintDebug`（0 error / 31 warning）无回归；release `assets/models/` = 0、`assets/espeak-ng-data/` = 10；设备 `SM-G9500`（API 28）实测通过：A-1（环形像素差 2060 px）、A-2（停止/切段/返回三路径连续帧差 0）、A-3（波形停止后消失）、A-4（同段内柱高 6→48 px，比值 > 1.5；无受控双档声源）、A-5（1080×300 px = 满宽×100dp）、A-6（按钮 bounds 前后一致）、A-7（`PracticeIntensityTest` 13 例）；A-8 未覆盖（设备无 `sqlite3`，无法造数），由单测与资源取值覆盖；产出 `2.5.8 (20508)` 构建 | [2.5.8 计划](archive/versions/2.5.x/2.5.8-mic-animation-and-contribution-tier.md) |
 | 2.6.0 | 已确认，未启动 | 小版本·在线下载发音模型：云端 `model_version.txt` + `models.zip` 同目录；每周首开检查版本并在新版本时询问；应用进程内后台下载（退跟读页不取消、不可主动取消、进程结束中止）、断点续传；跟读页环形进度与设置页模型区三态展示；解压到既有 `filesDir/models/` 并在成功后删除 zip（共 4 条，R1–R4，T1–T7） | 2.5.6 准出；新增下载通道、后台任务与下载元数据，属功能流程变更，按「迭代与版本类型约束」不得作为补丁；release 由「未实现」改为下载通道，debug 内置拷贝不变；`T2` 依赖 `T1`，`T3` 依赖 `T2`，`T4` 可与 `T3` 并行，`T5`/`T6` 依赖 `T3`，`T7` 收口（顺序见[计划](plan/2.6.0-model-download.md)） | 验收 A-1–A-13 逐条有证据（含无网络、非 2xx、磁盘不足、zip 损坏、版本漂移失败路径）；`assembleDebug`、`assembleRelease`、`testDebugUnitTest`、`lintDebug`、`connectedDebugAndroidTest` 全绿；产出 `2.6.0 (20600)` 构建 | [2.6.0 计划](plan/2.6.0-model-download.md) |
 
 版本依赖说明：
@@ -69,10 +69,10 @@
 
 - `2.5.4`–`2.5.6` 均为 `2.5.3` 准出后的补丁版本：只含列表排序口径与展示项移除、按钮外观与录音期间视觉反馈、构建变体下的模型来源装配与不可用提示，不增减页面、不改变导航与完成/重置/续读语义、不新增或变更持久化数据（按 `review-checklist` F1–F3 判为补丁范围）；三者互不依赖，并行开发、串行准出，**三版于同一次 `2.5.6` 构建内交付，`2.5.4`／`2.5.5` 无独立产物**。
 - `2.5.4` 的排序口径**取代** `1.3.0` 交付的「已完成沉底」策略：首页严格按内容日期倒序，不再保留同日次级排序键。`1.3.0` 归档计划与结论不改写，取代关系以本行与 [2.5.4 计划](archive/versions/2.5.x/2.5.4-home-sort-and-mine-version.md) 为准。
-- `2.5.5` 只改麦克风按钮的投影与录音期间的视觉反馈：长按阈值（300 ms）、录音状态机、评分与选段流程均不变；动画由录音状态单向驱动，离开状态即复位。
+- `2.5.5` 只改麦克风按钮的投影与录音期间的视觉反馈：长按阈值（300 ms）、录音状态机、评分与选段流程均不变；动画由录音状态单向驱动，离开状态即复位。录音动画已在 `2.5.8` 改为按钮外圈光带环绕，按钮去投影与着色口径继续有效。
 - `2.5.6` 只改构建变体下的模型来源装配与 release 的不可用提示：真实下载实现仍为未实现状态，不属于本版范围；eSpeak G2P 数据（`src/main/assets/espeak-ng-data/`）在两个变体中均保留。
-- `2.5.7` 与 `2.5.8` 均为 `2.5.6` 准出后的补丁版本：前者只加一个设置开关与一次自动回放，后者只替换录音视觉反馈并调整强度图档位阈值；两版互不依赖，可与 `2.6.0` 并行开发、串行准出。
-- `2.5.8` 的录音动画**取代** `2.5.5` 交付的缩放脉冲：`2.5.5` 归档结论不改写，取代关系以本行与 [2.5.8 计划](plan/2.5.8-mic-animation-and-contribution-tier.md) 为准；`2.5.5` 的按钮去投影与着色口径继续有效。
+- `2.5.7` 与 `2.5.8` 均为 `2.5.6` 准出后的补丁版本：前者只加一个设置开关与一次自动回放，后者只替换录音视觉反馈并调整强度图档位阈值；两版共用 `ShadowingViewModel` / `ShadowingActivity`，按 `2.5.7` → `2.5.8` 顺序各开独立分支串行合并准出。
+- `2.5.8` 的录音动画**取代** `2.5.5` 交付的缩放脉冲：`2.5.5` 归档结论不改写，取代关系以本行与 [2.5.8 计划](archive/versions/2.5.x/2.5.8-mic-animation-and-contribution-tier.md) 为准；`2.5.5` 的按钮去投影与着色口径继续有效。
 - `2.6.0` 为小版本：模型获取流程由「debug 内置拷贝 / release 未实现」变为「debug 内置拷贝 / release 在线下载」，并新增下载元数据与设置页模型区；下载与安装窗口内可能出现评分失败或不可用，属需求已接受的范围。`2.6.0` 完成后 release 构建才具备可用的评分模型，`2.5.6` 的「当前构建未支持模型下载」提示随之下线。
 
 ## BACKLOG / TODO
@@ -205,3 +205,4 @@
 | 2026-11-26 | 2.5.5 A-5 口径修订并结项 | 负责人裁定修订 2.5.5 A-5：原「录音中旋转后动画随录音状态继续」与 1.3.0 起「离开跟读页即停录」规则冲突，改为「旋转后按钮复位且无残留动画；重新起录后动画恢复」。实测（横屏，按钮中心 (1037,959)）：旋转后空闲 167、起录 167→175→179→169、停止后 167，通过；实现未改动；2.5.5 状态改为「已完成」，2.5.4–2.5.6 全部为已完成 |
 | 2026-11-26 | 登记 2.5.7、2.5.8、2.6.0 | 依据当期需求草稿登记三个版本：`2.5.7`（补丁·自动回放跟读录音）、`2.5.8`（补丁·麦克风光带动画与录音波形、强度图跟读档位改为 10/20/30 边界）、`2.6.0`（小版本·在线下载发音模型，含断点续传、每周检查、进度展示、解压替换）；补三条版本目标行、四条依赖说明与计划链接；「下一版本」改为 `2.5.7`。`2.5.7`/`2.5.8` 按 `review-checklist` F1–F3 判为补丁；`2.6.0` 因新增下载通道与流程变更判为小版本（草稿原拟按补丁实现，经负责人裁定改判）；`2.5.8` 明确取代 `2.5.5` 的缩放脉冲（归档不改写）；三版均未启动 |
 | 2026-11-26 | 2.5.7 完成 | 自动回放跟读录音落地：`AutoReplayRule`（默认开启 + 一次性守卫）、`PronSettings.auto_replay_enabled`、设置页 `autoReplaySwitch`、`ShadowingViewModel.onRecordStop()` 复用 `onReplayRecording()` 自动回放；T1–T3 逐任务提交、T4 收口于分支 `feat/2.5.7-auto-replay-recording` 后 `--no-ff` 合并；单元 279 例（2 跳过）、lint 0 error / 31 warning；设备 `SM-G9500`（API 28）A-1–A-7 全部通过（自动回放时延最大 150 ms）；「当前版本」改为 `2.5.7 (20507)`、下一版本 `2.5.8`；计划归档至 `archive/versions/2.5.x/` |
+| 2026-11-26 | 2.5.8 完成 | 录音视觉与统计阈值调整落地：`VoiceRecorder.amplitude`（0..100 峰值）、`RecordingWaveformView`（48 柱、100dp、录音外隐藏）、`MicRingView`（90° 渐变弧 1200 ms 旋转，取代 2.5.5 缩放脉冲）、`PracticeIntensity.recordedLevelFor` 改为 10/20/30；T1–T4 逐任务提交、T5 收口于分支 `feat/2.5.8-mic-animation-and-waveform` 后 `--no-ff` 合并；单元 279 例（2 跳过）、`assembleRelease` 通过、lint 0 error / 31 warning；设备 `SM-G9500`（API 28）A-1–A-7、A-9 通过，A-8 未覆盖（设备无 `sqlite3` 无法造数）；「当前版本」改为 `2.5.8 (20508)`、下一版本 `2.6.0`；计划归档至 `archive/versions/2.5.x/` |

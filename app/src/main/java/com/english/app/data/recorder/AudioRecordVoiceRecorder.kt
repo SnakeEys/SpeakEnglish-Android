@@ -9,6 +9,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -31,8 +34,12 @@ class AudioRecordVoiceRecorder : VoiceRecorder {
     private var captureJob: Job? = null
     private var samplesWritten = 0L
 
+    private val mutableAmplitude = MutableStateFlow(0)
+
     override val isRecording: Boolean
         get() = running
+
+    override val amplitude: StateFlow<Int> = mutableAmplitude.asStateFlow()
 
     /**
      * 调用方必须已获得 RECORD_AUDIO：UI 在进入前检查并请求权限。
@@ -105,6 +112,7 @@ class AudioRecordVoiceRecorder : VoiceRecorder {
     override fun stop(): RecordingResult? {
         if (!running) return null
         running = false
+        mutableAmplitude.value = 0
 
         val record = audioRecord
         audioRecord = null
@@ -147,6 +155,7 @@ class AudioRecordVoiceRecorder : VoiceRecorder {
 
     override fun cancel() {
         running = false
+        mutableAmplitude.value = 0
         val record = audioRecord
         audioRecord = null
         try {
@@ -190,6 +199,12 @@ class AudioRecordVoiceRecorder : VoiceRecorder {
                     bytes[index * 2 + 1] = ((sample shr 8) and BYTE_MASK).toByte()
                 }
                 sink.write(bytes)
+                var peak = 0
+                for (index in 0 until read) {
+                    val value = if (buffer[index].toInt() < 0) -buffer[index].toInt() else buffer[index].toInt()
+                    if (value > peak) peak = value
+                }
+                mutableAmplitude.value = peak * 100 / MAX_SAMPLE_VALUE
                 samplesWritten += read
             }
         } catch (e: IOException) {
@@ -243,5 +258,6 @@ class AudioRecordVoiceRecorder : VoiceRecorder {
         const val MIN_BUFFER_BYTES = 6400
         const val CAPTURE_JOIN_TIMEOUT_MS = 2000L
         const val BYTE_MASK = 0xFF
+        const val MAX_SAMPLE_VALUE = 32768
     }
 }

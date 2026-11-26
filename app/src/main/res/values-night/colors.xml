@@ -35,4 +35,6 @@
     <color name="pron_band_fair">#FFB0B7BF</color>
     <color name="pron_band_weak">#FFFFB74D</color>
     <color name="pron_band_poor">#FFEF9A9A</color>
+    <color name="recording_waveform_bar">#FF7FD1BE</color>
+    <color name="recording_ring">#FF7FD1BE</color>
 </resources>
