@@ -101,9 +101,17 @@
 | 2.5.7 | [versions/2.5.x/2.5.7-auto-replay-recording.md](versions/2.5.x/2.5.7-auto-replay-recording.md) | `AutoReplayRule`（默认开启 + 一次性守卫）、`PronSettings.auto_replay_enabled`、设置页「自动回放录音」开关、录音结束复用 `onReplayRecording()` 自动回放；T1–T4 逐任务提交后 `--no-ff` 合并，设备实测 A-1–A-7 全部通过（时延最大 150 ms） |
 | 2.5.8 | [versions/2.5.x/2.5.8-mic-animation-and-contribution-tier.md](versions/2.5.x/2.5.8-mic-animation-and-contribution-tier.md) | `VoiceRecorder.amplitude`（0..100）、`RecordingWaveformView`（48 柱、100dp、录音外隐藏）、`MicRingView` 光带环绕（取代 2.5.5 缩放脉冲）、`PracticeIntensity` 档位 10/20/30；T1–T5 逐任务提交后合并，设备实测 A-1–A-7、A-9 通过（A-8 未覆盖） |
 
+## 2.6.x 定版快照
+
+2.6.0 为小版本（在线下载发音模型），结论与证据写在计划 §实现结论与准出证据；原始截图与 `logcat` 摘录在 `docs/evidence/`（被 `.gitignore` 忽略，不入库）。下表文件是 2.6.x 的**唯一副本**（计划源文件已从 `docs/plan/` 移入本目录，不保留重复文件）。
+
+| 版本 | 归档文档 | 内容 |
+|---|---|---|
+| 2.6.0 | [versions/2.6.x/2.6.0-model-download.md](versions/2.6.x/2.6.0-model-download.md) | 云端 `model_version.txt`/`models.zip`、ISO 周检查与首页询问、`ModelDownloader` 断点续传、`ModelUnzipper` 校验与目录原子替换、`ModelDownloadManager` 进程内单任务、跟读页环形进度与设置页模型区；3 笔验收修复（包结构、ONNX keep 规则、文案）；真机下载 221 MB 后录音得评分 |
+
 跨版本契约（`AudioPlayer.currentPositionMs()`）的唯一定义点保留在 1.2.0 计划「3.3 位置采样与 LRC 高亮」；M1/M2 归档计划不改写，引用关系以本文索引为准。
 
-当前进行中计划：`docs/plan/` 下的 2.6.0。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x、2.2.x、2.3.x、2.4.x、2.5.x），roadmap 与 bug-report 等长期文档不归档（见上表）。
+当前无进行中计划（`docs/plan/` 为空）。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x、2.2.x、2.3.x、2.4.x、2.5.x、2.6.x），roadmap 与 bug-report 等长期文档不归档（见上表）。
 
 ## 变更记录
 
@@ -133,3 +141,4 @@
 | 2026-11-26 | 2.5.4–2.5.6 设备验收补齐 | 设备 `SM-G9500`（API 28）复测后更新三行说明：2.5.4 A-1/A-2/A-3/A-5 全部通过；2.5.5 A-1/A-2/A-3/A-4/A-5/A-6 全部通过（A-5 口径经负责人裁定修订）；2.5.6 A-2/A-5 通过；`connectedDebugAndroidTest` 31 例全绿 |
 | 2026-11-26 | 归档 2.5.7 | 2.5.7 完成并验收后 2.5.x 表新增一行：计划自 `docs/plan/` 移入 `versions/2.5.x/`（唯一副本）并追加 §实现结论与准出证据；「当前进行中计划」改为 2.5.8、2.6.0 |
 | 2026-11-26 | 归档 2.5.8 | 2.5.8 完成并验收后 2.5.x 表新增一行：计划自 `docs/plan/` 移入 `versions/2.5.x/`（唯一副本）并追加 §实现结论与准出证据；「当前进行中计划」改为仅 2.6.0 |
+| 2026-11-26 | 归档 2.6.0 | 2.6.0 完成并验收后新增 2.6.x 分组：计划自 `docs/plan/` 移入 `versions/2.6.x/`（唯一副本）并追加 §实现结论与准出证据；「当前进行中计划」改为「当前无进行中计划」 |
