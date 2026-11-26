@@ -18,12 +18,12 @@ class PracticeIntensityTest {
     fun recordedLevelFor_zeroAndThresholds() {
         assertEquals(0, PracticeIntensity.recordedLevelFor(0))
         assertEquals(1, PracticeIntensity.recordedLevelFor(1))
-        assertEquals(1, PracticeIntensity.recordedLevelFor(20))
-        assertEquals(2, PracticeIntensity.recordedLevelFor(21))
-        assertEquals(2, PracticeIntensity.recordedLevelFor(50))
-        assertEquals(3, PracticeIntensity.recordedLevelFor(51))
-        assertEquals(3, PracticeIntensity.recordedLevelFor(90))
-        assertEquals(4, PracticeIntensity.recordedLevelFor(91))
+        assertEquals(1, PracticeIntensity.recordedLevelFor(10))
+        assertEquals(2, PracticeIntensity.recordedLevelFor(11))
+        assertEquals(2, PracticeIntensity.recordedLevelFor(20))
+        assertEquals(3, PracticeIntensity.recordedLevelFor(21))
+        assertEquals(3, PracticeIntensity.recordedLevelFor(30))
+        assertEquals(4, PracticeIntensity.recordedLevelFor(31))
         assertEquals(4, PracticeIntensity.recordedLevelFor(999))
     }
 
@@ -175,10 +175,10 @@ class PracticeIntensityTest {
     @Test
     fun cellsForMonth_usesRecordedLevelThresholds() {
         val recordedCounts = mapOf(
-            LocalDate.of(2026, 11, 1) to 20,
-            LocalDate.of(2026, 11, 2) to 21,
-            LocalDate.of(2026, 11, 3) to 51,
-            LocalDate.of(2026, 11, 4) to 91,
+            LocalDate.of(2026, 11, 1) to 10,
+            LocalDate.of(2026, 11, 2) to 11,
+            LocalDate.of(2026, 11, 3) to 31,
+            LocalDate.of(2026, 11, 4) to 20,
         )
         val cells = PracticeIntensity.cellsForMonth(
             YearMonth.of(2026, 11),
@@ -189,8 +189,8 @@ class PracticeIntensityTest {
 
         assertEquals(1, levels[LocalDate.of(2026, 11, 1)])
         assertEquals(2, levels[LocalDate.of(2026, 11, 2)])
-        assertEquals(3, levels[LocalDate.of(2026, 11, 3)])
-        assertEquals(4, levels[LocalDate.of(2026, 11, 4)])
+        assertEquals(4, levels[LocalDate.of(2026, 11, 3)])
+        assertEquals(2, levels[LocalDate.of(2026, 11, 4)])
     }
 
     @Test
@@ -216,7 +216,7 @@ class PracticeIntensityTest {
         val cells = PracticeIntensity.cellsForMonth(
             month,
             mapOf(
-                LocalDate.of(2026, 11, 1) to 30,
+                LocalDate.of(2026, 11, 1) to 11,
                 LocalDate.of(2026, 11, 3) to 2,
             ),
             mapOf(
