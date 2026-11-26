@@ -92,6 +92,7 @@ class ShadowingActivity : UpNavigableActivity() {
     private lateinit var replayDemoButton: Button
     private lateinit var recordButton: FloatingActionButton
     private lateinit var replayRecordingButton: Button
+    private lateinit var recordingWaveform: RecordingWaveformView
     private lateinit var previousButton: MaterialButton
     private lateinit var nextButton: MaterialButton
     private lateinit var errorText: TextView
@@ -148,6 +149,7 @@ class ShadowingActivity : UpNavigableActivity() {
         recordButton.imageTintList =
             ColorStateList.valueOf(ContextCompat.getColor(this, R.color.mic_icon))
         replayRecordingButton = findViewById(R.id.replayRecordingButton)
+        recordingWaveform = findViewById(R.id.recordingWaveform)
         previousButton = findViewById(R.id.previousButton)
         nextButton = findViewById(R.id.nextButton)
         errorText = findViewById(R.id.errorText)
@@ -216,6 +218,13 @@ class ShadowingActivity : UpNavigableActivity() {
                         ShadowingResultActivity.newIntent(this@ShadowingActivity, source, result),
                     )
                     finish()
+                }
+            }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.amplitude.collect { level ->
+                    if (currentStage() == ShadowingStage.RECORDING) recordingWaveform.pushLevel(level)
                 }
             }
         }
@@ -412,6 +421,9 @@ class ShadowingActivity : UpNavigableActivity() {
 
     private fun render(state: ShadowingUiState) {
         applyRecordPulse(state is ShadowingUiState.Segment && state.stage == ShadowingStage.RECORDING)
+        val recording = state is ShadowingUiState.Segment && state.stage == ShadowingStage.RECORDING
+        recordingWaveform.isVisible = recording
+        if (!recording) recordingWaveform.reset()
         when (state) {
             ShadowingUiState.Loading -> {
                 contentScroll.isVisible = false

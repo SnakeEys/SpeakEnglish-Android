@@ -141,6 +141,12 @@
             </LinearLayout>
         </ScrollView>
 
+        <com.english.app.ui.shadowing.RecordingWaveformView
+            android:id="@+id/recordingWaveform"
+            android:layout_width="match_parent"
+            android:layout_height="100dp"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/actionBar"
             android:layout_width="match_parent"
