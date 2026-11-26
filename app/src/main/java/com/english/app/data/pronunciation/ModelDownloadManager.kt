@@ -96,6 +96,7 @@ class ModelDownloadManager private constructor(private val appContext: Context) 
                 fail(error?.message ?: "模型包解压失败")
                 return
             }
+            File(staging, ModelFiles.VERSION_FILE).writeText(currentVersion)
             replaceModels(staging, models)
             zip.delete()
             mutableState.value = ModelDownloadState.Completed(currentVersion)

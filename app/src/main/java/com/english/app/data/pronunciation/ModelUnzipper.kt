@@ -5,9 +5,10 @@ import java.io.IOException
 import java.util.zip.ZipFile
 
 /**
- * 模型包解压：先清空 staging，再逐条目解压并做 zip-slip 校验，最后校验必需文件齐备。
+ * 模型包解压：先清空 staging，再逐条目解压并做 zip-slip 校验，最后校验模型文件齐备。
  *
- * zip 内允许模型文件位于唯一一层子目录中（按 `model_version.txt` 定位并上移，最多两层）。
+ * 远端 `models.zip` 只含模型文件（版本文件单独下载），允许它们位于唯一一层子目录内
+ * （最多两层），此时上移一层。版本文件由调用方在解压后写入。
  */
 object ModelUnzipper {
 
@@ -16,7 +17,7 @@ object ModelUnzipper {
         staging.mkdirs()
         extract(zip, staging)
         flattenModelDirectory(staging)
-        val missing = ModelFiles.REQUIRED.filterNot { File(staging, it).isFile }
+        val missing = ModelFiles.PAYLOAD.filterNot { File(staging, it).isFile }
         if (missing.isEmpty()) {
             Result.success(Unit)
         } else {
@@ -55,9 +56,9 @@ object ModelUnzipper {
         }
     }
 
-    /** 根目录已含版本文件时不动；否则沿唯一的子目录向下找，最多 [MAX_FLATTEN_DEPTH] 层。 */
+    /** 模型文件已在根目录则不动；否则沿唯一的子目录向下找，最多 [MAX_FLATTEN_DEPTH] 层。 */
     private fun flattenModelDirectory(staging: File) {
-        if (File(staging, ModelFiles.VERSION_FILE).isFile) return
+        if (hasPayload(staging)) return
         var current = staging
         repeat(MAX_FLATTEN_DEPTH) {
             val dirs = current.listFiles()?.filter { it.isDirectory } ?: emptyList()
@@ -66,7 +67,7 @@ object ModelUnzipper {
                 throw IOException("模型包结构不正确")
             }
             current = dirs.single()
-            if (File(current, ModelFiles.VERSION_FILE).isFile) {
+            if (hasPayload(current)) {
                 moveChildrenTo(current, staging)
                 deleteEmptyChain(current, staging)
                 return
@@ -74,6 +75,9 @@ object ModelUnzipper {
         }
         throw IOException("模型包结构不正确")
     }
+
+    private fun hasPayload(dir: File): Boolean =
+        ModelFiles.PAYLOAD.all { File(dir, it).isFile }
 
     private fun moveChildrenTo(from: File, to: File) {
         val children = from.listFiles() ?: return

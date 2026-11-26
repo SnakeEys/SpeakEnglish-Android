@@ -14,34 +14,34 @@ class ModelUnzipperTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private val required = ModelFiles.REQUIRED
+    private val payload = ModelFiles.PAYLOAD
 
     @Test
     fun unzip_flatArchiveSucceeds() {
-        val zip = zipOf(required.associateWith { "v1" })
+        val zip = zipOf(payload.associateWith { "v1" })
         val staging = File(tmp.root, "staging")
 
         val result = ModelUnzipper.unzipInto(zip, staging)
 
         assertTrue(result.isSuccess)
-        assertTrue(required.all { File(staging, it).isFile })
+        assertTrue(payload.all { File(staging, it).isFile })
     }
 
     @Test
     fun unzip_singleTopLevelDirectoryIsFlattened() {
-        val zip = zipOf(required.associateWith { "wav2vec2_espeak_int8/$it" })
+        val zip = zipOf(payload.associateWith { "wav2vec2_espeak_int8/$it" })
         val staging = File(tmp.root, "staging")
 
         val result = ModelUnzipper.unzipInto(zip, staging)
 
         assertTrue(result.isSuccess)
-        assertTrue(required.all { File(staging, it).isFile })
+        assertTrue(payload.all { File(staging, it).isFile })
         assertFalse(File(staging, "wav2vec2_espeak_int8").exists())
     }
 
     @Test
-    fun unzip_missingFileFailsAndCleansStaging() {
-        val zip = zipOf(mapOf(required.first() to "only-one"))
+    fun unzip_missingPayloadFileFailsAndCleansStaging() {
+        val zip = zipOf(mapOf(payload.first() to "only-one"))
         val staging = File(tmp.root, "staging")
 
         val result = ModelUnzipper.unzipInto(zip, staging)
@@ -52,13 +52,24 @@ class ModelUnzipperTest {
 
     @Test
     fun unzip_zipSlipEntryFails() {
-        val zip = zipOf(required.associateWith { "v1" } + ("../evil.txt" to "boom"))
+        val zip = zipOf(payload.associateWith { "v1" } + ("../evil.txt" to "boom"))
         val staging = File(tmp.root, "staging")
 
         val result = ModelUnzipper.unzipInto(zip, staging)
 
         assertTrue(result.isFailure)
         assertFalse(File(tmp.root, "evil.txt").exists())
+    }
+
+    @Test
+    fun unzip_doesNotRequireVersionFile() {
+        val zip = zipOf(payload.associateWith { "v1" })
+        val staging = File(tmp.root, "staging")
+
+        val result = ModelUnzipper.unzipInto(zip, staging)
+
+        assertTrue(result.isSuccess)
+        assertFalse(File(staging, ModelFiles.VERSION_FILE).exists())
     }
 
     private fun zipOf(entries: Map<String, String>): File {
