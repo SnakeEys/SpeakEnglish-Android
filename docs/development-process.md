@@ -39,9 +39,9 @@ flowchart TD
 
 - 分层：`ui/`（Activity/Fragment + ViewModel）、`data/`（仓库、数据源）、`domain/`（模型/用例）。数据流 UI → ViewModel → 仓库 → 数据源，UI 不直接访问数据源。
 - 状态与异步：ViewModel + 协程/`Flow`，不用回调嵌套；错误在边界用明确的异常或结果类型，不用 `null` 静默吞掉。
-- 编码：Kotlin 官方风格（4 空格缩进、尾随逗号、禁止通配符导入）、JDK 17 API 上限、View 体系。
+- 编码：Kotlin 官方风格（4 空格缩进、尾随逗号、禁止通配符导入）、View 体系；语言与工具链版本上限见 `AGENTS.md`。
 - 组件与资源：新增 Activity/Fragment 同步在 `app/src/main/AndroidManifest.xml` 注册；可见文案进 `strings.xml`，颜色进 `colors.xml`，主题同时维护 `values/themes.xml` 与 `values-night/themes.xml`。
-- 依赖：先在 `gradle/libs.versions.toml` 声明再用 `implementation(libs.…)`；禁止 Compose 相关依赖与 `buildFeatures.compose`；禁止添加 `org.jetbrains.kotlin.android` 插件。
+- 依赖：新增依赖先在 `gradle/libs.versions.toml` 声明再用 `implementation(libs.…)`；工具链版本与各项禁止性约束见 `AGENTS.md`，本文件不重复。
 - 提交：按任务编号逐个提交，提交信息写明任务；不夹带无关文件、格式化噪音与构建脚本调参。
 - 准出：debug 构建上目标路径可跑通；新增/修改的逻辑有对应单元测试，或写明不可测原因。
 
@@ -63,7 +63,7 @@ flowchart TD
 ## 5. 合入主干
 
 - 合入前确认：Boundaries 之外无顺手改动；计划中的任务与提交一一对应。
-- 合入方式：`git merge --no-ff` 回 `master`，保留版本分支的合并点；合并后删除本地分支。
+- 合入方式：`git merge --no-ff` 回 `master`，保留版本分支的合并点与本地分支（除非用户明确要求删除）。
 - 补丁版本合入前再核对一次版本类型：只含优化与缺陷修复，未命中流程变更判据；不符则改判小版本或回退。
 - 文档：按 [doc-update-policy.md](doc-update-policy.md) 的建议同步（建议性，非逐条强制）。
 

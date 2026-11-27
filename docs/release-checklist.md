@@ -20,7 +20,7 @@
 
 ## 3. 混淆与优化
 
-- [ ] release 使用 AGP 9 DSL `optimization { enable = true; packageScope = … }`，产物经过 R8；未改回 `minifyEnabled` 旧写法、未关闭该优化。
+- [ ] release 优化按 `AGENTS.md` 的 AGP 9 DSL 约束配置，产物经过 R8，未回退旧语法。
 - [ ] `app/src/main/keepRules/rules.keep` 覆盖反射 / JNI / 序列化入口：ONNX Runtime（评测内核）、数据类字段（Gson/JSON 解析）、`AndroidManifest` 声明的组件。
 - [ ] 混淆构建的冒烟路径全部可用（见第 6 节）；出现 `ClassNotFoundException` / `NoSuchMethodError` 时优先检查 keep 规则。
 - [ ] 保存本次 `build/outputs/mapping/release/mapping.txt` 用于线上崩溃还原（不入库）。
@@ -35,16 +35,14 @@
 
 ## 5. 构建与验证
 
-在仓库根目录执行：
+本地验证命令与判定以 `development-process.md` 的「自检与验证」为准（本次发布需包含 `testDebugUnitTest`、`lintDebug` 与 `connectedDebugAndroidTest`）；上架构建额外执行：
 
 ```bat
 .\gradlew.bat clean
 .\gradlew.bat assembleRelease
-.\gradlew.bat testDebugUnitTest
-.\gradlew.bat lintDebug
 ```
 
-- [ ] 四条命令退出码均为 0，无新增 Error。
+- [ ] 上述命令退出码均为 0，无新增 Error。
 - [ ] `connectedDebugAndroidTest` 在可用设备上通过（无设备时记录未覆盖范围）。
 - [ ] 产物为已签名的 `app/build/outputs/apk/release/app-release.apk`。
 
