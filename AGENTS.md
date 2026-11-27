@@ -1,6 +1,6 @@
 # 仓库指南（Repository Guidelines）
 
-**SpeakEnglish**（`com.english.app`）：英语口语练习 Android 应用。单模块、原生 View 体系（AppCompat + Material 2），Kotlin 开发。
+**SpeakEnglish**（`com.english.app`）：英语听力与口语练习 Android 应用。单模块、原生 View 体系（AppCompat + Material 2），Kotlin 开发。
 
 ## 架构与数据流
 
@@ -14,7 +14,7 @@ app/src/main/java/com/english/app/
 ├── data/            仓库、数据源
 └── domain/          模型/用例（确有需要时）
 ```
-
+- 如有必要，可按职责增加其它包，避免包嵌套过深，如`utils`。
 - 数据流方向：UI → ViewModel → 仓库 → 数据源；UI 不直接访问数据源。
 - 新增 Activity/Fragment 时同步在 `AndroidManifest.xml` 注册；启动页需带 `MAIN`/`LAUNCHER` intent-filter。
 
