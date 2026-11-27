@@ -13,7 +13,7 @@
 
 ## 当前版本
 
-- 最新完成：`2.6.1 (20601)` — 录音光环整环贴合与波形中心延展（`2.6.0` 的两处视觉差异修正）。
+- 最新完成：`2.6.2 (20602)` — 文章详情页高亮跟随、标题区配色与折叠标题、段落点击跳转。
 - 下一版本：暂无；新需求先按 [requirement-review-spec.md](requirement-review-spec.md) 评审并产出计划文档。
 
 ## 版本路线图
@@ -39,13 +39,14 @@ flowchart TB
     subgraph era3["2.5–2.6 · 统计、模型与录音视觉"]
         direction LR
         v250["2.5.x 筛选与进度"] --> v260["2.6.0 在线下载模型"]
-        v260 --> v261["2.6.1 录音视觉修正 ★"]
-        v261 --> vnext["下一版本 待评审"]
+        v260 --> v261["2.6.1 录音视觉修正"]
+        v261 --> v262["2.6.2 详情页交互 ★"]
+        v262 --> vnext["下一版本 待评审"]
     end
     era1 -->|下一阶段| era2
     era2 -->|下一阶段| era3
     classDef current stroke-width:4px,font-weight:bold
-    class v261 current
+    class v262 current
 ```
 
 ## 版本概况
@@ -64,3 +65,4 @@ flowchart TB
 | [2.5.x](archive/versions/2.5.x/2.5.0-history-filter-and-progress.md) | 历史筛选页与月历着色、列表选段进度；2.5.1–2.5.8 为版式、动画、统计口径与模型来源补丁（2.5.4 起首页按日期倒序） |
 | [2.6.0](archive/versions/2.6.x/2.6.0-model-download.md) | 在线下载发音模型：版本检查、断点续传、进度展示 |
 | [2.6.1](archive/versions/2.6.x/2.6.1-recording-ring-and-waveform.md) | 录音视觉修正：光环改 360° 整环并贴近录音按钮、底部操作栏回落 16dp；波形改为中心向两侧对称延展、音量越大中心波峰越高 |
+| [2.6.2](archive/versions/2.6.x/2.6.2-detail-playback-polish.md) | 文章详情页优化：LRC 高亮仅在离开中央带时滚动校正、标题区与顶部栏同底色且日夜可读、折叠标题入顶部栏、点击段落跳转至该段进度 |
