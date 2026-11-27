@@ -55,6 +55,7 @@ class ArticleDetailActivity : UpNavigableActivity() {
     private lateinit var shadowingStateText: TextView
     private lateinit var detailScroll: NestedScrollView
     private lateinit var bodyContainer: LinearLayout
+    private lateinit var detailContent: View
     private lateinit var titleHeader: View
     private lateinit var detailToolbar: androidx.appcompat.widget.Toolbar
     private lateinit var controlBar: View
@@ -89,6 +90,7 @@ class ArticleDetailActivity : UpNavigableActivity() {
         titleHeader = findViewById(R.id.titleHeader)
         detailScroll = findViewById(R.id.detailScroll)
         bodyContainer = findViewById(R.id.bodyContainer)
+        detailContent = findViewById(R.id.detailContent)
         controlBar = findViewById(R.id.controlBar)
         controlPlay = findViewById(R.id.controlPlay)
         controlTime = findViewById(R.id.controlTime)
@@ -311,11 +313,12 @@ class ArticleDetailActivity : UpNavigableActivity() {
         // 用户刚结束拖拽/点击时不接管阅读位置，避免两股滚动打架。
         if (isUserScrolling()) return
         val scrollTarget = LrcScrollPolicy.targetScroll(
-            lineTop = target.top,
+            // 行位置换算到滚动内容坐标系（正文容器在内容根内可能有偏移）。
+            lineTop = bodyContainer.top + target.top,
             lineHeight = target.height,
             scrollY = detailScroll.scrollY,
             viewportHeight = detailScroll.height,
-            contentHeight = bodyContainer.height,
+            contentHeight = detailContent.height,
         ) ?: return
         detailScroll.smoothScrollTo(0, scrollTarget)
     }
