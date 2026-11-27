@@ -152,6 +152,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/colorSurface"
+            android:clipChildren="false"
             android:elevation="8dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
@@ -166,16 +167,20 @@
                 android:layout_weight="1"
                 android:text="@string/shadowing_previous_segment" />
 
+            <!-- 容器与 FAB 同尺寸，光环外扩 4dp 绘制且不参与测量，避免底部区域被撑高。 -->
             <FrameLayout
                 android:id="@+id/recordButtonContainer"
-                android:layout_width="72dp"
-                android:layout_height="72dp"
-                android:layout_marginHorizontal="16dp">
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_marginHorizontal="16dp"
+                android:clipChildren="false"
+                android:clipToPadding="false">
 
                 <com.english.app.ui.shadowing.MicRingView
                     android:id="@+id/recordRing"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:layout_gravity="center"
                     android:visibility="invisible" />
 
                 <com.google.android.material.floatingactionbutton.FloatingActionButton

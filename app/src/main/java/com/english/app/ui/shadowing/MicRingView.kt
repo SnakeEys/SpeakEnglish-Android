@@ -13,7 +13,8 @@ import com.english.app.R
 import kotlin.math.min
 
 /**
- * 录音状态的光带环：绕麦克风按钮外围画 90° 的渐变弧，由 [startAngle] 驱动旋转。
+ * 录音状态的整环光带：绕麦克风按钮外围画 360° 渐变圆环，由 [startAngle] 驱动渐变旋转。
+ * 环半径取 `min(w, h) / 2 - strokeWidth`，使描边内缘压住按钮外缘，视觉上完全贴合无间距。
  * 只做绘制，开始/停止由调用方控制可见性与动画。
  */
 class MicRingView @JvmOverloads constructor(
@@ -30,6 +31,12 @@ class MicRingView @JvmOverloads constructor(
 
     private val strokeWidth = STROKE_WIDTH_DP * resources.displayMetrics.density
     private val ringColor = ContextCompat.getColor(context, R.color.recording_ring)
+    private val edgeColor = Color.argb(
+        (EDGE_ALPHA * ALPHA_MAX).toInt(),
+        Color.red(ringColor),
+        Color.green(ringColor),
+        Color.blue(ringColor),
+    )
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -46,7 +53,13 @@ class MicRingView @JvmOverloads constructor(
         val centerY = h / 2f
         oval.set(centerX - radius, centerY - radius, centerX + radius, centerY + radius)
         if (w != gradientSize) {
-            gradient = SweepGradient(centerX, centerY, Color.TRANSPARENT, ringColor)
+            // 两端同透明度，360° 接缝连续；整环处处可见，不再是单段 90° 光带。
+            gradient = SweepGradient(
+                centerX,
+                centerY,
+                intArrayOf(edgeColor, ringColor, edgeColor),
+                floatArrayOf(0f, 0.5f, 1f),
+            )
             gradientSize = w
         }
     }
@@ -55,11 +68,17 @@ class MicRingView @JvmOverloads constructor(
         super.onDraw(canvas)
         if (oval.isEmpty) return
         paint.shader = gradient
-        canvas.drawArc(oval, startAngle, SWEEP_ANGLE, false, paint)
+        // 整环几何旋转不变，旋转的是渐变方向：等效于 2.5.8 的光带绕行观感。
+        canvas.save()
+        canvas.rotate(startAngle, width / 2f, height / 2f)
+        canvas.drawArc(oval, 0f, SWEEP_ANGLE, false, paint)
+        canvas.restore()
     }
 
     private companion object {
         const val STROKE_WIDTH_DP = 3f
-        const val SWEEP_ANGLE = 90f
+        const val SWEEP_ANGLE = 360f
+        const val EDGE_ALPHA = 0.25f
+        const val ALPHA_MAX = 255f
     }
 }
