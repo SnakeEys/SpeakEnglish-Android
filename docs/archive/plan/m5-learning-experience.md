@@ -12,7 +12,7 @@
 - `PracticeViewModel` 以顺序推进为主，无回看已答题目的入口。
 - 题干使用 `?attr/textAppearanceHeadline6`（20sp）；选项字号来自控件默认样式，未在布局中显式定义。
 - 题目 schema 无解析字段（见 [M1 课程 schema](../../archive/plan/m1-listening-core.md)）。
-- `docs/temp.txt` 记录的「项目未进入 git 跟踪」已过期：仓库已跟踪 105 个文件、2 次提交，本条不再列入任务。
+- `../../reference/temp.txt` 记录的「项目未进入 git 跟踪」已过期：仓库已跟踪 105 个文件、2 次提交，本条不再列入任务。
 
 ## 范围
 
