@@ -153,6 +153,7 @@
             android:layout_height="wrap_content"
             android:background="?attr/colorSurface"
             android:clipChildren="false"
+            android:clipToPadding="false"
             android:elevation="8dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"

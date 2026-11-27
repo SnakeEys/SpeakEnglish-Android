@@ -9,6 +9,7 @@ import android.graphics.SweepGradient
 import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.withRotation
 import com.english.app.R
 import kotlin.math.min
 
@@ -69,10 +70,9 @@ class MicRingView @JvmOverloads constructor(
         if (oval.isEmpty) return
         paint.shader = gradient
         // 整环几何旋转不变，旋转的是渐变方向：等效于 2.5.8 的光带绕行观感。
-        canvas.save()
-        canvas.rotate(startAngle, width / 2f, height / 2f)
-        canvas.drawArc(oval, 0f, SWEEP_ANGLE, false, paint)
-        canvas.restore()
+        canvas.withRotation(startAngle, width / 2f, height / 2f) {
+            drawArc(oval, 0f, SWEEP_ANGLE, false, paint)
+        }
     }
 
     private companion object {
