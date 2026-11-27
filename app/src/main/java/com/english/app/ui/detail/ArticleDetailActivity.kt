@@ -5,9 +5,11 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Menu
 import android.view.MenuItem
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
@@ -16,8 +18,8 @@ import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.isNotEmpty
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
@@ -54,6 +56,9 @@ class ArticleDetailActivity : UpNavigableActivity() {
     private lateinit var shadowingStateText: TextView
     private lateinit var detailScroll: NestedScrollView
     private lateinit var bodyContainer: LinearLayout
+    private lateinit var detailContent: View
+    private lateinit var titleHeader: View
+    private lateinit var detailToolbar: androidx.appcompat.widget.Toolbar
     private lateinit var controlBar: View
     private lateinit var controlPlay: ImageButton
     private lateinit var controlTime: TextView
@@ -66,6 +71,9 @@ class ArticleDetailActivity : UpNavigableActivity() {
     private var renderedHighlight = -2
     private var userDragging = false
     private var controlBarInsetPx = 0
+    private var lastUserTouchAt = 0L
+    private var currentTitle = ""
+    private var appbarOnColor = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,9 +87,11 @@ class ArticleDetailActivity : UpNavigableActivity() {
         articleSubtitle = findViewById(R.id.articleSubtitle)
         shadowingStateIcon = findViewById(R.id.detailShadowingStateIcon)
         shadowingStateText = findViewById(R.id.detailShadowingStateText)
-        val toolbar = findViewById<androidx.appcompat.widget.Toolbar>(R.id.detailToolbar)
+        detailToolbar = findViewById(R.id.detailToolbar)
+        titleHeader = findViewById(R.id.titleHeader)
         detailScroll = findViewById(R.id.detailScroll)
         bodyContainer = findViewById(R.id.bodyContainer)
+        detailContent = findViewById(R.id.detailContent)
         controlBar = findViewById(R.id.controlBar)
         controlPlay = findViewById(R.id.controlPlay)
         controlTime = findViewById(R.id.controlTime)
@@ -89,13 +99,15 @@ class ArticleDetailActivity : UpNavigableActivity() {
         positionSeek = findViewById(R.id.positionSeek)
         stateView = findViewById(R.id.stateView)
 
-        setSupportActionBar(toolbar)
+        setSupportActionBar(detailToolbar)
         supportActionBar?.setDisplayShowTitleEnabled(false)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        val appbarOnColor = MaterialColors.getColor(toolbar, R.attr.appbarOnColor)
-        toolbar.post {
-            toolbar.navigationIcon?.setTint(appbarOnColor)
+        appbarOnColor = MaterialColors.getColor(detailToolbar, R.attr.appbarOnColor)
+        detailToolbar.setTitleTextColor(appbarOnColor)
+        detailToolbar.post {
+            detailToolbar.navigationIcon?.setTint(appbarOnColor)
         }
+        detailScroll.setOnScrollChangeListener { _, _, _, _, _ -> updateCollapsedTitle() }
 
         controlBar.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
             val height = bottom - top
@@ -216,10 +228,12 @@ class ArticleDetailActivity : UpNavigableActivity() {
                     PlaybackTimeFormatter.format(state.durationMs),
                 )
                 articleTitle.text = state.title
+                currentTitle = state.title
                 articleSubtitle.text =
                     getString(R.string.article_subtitle_format, state.subtitle, item.date)
                 renderShadowingState(state.shadowingState)
                 renderBody(state)
+                titleHeader.post { updateCollapsedTitle() }
                 invalidateOptionsMenu()
             }
         }
@@ -238,27 +252,19 @@ class ArticleDetailActivity : UpNavigableActivity() {
         }
         shadowingStateIcon.setImageResource(iconRes)
         shadowingStateIcon.contentDescription = getString(textRes)
-        shadowingStateIcon.imageTintList = ColorStateList.valueOf(
-            ContextCompat.getColor(
-                this,
-                if (state == ShadowingState.COMPLETED) {
-                    R.color.brand_secondary
-                } else {
-                    R.color.brand_primary
-                },
-            ),
-        )
+        shadowingStateIcon.imageTintList = ColorStateList.valueOf(appbarOnColor)
         shadowingStateText.setText(textRes)
     }
 
     private fun renderBody(state: ArticleDetailUiState.Content) {
         if (state.lines != renderedLines) {
             renderedLines = state.lines
-            while (bodyContainer.childCount > 3) {
-                bodyContainer.removeViewAt(3)
+            while (bodyContainer.isNotEmpty()) {
+                bodyContainer.removeViewAt(bodyContainer.childCount - 1)
             }
             bodyLines.clear()
-            state.lines.forEach { line ->
+            val tappable = state.followable
+            state.lines.forEachIndexed { index, line ->
                 val view = TextView(this).apply {
                     text = line
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, BODY_TEXT_SP)
@@ -267,6 +273,11 @@ class ArticleDetailActivity : UpNavigableActivity() {
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                     ).apply { bottomMargin = dp(LINE_MARGIN_DP) }
+                    if (tappable) {
+                        isClickable = true
+                        isFocusable = true
+                        setOnClickListener { viewModel.onLineTapped(index) }
+                    }
                 }
                 bodyContainer.addView(view)
                 bodyLines += view
@@ -299,9 +310,48 @@ class ArticleDetailActivity : UpNavigableActivity() {
             view.setTextColor(if (highlighted) primary else normal)
             view.setTypeface(null, if (highlighted) Typeface.BOLD else Typeface.NORMAL)
         }
-        bodyLines.getOrNull(renderedHighlight)?.let { target ->
-            detailScroll.smoothScrollTo(0, target.top)
+        val target = bodyLines.getOrNull(renderedHighlight) ?: return
+        // 用户刚结束拖拽/点击时不接管阅读位置，避免两股滚动打架。
+        if (isUserScrolling()) return
+        val scrollTarget = LrcScrollPolicy.targetScroll(
+            // 行位置换算到滚动内容坐标系（正文容器在内容根内可能有偏移）。
+            lineTop = bodyContainer.top + target.top,
+            lineHeight = target.height,
+            scrollY = detailScroll.scrollY,
+            viewportHeight = detailScroll.height,
+            contentHeight = detailContent.height,
+        ) ?: return
+        detailScroll.smoothScrollTo(0, scrollTarget)
+    }
+
+    /** 正文标题完全滚出顶部栏下方后由顶部栏接管标题，重新可见时清除。 */
+    private fun updateCollapsedTitle() {
+        if (currentTitle.isEmpty()) {
+            detailToolbar.title = null
+            return
         }
+        val titleLocation = IntArray(2)
+        articleTitle.getLocationOnScreen(titleLocation)
+        val toolbarLocation = IntArray(2)
+        detailToolbar.getLocationOnScreen(toolbarLocation)
+        val titleBottom = titleLocation[1] + articleTitle.height
+        val toolbarBottom = toolbarLocation[1] + detailToolbar.height
+        detailToolbar.title = if (titleBottom <= toolbarBottom) currentTitle else null
+    }
+
+    private fun isUserScrolling(): Boolean =
+        SystemClock.uptimeMillis() - lastUserTouchAt < USER_SCROLL_QUIET_MS
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN,
+            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_CANCEL,
+            -> lastUserTouchAt = SystemClock.uptimeMillis()
+
+            else -> Unit
+        }
+        return super.dispatchTouchEvent(ev)
     }
 
     private fun hideContent() {
@@ -345,6 +395,9 @@ class ArticleDetailActivity : UpNavigableActivity() {
         private const val LINE_SPACING = 1.5f
         private const val BODY_TEXT_SP = 17f
         private const val LINE_MARGIN_DP = 12
+
+        /** 用户最后一次触摸后的静默窗口：窗口内不改写阅读位置。 */
+        private const val USER_SCROLL_QUIET_MS = 600L
 
         fun newIntent(context: Context, item: LibraryItem): Intent {
             val intent = Intent(context, ArticleDetailActivity::class.java)
