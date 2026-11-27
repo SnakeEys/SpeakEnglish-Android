@@ -1,80 +1,78 @@
-# 发布检查单（1.2.2）
+# APK 上架检查单
 
-> 适用范围：`1.2.2 (10202)`。本版本仅用于内部/测试分发，不对外发布；对外发布前需更换正式签名密钥并重新执行本检查单。
+> **读取时机**：仅在把 APK 发布到应用商店上架前（含对外分发）逐项执行本检查单。版本开发阶段不读取本文件、不执行其中项，除非版本计划明确列入或用户明确要求。
 >
-> 产物文件每次构建都会变化，本检查单不记录 APK 哈希与体积；只验证构建、签名配置、安装与运行结果。
+> 本检查单与具体版本无关：每次对外发布重新过一遍，不在文件内记录历史结论与过往版本结果。
 
-## 1. 版本
+## 1. 版本与元数据
 
-- [x] `versionName` = `1.2.2`，`versionCode` = `10202`（`app/build.gradle.kts`）。
-- [x] `app/build/outputs/apk/release/output-metadata.json` 为 `versionCode: 10202`、`versionName: "1.2.2"`。
-- [x] 版本号符合 `major.minor.patch` 与 `major*10000 + minor*100 + patch` 策略。
+- [ ] `app/build.gradle.kts` 的 `versionName` / `versionCode` 符合既定策略（`major.minor.patch`，`versionCode = major*10000 + minor*100 + patch`），且与本次发布约定一致。
+- [ ] `app/build/outputs/apk/release/output-metadata.json` 的 `versionCode`、`versionName` 与上项一致。
+- [ ] 应用名、桌面图标、ActionBar 标题为对外文案；`res/values/strings.xml` 无占位或测试文案。
+- [ ] `AndroidManifest.xml` 未保留调试用组件、`android:debuggable`、多余的 `exported="true"`。
 
-## 2. 签名
+## 2. 签名与密钥
 
-- [x] 根目录 `keystore.properties` 存在且不入库；`.gitignore` 覆盖 `keystore.properties`、`release-keystore.jks`、`*.jks`、`*.keystore`。
-- [x] release APK 已签名（`apksigner.bat verify --print-certs` 退出码 0；V2 Signer：`CN=SpeakEnglish Local Verification, O=SpeakEnglish, C=CN`，SHA-256 `848cfef5736acc02afd6ccf64e0571a050e5e701c4ec346816a110a5c219c59e`）。
-- [ ] 对外发布前更换正式密钥；替换后已安装用户需卸载重装。
+- [ ] 使用**正式发布密钥**，不是本机验证密钥；换钥后已安装用户必须卸载重装，需在发布说明中提示。
+- [ ] 根目录 `keystore.properties` 存在，且被 `.gitignore` 覆盖（`keystore.properties`、`release-keystore.jks`、`*.jks`、`*.keystore`）。
+- [ ] 密钥文件与口令未提交到仓库、未写入文档、未出现在构建日志。
+- [ ] `apksigner.bat verify --print-certs app/build/outputs/apk/release/app-release.apk` 退出码 0，证书指纹与发布密钥一致。
 
-> 当前密钥为本机验证密钥，口令弱且不入库，只可用于内部/测试分发；不得对外发布。
+## 3. 混淆与优化
 
-## 3. 构建
+- [ ] release 使用 AGP 9 DSL `optimization { enable = true; packageScope = … }`，产物经过 R8；未改回 `minifyEnabled` 旧写法、未关闭该优化。
+- [ ] `app/src/main/keepRules/rules.keep` 覆盖反射 / JNI / 序列化入口：ONNX Runtime（评测内核）、数据类字段（Gson/JSON 解析）、`AndroidManifest` 声明的组件。
+- [ ] 混淆构建的冒烟路径全部可用（见第 6 节）；出现 `ClassNotFoundException` / `NoSuchMethodError` 时优先检查 keep 规则。
+- [ ] 保存本次 `build/outputs/mapping/release/mapping.txt` 用于线上崩溃还原（不入库）。
+
+## 4. 资源与打包内容清理
+
+- [ ] release 产物不含内置发音模型（`assets/models/` 为空）；eSpeak G2P 数据（`assets/espeak-ng-data/`）保留。
+- [ ] 无遗留调试资源：临时 drawable / layout / 测试 JSON、未引用的字符串与颜色、开发期临时文件。
+- [ ] 未打包 `local.properties`、`keystore.properties`、`docs/` 下的证据与计划文件、`*.db` 调试数据。
+- [ ] `lintDebug` 无新增 `UnusedResources`、`MissingTranslation` 等告警，或已确认可接受并记录原因。
+- [ ] 包体大小与上次对外发布相比无异常增长（如新增模型、语料、大图）。
+
+## 5. 构建与验证
 
 在仓库根目录执行：
 
 ```bat
-.\gradlew.bat assembleDebug
+.\gradlew.bat clean
+.\gradlew.bat assembleRelease
 .\gradlew.bat testDebugUnitTest
 .\gradlew.bat lintDebug
-.\gradlew.bat connectedDebugAndroidTest
-.\gradlew.bat assembleRelease
 ```
 
-| 命令 | 结果（2026-11-17 实测） |
-|---|---|
-| `assembleDebug` | BUILD SUCCESSFUL |
-| `testDebugUnitTest` | BUILD SUCCESSFUL；125 个用例，0 失败 |
-| `lintDebug` | BUILD SUCCESSFUL；0 errors / 26 warnings（`GradleDependency`、`NewerVersionAvailable`、`MergeRootFrame`、`ButtonStyle`、`UseKtx` 等，无 `HardcodedText`） |
-| `connectedDebugAndroidTest` | BUILD SUCCESSFUL；5 个用例，0 失败（`HomeActivityTest` 1、`LibraryItemStoreTest` 4；设备需保持亮屏，否则 Activity 进入 STOPPED 会导致外壳断言失败） |
-| `assembleRelease` | BUILD SUCCESSFUL；产出已签名 `app-release.apk` |
+- [ ] 四条命令退出码均为 0，无新增 Error。
+- [ ] `connectedDebugAndroidTest` 在可用设备上通过（无设备时记录未覆盖范围）。
+- [ ] 产物为已签名的 `app/build/outputs/apk/release/app-release.apk`。
 
-## 4. 安装与运行
+## 6. 安装与冒烟
 
 ```bat
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-设备：`98895a454f43504c51`（SM-G9500 / Android 9 / SDK 28），安装后 `versionName=1.2.2`、`versionCode=10202`。
+- [ ] 冷启动进入内容库列表，类目筛选、加载更多、下拉刷新可用。
+- [ ] 详情页：音频播放/暂停、进度条拖动、LRC 高亮、跟读入口正常；跟读返回后按离开前状态恢复播放。
+- [ ] 跟读：录音 → 评分展示 → 选段切换 → 完成校验 → 完成页整篇评分，全链路可用。
+- [ ] 模型路径：release 无内置模型，在线下载完成后可评分；下载中断后可续传。
+- [ ] 离线路径：已缓存文章可读、可播；未缓存文章显示空态而非崩溃。
+- [ ] 浅色与深色主题各核对一遍主要页面；全程 `logcat` 无 `FATAL`。
 
-- [x] 冷启动进入内容库列表（类目 chips、行副标题「类目 · 日期」、可跟读图标、加载更多）。
-- [x] 详情页：底部控制区 `播放/暂停 | 进度条 + 当前/总时长 | 跟读`；点击播放/暂停与拖动进度条生效。
-- [x] 跟读返回后恢复播放：离开前在播则从原位置续播，离开前暂停则停在原位置（BUG-002 修复）。
-- [x] 缓存写入 `files/{audio,text,lrc}`；断网时已缓存条目可用、未缓存条目显示空态。
-- [x] 全程 `logcat` 无 `FATAL`。
-- [x] 深色主题按截图核对；设备夜间模式被系统锁定（`mNightModeLocked=true`），浅色配色以 `res/values/` 显式取值为准。
+## 7. 商店物料与合规
 
-> 验收完成后设备已重装 debug 变体用于开发；上表为 release 产物安装时的结论。
+- [ ] 隐私政策可访问，且与实际权限一致：录音（`RECORD_AUDIO`）、网络访问。
+- [ ] 权限用途说明覆盖「录音用于发音评测、音频仅本地处理」等关键表述。
+- [ ] 学习内容来源与授权可追溯（VOA 公共领域音频/文本），无第三方受限素材。
+- [ ] 商店截图、简介、更新说明与实际功能一致；模型下载的体积与网络需求已提示。
+- [ ] `targetSdk` 满足商店当前要求。
 
-## 5. 已知问题与优化
+## 8. 已知限制与注意事项
 
-已确认的缺陷与优化项统一由 [bug-report.md](bug-report.md) 追踪（当前：`BUG-001` 低 / 待处理，`OPT-001` 中 / 待评估）。本检查单不复制清单，也不收录 BACKLOG、明确暂缓或明确不做的内容。
-
-## 6. 发布说明
-
-> **SpeakEnglish 1.2.2**
->
-> - 首页：内容库列表成为首页；类目筛选、分页、标题剥离、可跟读图标。
-> - 详情页：折叠标题、LRC 高亮随播放推进、底部控制区（播放/暂停、可拖动进度条、`当前 / 总时长`、跟读入口）。
-> - 播放：跟读页返回后按离开前状态恢复播放与进度（修复「返回后点播放无声」）。
-> - 缓存与离线：手动缓存文本/音频/LRC；已缓存条目断网仍可阅读、播放、跟读。
-> - 主题：浅色/深色语义色板统一，详情页 AppBar 与首页一致。
-> - 本版本仅内部/测试分发，签名不可对外。
-
-## 变更记录
-
-| 日期 | 变更 | 说明 |
-|---|---|---|
-| 2026-11-13 | 初版 | 记录 1.0.0 版本、签名、产物、命令与已知问题 |
-| 2026-11-15 | 1.1.0 改版 | 版本、签名、构建、安装与发布说明更新为 1.1.0 结果 |
-| 2026-11-15 | 版本化调整 | 移除阶段引用、APK 哈希/体积与详细产物校验；已知问题移入 bug-report；只保留构建、签名配置、安装与运行结论 |
-| 2026-11-17 | 1.2.2 改版（审计修正） | 范围改为 `1.2.2 (10202)`；构建结果按实测更新（125 单元测试、lint 0 error / 26 warning、5 仪器测试）；补签名字节名与指纹、release 安装与首页渲染结论、BUG-002 回归项；修正 `HomeActivityTest` 的标题断言（首页 ActionBar 标题为应用名），仪器测试恢复全绿 |
+- 发音模型为 200 MB 级资源，首次使用需联网下载；下载未完成时评分不可用，UI 必须有明确提示，不得表现为崩溃或静默失败。
+- 评分阈值为实验性标定结果，发布说明中不得承诺绝对准确度。
+- 评测内核仅支持 `arm64-v8a`，其他 ABI 设备的降级表现需在发布前确认。
+- release 变体不含内置模型，无法用内置模型夹具验证评分；验证只能走下载通道或 debug 变体。
+- 本检查单不记录 APK 哈希与体积（每次构建都会变化），只验证配置与运行结果。
