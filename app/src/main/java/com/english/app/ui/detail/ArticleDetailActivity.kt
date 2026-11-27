@@ -18,7 +18,6 @@ import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -56,6 +55,8 @@ class ArticleDetailActivity : UpNavigableActivity() {
     private lateinit var shadowingStateText: TextView
     private lateinit var detailScroll: NestedScrollView
     private lateinit var bodyContainer: LinearLayout
+    private lateinit var titleHeader: View
+    private lateinit var detailToolbar: androidx.appcompat.widget.Toolbar
     private lateinit var controlBar: View
     private lateinit var controlPlay: ImageButton
     private lateinit var controlTime: TextView
@@ -69,6 +70,8 @@ class ArticleDetailActivity : UpNavigableActivity() {
     private var userDragging = false
     private var controlBarInsetPx = 0
     private var lastUserTouchAt = 0L
+    private var currentTitle = ""
+    private var appbarOnColor = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,7 +85,8 @@ class ArticleDetailActivity : UpNavigableActivity() {
         articleSubtitle = findViewById(R.id.articleSubtitle)
         shadowingStateIcon = findViewById(R.id.detailShadowingStateIcon)
         shadowingStateText = findViewById(R.id.detailShadowingStateText)
-        val toolbar = findViewById<androidx.appcompat.widget.Toolbar>(R.id.detailToolbar)
+        detailToolbar = findViewById(R.id.detailToolbar)
+        titleHeader = findViewById(R.id.titleHeader)
         detailScroll = findViewById(R.id.detailScroll)
         bodyContainer = findViewById(R.id.bodyContainer)
         controlBar = findViewById(R.id.controlBar)
@@ -92,13 +96,15 @@ class ArticleDetailActivity : UpNavigableActivity() {
         positionSeek = findViewById(R.id.positionSeek)
         stateView = findViewById(R.id.stateView)
 
-        setSupportActionBar(toolbar)
+        setSupportActionBar(detailToolbar)
         supportActionBar?.setDisplayShowTitleEnabled(false)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        val appbarOnColor = MaterialColors.getColor(toolbar, R.attr.appbarOnColor)
-        toolbar.post {
-            toolbar.navigationIcon?.setTint(appbarOnColor)
+        appbarOnColor = MaterialColors.getColor(detailToolbar, R.attr.appbarOnColor)
+        detailToolbar.setTitleTextColor(appbarOnColor)
+        detailToolbar.post {
+            detailToolbar.navigationIcon?.setTint(appbarOnColor)
         }
+        detailScroll.setOnScrollChangeListener { _, _, _, _, _ -> updateCollapsedTitle() }
 
         controlBar.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
             val height = bottom - top
@@ -219,10 +225,12 @@ class ArticleDetailActivity : UpNavigableActivity() {
                     PlaybackTimeFormatter.format(state.durationMs),
                 )
                 articleTitle.text = state.title
+                currentTitle = state.title
                 articleSubtitle.text =
                     getString(R.string.article_subtitle_format, state.subtitle, item.date)
                 renderShadowingState(state.shadowingState)
                 renderBody(state)
+                titleHeader.post { updateCollapsedTitle() }
                 invalidateOptionsMenu()
             }
         }
@@ -241,24 +249,15 @@ class ArticleDetailActivity : UpNavigableActivity() {
         }
         shadowingStateIcon.setImageResource(iconRes)
         shadowingStateIcon.contentDescription = getString(textRes)
-        shadowingStateIcon.imageTintList = ColorStateList.valueOf(
-            ContextCompat.getColor(
-                this,
-                if (state == ShadowingState.COMPLETED) {
-                    R.color.brand_secondary
-                } else {
-                    R.color.brand_primary
-                },
-            ),
-        )
+        shadowingStateIcon.imageTintList = ColorStateList.valueOf(appbarOnColor)
         shadowingStateText.setText(textRes)
     }
 
     private fun renderBody(state: ArticleDetailUiState.Content) {
         if (state.lines != renderedLines) {
             renderedLines = state.lines
-            while (bodyContainer.childCount > 3) {
-                bodyContainer.removeViewAt(3)
+            while (bodyContainer.childCount > 0) {
+                bodyContainer.removeViewAt(bodyContainer.childCount - 1)
             }
             bodyLines.clear()
             val tappable = state.followable
@@ -319,6 +318,21 @@ class ArticleDetailActivity : UpNavigableActivity() {
             contentHeight = bodyContainer.height,
         ) ?: return
         detailScroll.smoothScrollTo(0, scrollTarget)
+    }
+
+    /** 正文标题完全滚出顶部栏下方后由顶部栏接管标题，重新可见时清除。 */
+    private fun updateCollapsedTitle() {
+        if (currentTitle.isEmpty()) {
+            detailToolbar.title = null
+            return
+        }
+        val titleLocation = IntArray(2)
+        articleTitle.getLocationOnScreen(titleLocation)
+        val toolbarLocation = IntArray(2)
+        detailToolbar.getLocationOnScreen(toolbarLocation)
+        val titleBottom = titleLocation[1] + articleTitle.height
+        val toolbarBottom = toolbarLocation[1] + detailToolbar.height
+        detailToolbar.title = if (titleBottom <= toolbarBottom) currentTitle else null
     }
 
     private fun isUserScrolling(): Boolean =
