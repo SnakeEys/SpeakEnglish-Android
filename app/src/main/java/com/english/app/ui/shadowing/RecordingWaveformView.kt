@@ -24,6 +24,9 @@ class RecordingWaveformView @JvmOverloads constructor(
 
     private val levels = FloatArray(WaveformEnvelope.BAR_COUNT)
     private var head = 0
+    // 绘制期间不做分配：缓冲区在构造时一次性创建。
+    private val newestFirst = FloatArray(WaveformEnvelope.CENTER_INDEX + 1)
+    private val fractions = FloatArray(WaveformEnvelope.BAR_COUNT)
 
     private val barPaint = Paint().apply {
         color = ContextCompat.getColor(context, R.color.recording_waveform_bar)
@@ -48,13 +51,20 @@ class RecordingWaveformView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (width <= 0 || height <= 0) return
+        val newestFirst = this.newestFirst
+        for (distance in newestFirst.indices) {
+            newestFirst[distance] = levelAtDistance(distance)
+        }
+        val fractions = WaveformEnvelope.fractionsNewestFirst(newestFirst, this.fractions)
         val slot = width.toFloat() / WaveformEnvelope.BAR_COUNT
         val barWidth = slot * BAR_WIDTH_RATIO
         val radius = min(barWidth / 2f, slot / 2f)
         val minHeight = MIN_BAR_HEIGHT_DP * resources.displayMetrics.density
         val centerY = height / 2f
-        for (index in levels.indices) {
-            val fraction = WaveformEnvelope.fractionFor(levelAt(index), index)
+        for (index in fractions.indices) {
+            val fraction = fractions[index]
+            // 没有电平的位置不绘制：波形始终从中心开始，随录制时间与音量向两侧延展。
+            if (fraction <= 0f) continue
             val barHeight = max(minHeight, height * fraction)
             val left = index * slot + (slot - barWidth) / 2f
             barRect.set(left, centerY - barHeight / 2f, left + barWidth, centerY + barHeight / 2f)
@@ -62,10 +72,9 @@ class RecordingWaveformView @JvmOverloads constructor(
         }
     }
 
-    /** 距中心 [WaveformEnvelope.sampleDistance] 个样本的电平：中心柱为最新样本，两侧对称取更早的样本。 */
-    private fun levelAt(index: Int): Float {
+    /** 距中心 [distance] 个样本的电平：0 为最新，数值越大越早。 */
+    private fun levelAtDistance(distance: Int): Float {
         val size = levels.size
-        val distance = WaveformEnvelope.sampleDistance(index)
         val position = ((head - 1 - distance) % size + size) % size
         return levels[position]
     }

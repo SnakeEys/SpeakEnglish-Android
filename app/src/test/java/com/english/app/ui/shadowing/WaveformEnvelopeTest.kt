@@ -70,4 +70,50 @@ class WaveformEnvelopeTest {
             )
         }
     }
+
+    @Test
+    fun fractions_areSymmetricAndPeakAtCenter() {
+        val newestFirst = floatArrayOf(0.9f, 0.3f, 0.7f, 0.2f, 0.05f)
+        val fractions = WaveformEnvelope.fractionsNewestFirst(newestFirst)
+        val center = WaveformEnvelope.CENTER_INDEX
+        assertEquals(0.9f, fractions[center], 1e-6f)
+        for (distance in 1..center) {
+            assertEquals(fractions[center - distance], fractions[center + distance], 1e-6f)
+            assertTrue(fractions[center + distance] <= fractions[center + distance - 1])
+        }
+    }
+
+    @Test
+    fun fractions_decayMonotonicallyEvenWhenOlderSampleIsLouder() {
+        // 历史里有比当前更响的样本时，包络仍自中心向外单调递减，中心保持最高。
+        val fractions = WaveformEnvelope.fractionsNewestFirst(floatArrayOf(0.2f, 1f, 1f, 1f))
+        val center = WaveformEnvelope.CENTER_INDEX
+        assertEquals(0.2f, fractions[center], 1e-6f)
+        for (distance in 1..center) {
+            assertTrue(fractions[center + distance] <= fractions[center + distance - 1])
+        }
+    }
+
+    @Test
+    fun fractions_ignoreSilenceAndMissingSamples() {
+        val silent = WaveformEnvelope.fractionsNewestFirst(FloatArray(0))
+        assertTrue(silent.all { it == 0f })
+        val empty = WaveformEnvelope.fractionsNewestFirst(floatArrayOf(0f, 0.8f))
+        assertTrue(empty.all { it == 0f })
+    }
+
+    @Test
+    fun fractions_reuseOutBufferWithoutStaleValues() {
+        val out = FloatArray(WaveformEnvelope.BAR_COUNT) { 1f }
+        WaveformEnvelope.fractionsNewestFirst(FloatArray(WaveformEnvelope.CENTER_INDEX + 1) { 0.6f }, out)
+        val first = out.copyOf()
+        // 再次调用（电平更低）时必须覆盖旧值，不残留上一次的柱高。
+        WaveformEnvelope.fractionsNewestFirst(FloatArray(WaveformEnvelope.CENTER_INDEX + 1) { 0.2f }, out)
+        val center = WaveformEnvelope.CENTER_INDEX
+        assertEquals(0.2f, out[center], 1e-6f)
+        assertTrue(out[center + 5] < first[center + 5])
+        for (distance in 1..center) {
+            assertEquals(out[center - distance], out[center + distance], 1e-6f)
+        }
+    }
 }
