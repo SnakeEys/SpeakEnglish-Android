@@ -5,9 +5,11 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Menu
 import android.view.MenuItem
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
@@ -66,6 +68,7 @@ class ArticleDetailActivity : UpNavigableActivity() {
     private var renderedHighlight = -2
     private var userDragging = false
     private var controlBarInsetPx = 0
+    private var lastUserTouchAt = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -299,9 +302,32 @@ class ArticleDetailActivity : UpNavigableActivity() {
             view.setTextColor(if (highlighted) primary else normal)
             view.setTypeface(null, if (highlighted) Typeface.BOLD else Typeface.NORMAL)
         }
-        bodyLines.getOrNull(renderedHighlight)?.let { target ->
-            detailScroll.smoothScrollTo(0, target.top)
+        val target = bodyLines.getOrNull(renderedHighlight) ?: return
+        // 用户刚结束拖拽/点击时不接管阅读位置，避免两股滚动打架。
+        if (isUserScrolling()) return
+        val scrollTarget = LrcScrollPolicy.targetScroll(
+            lineTop = target.top,
+            lineHeight = target.height,
+            scrollY = detailScroll.scrollY,
+            viewportHeight = detailScroll.height,
+            contentHeight = bodyContainer.height,
+        ) ?: return
+        detailScroll.smoothScrollTo(0, scrollTarget)
+    }
+
+    private fun isUserScrolling(): Boolean =
+        SystemClock.uptimeMillis() - lastUserTouchAt < USER_SCROLL_QUIET_MS
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN,
+            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_CANCEL,
+            -> lastUserTouchAt = SystemClock.uptimeMillis()
+
+            else -> Unit
         }
+        return super.dispatchTouchEvent(ev)
     }
 
     private fun hideContent() {
@@ -345,6 +371,9 @@ class ArticleDetailActivity : UpNavigableActivity() {
         private const val LINE_SPACING = 1.5f
         private const val BODY_TEXT_SP = 17f
         private const val LINE_MARGIN_DP = 12
+
+        /** 用户最后一次触摸后的静默窗口：窗口内不改写阅读位置。 */
+        private const val USER_SCROLL_QUIET_MS = 600L
 
         fun newIntent(context: Context, item: LibraryItem): Intent {
             val intent = Intent(context, ArticleDetailActivity::class.java)
