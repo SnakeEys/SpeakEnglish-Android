@@ -19,6 +19,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.view.ViewCompat
+import androidx.core.view.isNotEmpty
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
@@ -258,7 +259,7 @@ class ArticleDetailActivity : UpNavigableActivity() {
     private fun renderBody(state: ArticleDetailUiState.Content) {
         if (state.lines != renderedLines) {
             renderedLines = state.lines
-            while (bodyContainer.childCount > 0) {
+            while (bodyContainer.isNotEmpty()) {
                 bodyContainer.removeViewAt(bodyContainer.childCount - 1)
             }
             bodyLines.clear()
