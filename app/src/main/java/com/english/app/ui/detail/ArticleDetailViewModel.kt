@@ -159,6 +159,21 @@ class ArticleDetailViewModel(
         }
     }
 
+    /** 点击正文段落：跳到该 LRC 行起始时间，播放/暂停状态不变。 */
+    fun onLineTapped(index: Int) {
+        if (index !in lrcLines.indices) return
+        if (!throttle.tryAcquire("line_tap")) return
+        val startMs = lrcLines[index].startMs
+        player.seekTo(startMs)
+        lastSampledPosition = startMs
+        updateContent {
+            it.copy(
+                positionMs = startMs,
+                highlightedIndex = LrcHighlighter.currentLineIndex(lrcLines, startMs),
+            )
+        }
+    }
+
     fun onScreenStopped() {
         // 已把播放器交给跟读页时不再暂停，否则会打断跟读页的播放。
         if (handedOff) return

@@ -261,7 +261,8 @@ class ArticleDetailActivity : UpNavigableActivity() {
                 bodyContainer.removeViewAt(3)
             }
             bodyLines.clear()
-            state.lines.forEach { line ->
+            val tappable = state.followable
+            state.lines.forEachIndexed { index, line ->
                 val view = TextView(this).apply {
                     text = line
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, BODY_TEXT_SP)
@@ -270,6 +271,11 @@ class ArticleDetailActivity : UpNavigableActivity() {
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                     ).apply { bottomMargin = dp(LINE_MARGIN_DP) }
+                    if (tappable) {
+                        isClickable = true
+                        isFocusable = true
+                        setOnClickListener { viewModel.onLineTapped(index) }
+                    }
                 }
                 bodyContainer.addView(view)
                 bodyLines += view
