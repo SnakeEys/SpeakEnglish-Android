@@ -13,6 +13,9 @@ interface SegmentScoreStore {
 
     fun loadForArticle(articleId: String): List<SegmentScore>
 
+    /** 全表快照，供数据导出使用。 */
+    fun loadAll(): List<SegmentScore>
+
     fun save(score: SegmentScore)
 }
 
@@ -47,6 +50,24 @@ class SqliteSegmentScoreStore(private val helper: LibraryDatabase) : SegmentScor
             null,
             null,
             "$COLUMN_SEGMENT_INDEX ASC",
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                items += readRow(cursor)
+            }
+        }
+        return items
+    }
+
+    override fun loadAll(): List<SegmentScore> {
+        val items = mutableListOf<SegmentScore>()
+        helper.readableDatabase.query(
+            LibraryDatabase.SEGMENT_SCORE_TABLE_NAME,
+            COLUMNS,
+            null,
+            null,
+            null,
+            null,
+            "$COLUMN_ARTICLE_ID ASC, $COLUMN_SEGMENT_INDEX ASC",
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 items += readRow(cursor)
