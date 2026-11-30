@@ -42,7 +42,7 @@ flowchart TD
 - 编码：Kotlin 官方风格（4 空格缩进、尾随逗号、禁止通配符导入）、View 体系；语言与工具链版本上限见 `AGENTS.md`。
 - 组件与资源：新增 Activity/Fragment 同步在 `app/src/main/AndroidManifest.xml` 注册；可见文案进 `strings.xml`，颜色进 `colors.xml`，主题同时维护 `values/themes.xml` 与 `values-night/themes.xml`。
 - 依赖：新增依赖先在 `gradle/libs.versions.toml` 声明再用 `implementation(libs.…)`；工具链版本与各项禁止性约束见 `AGENTS.md`，本文件不重复。
-- 提交：按任务编号逐个提交，提交信息写明任务；不夹带无关文件、格式化噪音与构建脚本调参。
+- 提交：同一时刻同一个 git 分支只允许一个任务在途改动，任务完成即提交（按任务编号逐个提交，提交信息写明任务）；多分支并行不受该限制，但任务在某个分支开始后必须在该分支内提交完成；不夹带无关文件、格式化噪音与构建脚本调参。
 - 准出：debug 构建上目标路径可跑通；新增/修改的逻辑有对应单元测试，或写明不可测原因。
 
 ## 4. 自检与验证
