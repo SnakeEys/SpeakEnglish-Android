@@ -61,6 +61,20 @@
             android:text="@string/settings_model_retry"
             android:visibility="gone" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/settingsBackupAction"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/settings_backup_title" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/settings_backup_description"
+            android:textAppearance="?attr/textAppearanceBody2" />
+
         <TextView
             android:id="@+id/settingsVersionText"
             android:layout_width="match_parent"
