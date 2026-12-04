@@ -33,7 +33,7 @@
 - 历史无主记录的清理入口。
 - 数据库 schema 变更。
 
-后续若需要上述任一项，按 [requirement-review-spec.md](../requirement-review-spec.md) 单独评审，不在本文扩展。
+后续若需要上述任一项，按 [requirement-review-spec.md](../../../requirement-review-spec.md) 单独评审，不在本文扩展。
 
 ## 2. 导出文件格式
 
@@ -248,9 +248,9 @@ flowchart TB
 
 ## 引用
 
-- 需求评审维度与版本类型判定：[requirement-review-spec.md](../requirement-review-spec.md)
-- 开发流程与验证命令：[development-process.md](../development-process.md)
-- 版本路线图：[roadmap.md](../roadmap.md)
-- 文档维护与归档规则：[doc-update-policy.md](../doc-update-policy.md)
+- 需求评审维度与版本类型判定：[requirement-review-spec.md](../../../requirement-review-spec.md)
+- 开发流程与验证命令：[development-process.md](../../../development-process.md)
+- 版本路线图：[roadmap.md](../../../roadmap.md)
+- 文档维护与归档规则：[doc-update-policy.md](../../../doc-update-policy.md)
 
 说明：`roadmap.md` 的「当前版本 / 下一版本」尚未列入本方案对应的版本，按当前指令暂不做进一步操作。
