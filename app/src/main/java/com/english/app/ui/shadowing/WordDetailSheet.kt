@@ -26,6 +26,8 @@ object WordDetailSheet {
         val adoptedAccent: Accent,
         val speakEnabledGb: Boolean,
         val speakEnabledUs: Boolean,
+        val meaningActionLabel: String? = null,
+        val meaningActionEnabled: Boolean = true,
     )
 
     fun show(
@@ -33,6 +35,7 @@ object WordDetailSheet {
         content: Content,
         onSpeak: (Accent) -> Unit,
         onToggleFavorite: () -> Boolean,
+        onMeaningAction: () -> Unit = {},
     ): BottomSheetDialog {
         val dialog = BottomSheetDialog(context)
         val view = LayoutInflater.from(context).inflate(R.layout.view_word_score_sheet, null)
@@ -66,6 +69,16 @@ object WordDetailSheet {
         )
         view.findViewById<TextView>(R.id.wordSheetMeaning).text =
             content.meaning.ifBlank { context.getString(R.string.wordbook_meaning_unavailable) }
+
+        val meaningAction = view.findViewById<MaterialButton>(R.id.wordSheetMeaningAction)
+        if (content.meaningActionLabel == null) {
+            meaningAction.visibility = View.GONE
+        } else {
+            meaningAction.visibility = View.VISIBLE
+            meaningAction.text = content.meaningActionLabel
+            meaningAction.isEnabled = content.meaningActionEnabled
+            meaningAction.setOnClickListener { onMeaningAction() }
+        }
 
         val speakGb = view.findViewById<MaterialButton>(R.id.wordSheetSpeakGb)
         val speakUs = view.findViewById<MaterialButton>(R.id.wordSheetSpeakUs)
