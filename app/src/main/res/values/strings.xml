@@ -237,7 +237,19 @@
     <string name="pron_prompt_download_confirm">开始准备</string>
     <string name="pron_prompt_download_later">稍后</string>
     <string name="pron_scoring">评分中…</string>
-    <string name="pron_score_format">整句 %1$d 分</string>
+    <string name="pron_score_format">标准音匹配度 %1$d 分</string>
+    <string name="pron_score_explain">颜色对应词级档位；分数表示与标准音的匹配度，不要求与示范完全一致。</string>
+    <string name="pron_accent_en_gb">英音</string>
+    <string name="pron_accent_en_us">美音</string>
+    <string name="pron_accent_scores_format">英音 %1$s · 美音 %2$s（按%3$s评分）</string>
+    <string name="pron_accent_missing">—</string>
+    <string name="pron_phone_correct">正确</string>
+    <string name="pron_phone_okish">接近</string>
+    <string name="pron_phone_wrong">偏差</string>
+    <string name="pron_phone_empty">本次录音没有覆盖该词的音素</string>
+    <string name="word_sheet_score_format">词分 %1$d · %2$s</string>
+    <string name="word_sheet_ipa_unavailable">无音标数据</string>
+    <string name="word_sheet_legend_format">按%1$s评分；音素颜色：正确 / 接近 / 偏差，点词再看明细</string>
     <string name="pron_band_excellent">优秀</string>
     <string name="pron_band_good">良好</string>
     <string name="pron_band_fair">一般</string>
@@ -267,5 +279,5 @@
     <string name="pron_skipped_words_format">已跳过 %1$d 个不可评词，分数只计可评部分</string>
     <string name="pron_precheck_checking">正在检查本句发音参考…</string>
     <string name="pron_selfcheck_failed">评分数据自检失败，本机暂时无法评分</string>
-    <string name="pron_experimental_note">实验性 · 阈值未校准</string>
+    <string name="pron_experimental_note">标准音匹配度 · 实验性阈值未校准</string>
 </resources>
