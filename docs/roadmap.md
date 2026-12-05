@@ -78,3 +78,5 @@ flowchart TB
 | [2.8.0](archive/versions/2.8.x/2.8.0-scoring-transparency.md) | 评分可解释性：词级点击底部弹窗（词分、采用口音音标、逐音素 correct/ok-ish/wrong）、英/美双口音整句分与采用口音标注、评分文案改「标准音匹配度」 |
 | [2.9.0](archive/versions/2.9.x/2.9.0-auto-recording.md) | 自动录音与静音停止：`autoRecordEnabled` 默认开、进入页面提前申请权限、播完自动录音（无倒计时）、RMS 自适应阈值与首/尾静音 3 秒停止、30 秒上限 |
 | [2.10.0](archive/versions/2.10.x/2.10.0-word-reading-wordbook.md) | 单词带读、收藏与备份 v2：统一分词与点词详情（英美元音标/发音/收藏）、系统 TTS + eSpeak 合成兜底、`saved_words`（`library.db` v5）与单词本页面、备份协议 v2（`words` 分区、v1 兼容） |
+| [2.11.0](archive/versions/2.11.x/2.11.0-dictionary-delivery.md) | 词典下发：debug 内置 fixture / release 按 manifest 下载（`.part` 续传、SHA-256 校验、staging 解压 + `quick_check` + 原子替换）、查词与词形回退、释义回填；真实词库授权与首版 DB 为外部前置 |
+| [2.12.0](archive/versions/2.12.x/2.12.0-completion-fallback.md) | 评分失败兜底与完成判定：`SCORE_FAILED` 与 `SCORE > RECORD > SCORE_FAILED` 优先级、会话只升级不降级、`TOO_SHORT` 保持未完成、选段三态、完成提示排除失败段、备份合并按优先级 |
