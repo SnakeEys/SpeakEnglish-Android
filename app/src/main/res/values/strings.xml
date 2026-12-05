@@ -137,6 +137,8 @@
     <string name="settings_scoring_description">开启后，录音结束自动给出整句与单词的发音评分（实验性，阈值未校准，仅 arm64-v8a 设备可用）。</string>
     <string name="settings_auto_replay_switch">自动回放录音</string>
     <string name="settings_auto_replay_description">录音结束后自动播放刚录的那一段；关闭后需手动点击「回放我的录音」。</string>
+    <string name="settings_auto_record_switch">播完自动录音</string>
+    <string name="settings_auto_record_description">示范音频播放结束后自动开始录音，无需再点麦克风；连续 3 秒没有有效语音会自动停止。</string>
     <string name="settings_version_format">版本 %1$s</string>
     <string name="settings_backup_title">数据导入导出</string>
     <string name="settings_backup_description">把跟读进度、句子评分、完成记录与练习时间导出为备份文件，换机或重装后可恢复；备份不含音频与课程内容。</string>
@@ -279,5 +281,6 @@
     <string name="pron_skipped_words_format">已跳过 %1$d 个不可评词，分数只计可评部分</string>
     <string name="pron_precheck_checking">正在检查本句发音参考…</string>
     <string name="pron_selfcheck_failed">评分数据自检失败，本机暂时无法评分</string>
+    <string name="pron_no_speech">未检测到语音，请靠近麦克风再试一次</string>
     <string name="pron_experimental_note">标准音匹配度 · 实验性阈值未校准</string>
 </resources>

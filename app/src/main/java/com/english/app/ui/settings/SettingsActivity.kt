@@ -88,6 +88,12 @@ class SettingsActivity : UpNavigableActivity() {
             settings.setAutoReplayEnabled(checked)
         }
 
+        val autoRecordSwitch = findViewById<SwitchMaterial>(R.id.autoRecordSwitch)
+        autoRecordSwitch.isChecked = settings.autoRecordEnabled
+        autoRecordSwitch.setOnCheckedChangeListener { _, checked ->
+            settings.setAutoRecordEnabled(checked)
+        }
+
         val manager = ModelDownloadManager.get(applicationContext)
         val models = PronunciationProvider.models(applicationContext)
         renderModelStatus(manager, models)
