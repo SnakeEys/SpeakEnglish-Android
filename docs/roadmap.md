@@ -13,8 +13,8 @@
 
 ## 当前版本
 
-- 最新完成：`2.9.0 (20900)` — 自动录音与静音停止：播完自动进入录音、进入页面提前申请权限、RMS 自适应静音检测（首/尾静音 3 秒、30 秒上限）。
-- 下一版本：`2.10.0 单词带读、收藏与备份 v2`（计划文档 `docs/plan/2.10.0-word-reading-wordbook.md`）。
+- 最新完成：`2.10.0 (21000)` — 单词带读、收藏与备份 v2：点词详情（英美元音标/发音/收藏）、单词本页面、`saved_words` 与备份 v2。
+- 下一版本：`2.11.0 词典下发`（计划文档 `docs/plan/2.11.0-dictionary-delivery.md`；真实词库为外部前置）。
 
 ## 版本路线图
 
@@ -44,13 +44,14 @@ flowchart TB
         v262 --> v270["2.7.0 数据导入导出"]
         v270 --> v271["2.7.1 评分失败修复"]
         v271 --> v280["2.8.0 评分可解释性"]
-        v280 --> v290["2.9.0 自动录音 ★"]
-        v290 --> vnext["2.10.0 单词带读 待执行"]
+        v280 --> v290["2.9.0 自动录音"]
+        v290 --> v2100["2.10.0 单词带读/备份 v2 ★"]
+        v2100 --> vnext["2.11.0 词典下发 待执行"]
     end
     era1 -->|下一阶段| era2
     era2 -->|下一阶段| era3
     classDef current stroke-width:4px,font-weight:bold
-    class v290 current
+    class v2100 current
 ```
 
 ## 版本概况
@@ -74,3 +75,4 @@ flowchart TB
 | [2.7.1](archive/versions/2.7.x/2.7.1-scoring-failure-fix.md) | 评分失败修复（补丁）：eSpeak 音素按空白切分与 JNI 循环取音素、逐词容错与五类失败原因、年份/日期/邮箱/缩写归一化与 token→span、功能词弱读、选段预计算与启动自检 |
 | [2.8.0](archive/versions/2.8.x/2.8.0-scoring-transparency.md) | 评分可解释性：词级点击底部弹窗（词分、采用口音音标、逐音素 correct/ok-ish/wrong）、英/美双口音整句分与采用口音标注、评分文案改「标准音匹配度」 |
 | [2.9.0](archive/versions/2.9.x/2.9.0-auto-recording.md) | 自动录音与静音停止：`autoRecordEnabled` 默认开、进入页面提前申请权限、播完自动录音（无倒计时）、RMS 自适应阈值与首/尾静音 3 秒停止、30 秒上限 |
+| [2.10.0](archive/versions/2.10.x/2.10.0-word-reading-wordbook.md) | 单词带读、收藏与备份 v2：统一分词与点词详情（英美元音标/发音/收藏）、系统 TTS + eSpeak 合成兜底、`saved_words`（`library.db` v5）与单词本页面、备份协议 v2（`words` 分区、v1 兼容） |
