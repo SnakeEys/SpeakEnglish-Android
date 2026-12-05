@@ -23,6 +23,7 @@ import com.english.app.data.progress.articleProgressRepository
 import com.english.app.data.progress.practiceEventRepository
 import com.english.app.data.progress.segmentCompletionRepository
 import com.english.app.data.progress.segmentScoreRepository
+import com.english.app.data.wordbook.savedWordRepository
 import com.english.app.data.pronunciation.ModelDownloadManager
 import com.english.app.data.pronunciation.ModelDownloadState
 import com.english.app.data.pronunciation.ModelState
@@ -35,6 +36,7 @@ import com.english.app.data.shadowing.ShadowingLoadError
 import com.english.app.data.shadowing.ShadowingLoadResult
 import com.english.app.domain.model.CompletionMode
 import com.english.app.domain.model.MediaSource
+import com.english.app.domain.model.SavedWord
 import com.english.app.domain.model.SegmentScore
 import com.english.app.domain.model.ShadowingSegment
 import com.english.app.domain.model.ShadowingSource
@@ -42,6 +44,7 @@ import com.english.app.domain.progress.SegmentCompletionRules
 import com.english.app.domain.progress.ShadowingNavigation
 import com.english.app.domain.progress.ShadowingProgressRules
 import com.english.app.domain.progress.ShadowingResume
+import com.english.app.domain.pronunciation.Accent
 import com.english.app.domain.pronunciation.AdvicePicker
 import com.english.app.domain.pronunciation.InvalidReason
 import com.english.app.domain.pronunciation.NormalizedOutcome
@@ -170,6 +173,7 @@ class ShadowingViewModel(
     private val models = PronunciationProvider.models(application)
     private val settings = PronSettings.create(application)
     private val segmentScores: SegmentScoreRepository = segmentScoreRepository(application)
+    private val savedWords = savedWordRepository(application)
     val modelState: StateFlow<ModelState> = models.state
     private val downloadManager = ModelDownloadManager.get(application)
     val modelDownloadState: StateFlow<ModelDownloadState> = downloadManager.state
@@ -324,6 +328,39 @@ class ShadowingViewModel(
             pendingAutoRecord = false
             onRecordStart()
         }
+    }
+
+    /** 单词音标（不带斜杠）；评分有采用口音音素时优先使用，否则按需 G2P。 */
+    fun wordIpa(word: String, accent: Accent): String {
+        val scored = (mutableState.value as? ShadowingUiState.Segment)?.scoring
+        if (scored is ScoringUi.Scored && scored.value.accents.used == accent) {
+            val view = scored.value.words.firstOrNull { it.word.equals(word, ignoreCase = true) }
+            if (view != null && view.phones.isNotEmpty()) {
+                return view.phones.joinToString("") { it.phone }
+            }
+        }
+        return models.assessor()?.wordPhones(word, accent).orEmpty().joinToString("")
+    }
+
+    fun isWordSaved(word: String): Boolean = savedWords.isSaved(word)
+
+    /** 收藏/取消收藏，返回操作后的收藏状态；释义留空，由 2.11.0 词典回填。 */
+    fun toggleSavedWord(word: String): Boolean {
+        if (savedWords.isSaved(word)) {
+            savedWords.delete(word)
+            return false
+        }
+        savedWords.save(
+            SavedWord(
+                word = word.lowercase(),
+                ipaGb = wordIpa(word, Accent.EnGb),
+                ipaUs = wordIpa(word, Accent.EnUs),
+                meaning = "",
+                sourceArticleId = remoteItemId,
+                createdAtMs = System.currentTimeMillis(),
+            ),
+        )
+        return true
     }
 
     /** 示范播完进入 AWAITING 后触发一次；同一段只触发一次，切句/手动录音会重置。 */

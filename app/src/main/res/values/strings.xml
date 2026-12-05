@@ -98,6 +98,11 @@
     <string name="tab_mine">我的</string>
     <string name="mine_title">我的</string>
     <string name="mine_history">跟读历史</string>
+    <string name="mine_wordbook">单词本</string>
+    <string name="mine_wordbook_description">查看收藏的单词，音标与释义随收藏保存</string>
+    <string name="wordbook_title">单词本</string>
+    <string name="wordbook_empty">还没有收藏的单词；跟读时点句中的单词即可收藏。</string>
+    <string name="wordbook_delete">删除</string>
     <string name="mine_recent">最近跟读</string>
     <string name="mine_recent_empty">暂无可继续的跟读记录</string>
     <string name="mine_more">更多</string>
@@ -251,7 +256,14 @@
     <string name="pron_phone_empty">本次录音没有覆盖该词的音素</string>
     <string name="word_sheet_score_format">词分 %1$d · %2$s</string>
     <string name="word_sheet_ipa_unavailable">无音标数据</string>
-    <string name="word_sheet_legend_format">按%1$s评分；音素颜色：正确 / 接近 / 偏差，点词再看明细</string>
+    <string name="word_sheet_ipa_format">%1$s %2$s</string>
+    <string name="word_sheet_legend_format">按%1$s评分；音素颜色：正确 / 接近 / 偏差</string>
+    <string name="word_sheet_speak_gb">英音发音</string>
+    <string name="word_sheet_speak_us">美音发音</string>
+    <string name="word_sheet_speak_failed">暂时无法播放发音，请确认系统语音服务可用</string>
+    <string name="word_sheet_favorite_add">收藏到单词本</string>
+    <string name="word_sheet_favorite_remove">取消收藏</string>
+    <string name="wordbook_meaning_unavailable">词典未下载 · 暂无释义</string>
     <string name="pron_band_excellent">优秀</string>
     <string name="pron_band_good">良好</string>
     <string name="pron_band_fair">一般</string>

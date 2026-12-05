@@ -56,6 +56,7 @@ import com.english.app.domain.pronunciation.NormalizedSentence
 import com.english.app.domain.pronunciation.ScoreBand
 import com.english.app.domain.pronunciation.SentenceWordHighlighter
 import com.english.app.domain.pronunciation.WordScoreView
+import com.english.app.domain.pronunciation.WordTokenizer
 import com.english.app.ui.common.StateView
 import com.english.app.ui.common.UpNavigableActivity
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -98,6 +99,7 @@ class ShadowingActivity : UpNavigableActivity() {
     private lateinit var selectSegmentButton: MaterialButton
     private lateinit var sentenceText: TextView
     private var wordSheet: BottomSheetDialog? = null
+    private lateinit var wordSpeaker: com.english.app.data.tts.WordSpeaker
     private lateinit var demoStatusText: TextView
     private lateinit var micHintText: TextView
     private lateinit var replayDemoButton: Button
@@ -155,6 +157,10 @@ class ShadowingActivity : UpNavigableActivity() {
         selectSegmentButton = findViewById(R.id.selectSegmentButton)
         sentenceText = findViewById(R.id.sentenceText)
         sentenceText.movementMethod = LinkMovementMethod.getInstance()
+        wordSpeaker = com.english.app.data.tts.WordSpeaker(applicationContext) {
+            Toast.makeText(this, R.string.word_sheet_speak_failed, Toast.LENGTH_SHORT).show()
+        }
+        wordSpeaker.init()
         demoStatusText = findViewById(R.id.demoStatusText)
         micHintText = findViewById(R.id.micHintText)
         replayDemoButton = findViewById(R.id.replayDemoButton)
@@ -324,10 +330,17 @@ class ShadowingActivity : UpNavigableActivity() {
 
     override fun onStop() {
         super.onStop()
+        wordSheet?.dismiss()
+        wordSheet = null
         recordButton.removeCallbacks(longPressRunnable)
         applyRecordingAnimation(false)
         // 仅「详情页 -> 跟读页」的交接场景在退出时不暂停，由详情页 onStart 重新 prepare 并续播。
         if (!isFinishing || !handoffToDetail) viewModel.onScreenStopped()
+    }
+
+    override fun onDestroy() {
+        wordSpeaker.shutdown()
+        super.onDestroy()
     }
 
     private fun onRecordTap() {
@@ -688,31 +701,15 @@ class ShadowingActivity : UpNavigableActivity() {
         return details.joinToString("\n")
     }
 
-    /** 在原句文本上按词级档位着色；span 有效的词可点击打开评分明细。 */
+    /** 在原句文本上按词级档位着色；词级 span 全部可点击打开单词详情。 */
     private fun sentenceSpannable(text: String, scored: NormalizedSentence?): CharSequence {
         val words = scored?.words.orEmpty()
         val highlights = SentenceWordHighlighter.highlights(text, words)
-        if (highlights.isEmpty()) return text
+        val tokens = WordTokenizer.tokenize(text)
+        if (highlights.isEmpty() && tokens.isEmpty()) return text
         val builder = SpannableStringBuilder(text)
         val accent = scored?.accents?.used ?: Accent.EnUs
         for (highlight in highlights) {
-            val word = words.firstOrNull { it.spanStart == highlight.start }
-            if (word != null && word.phones.isNotEmpty()) {
-                builder.setSpan(
-                    object : ClickableSpan() {
-                        override fun onClick(widget: View) {
-                            showWordSheet(word, accent)
-                        }
-
-                        override fun updateDrawState(ds: TextPaint) {
-                            ds.isUnderlineText = false
-                        }
-                    },
-                    highlight.start,
-                    highlight.end,
-                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
-                )
-            }
             builder.setSpan(
                 ForegroundColorSpan(ContextCompat.getColor(this, bandColorRes(highlight.band))),
                 highlight.start,
@@ -720,13 +717,53 @@ class ShadowingActivity : UpNavigableActivity() {
                 Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
         }
+        for (token in tokens) {
+            if (!token.isWordLike) continue
+            val word = words.firstOrNull { it.spanStart == token.spanStart }
+            builder.setSpan(
+                object : ClickableSpan() {
+                    override fun onClick(widget: View) {
+                        showWordDetail(token.word, word, accent)
+                    }
+
+                    override fun updateDrawState(ds: TextPaint) {
+                        ds.isUnderlineText = false
+                    }
+                },
+                token.spanStart,
+                token.spanEnd,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
         return builder
     }
 
-    private fun showWordSheet(word: WordScoreView, accent: Accent) {
+    private fun showWordDetail(word: String, scored: WordScoreView?, accent: Accent) {
         wordSheet?.dismiss()
-        wordSheet = WordScoreSheet.show(this, word, accent)
+        val ipaGb = ipaDisplay(viewModel.wordIpa(word, Accent.EnGb))
+        val ipaUs = ipaDisplay(viewModel.wordIpa(word, Accent.EnUs))
+        val content = WordDetailSheet.Content(
+            word = word,
+            score = scored,
+            ipaGb = ipaGb,
+            ipaUs = ipaUs,
+            meaning = "",
+            saved = viewModel.isWordSaved(word),
+            adoptedAccent = accent,
+            speakEnabledGb = wordSpeaker.isLanguageAvailable(Accent.EnGb) ||
+                ipaGb.isNotBlank(),
+            speakEnabledUs = wordSpeaker.isLanguageAvailable(Accent.EnUs) ||
+                ipaUs.isNotBlank(),
+        )
+        wordSheet = WordDetailSheet.show(
+            context = this,
+            content = content,
+            onSpeak = { target -> wordSpeaker.speak(word, target) },
+            onToggleFavorite = { viewModel.toggleSavedWord(word) },
+        )
     }
+
+    private fun ipaDisplay(raw: String): String = if (raw.isBlank()) "" else "/$raw/"
 
     @StringRes
     private fun bandLabelRes(band: ScoreBand): Int = ScoreUiFormat.bandLabelRes(band)

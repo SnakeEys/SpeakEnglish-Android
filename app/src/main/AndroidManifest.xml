@@ -72,6 +72,11 @@
             android:label="@string/settings_title" />
 
         <activity
+            android:name=".ui.wordbook.WordBookActivity"
+            android:exported="false"
+            android:label="@string/wordbook_title" />
+
+        <activity
             android:name=".ui.detail.ArticleDetailActivity"
             android:exported="false"
             android:label="@string/library_title"
