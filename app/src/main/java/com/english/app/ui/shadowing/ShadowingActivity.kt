@@ -579,10 +579,12 @@ class ShadowingActivity : UpNavigableActivity() {
             is ScoringUi.Invalid -> {
                 scoreSentenceText.visibility = View.VISIBLE
                 scoreSentenceText.setText(
-                    if (scoring.reason == InvalidReason.TOO_SHORT) {
-                        R.string.pron_invalid_too_short
-                    } else {
-                        R.string.pron_invalid_unknown
+                    when (scoring.reason) {
+                        InvalidReason.TOO_SHORT -> R.string.pron_invalid_too_short
+                        InvalidReason.UNSUPPORTED_TEXT -> R.string.pron_invalid_unsupported_text
+                        InvalidReason.G2P_FAILED -> R.string.pron_invalid_g2p_failed
+                        InvalidReason.ALIGN_FAILED -> R.string.pron_invalid_align_failed
+                        InvalidReason.UNKNOWN -> R.string.pron_invalid_unknown
                     },
                 )
                 hideScoreDetails()
@@ -607,6 +609,10 @@ class ShadowingActivity : UpNavigableActivity() {
 
     private fun adviceText(value: NormalizedSentence, variant: Int): String {
         val advice = getString(adviceRes(value.band, variant))
+        val skipped = value.skippedWords
+        if (skipped > 0) {
+            return advice + "\n" + getString(R.string.pron_skipped_words_format, skipped)
+        }
         val focus = value.focusWord ?: return advice
         return advice + "\n" + getString(R.string.pron_advice_focus_format, focus.word)
     }

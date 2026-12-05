@@ -36,6 +36,8 @@ sealed interface AccentResult {
         val words: List<WordScore>,
         val sentenceScore: Int,
         val alignScore: Double,
+        /** 因 G2P/词表失败被跳过、未参与计分的词数。 */
+        val skippedWords: Int = 0,
     ) : AccentResult {
         override val isValid: Boolean = true
     }
