@@ -11,6 +11,9 @@ internal object EspeakBridge {
         System.loadLibrary("espeakg2p")
     }
 
+    /** eSpeak 全局状态串行锁：G2P 与语音合成必须共用同一把锁。 */
+    val lock = Any()
+
     /**
      * @param dataParentDir 含 `espeak-ng-data/` 子目录的目录（`filesDir/espeak`）。
      * @return 初始化成功返回采样率（`>= 0`），失败返回负数。
@@ -22,4 +25,12 @@ internal object EspeakBridge {
 
     /** @return IPA 音素串（`_` 分隔），失败返回 null。 */
     external fun textToPhonemes(text: String): String?
+
+    /**
+     * 用 eSpeak 合成单词读音到 16-bit 单声道 WAV。
+     *
+     * @param voice eSpeak 语音名（[com.english.app.domain.pronunciation.Accent.espeakVoice]）
+     * @return 0 成功；负数为失败码。
+     */
+    external fun synthesizeToFile(text: String, voice: String, path: String): Int
 }

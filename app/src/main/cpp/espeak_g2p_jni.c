@@ -8,6 +8,7 @@
 #include <jni.h>
 #include <stddef.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 #include <android/log.h>
 #include <espeak-ng/espeak_ng.h>
@@ -114,4 +115,126 @@ Java_com_english_app_data_pronunciation_EspeakBridge_textToPhonemes(
     }
     (*env)->ReleaseStringUTFChars(env, text, input);
     return result;
+}
+
+/* ---------- 单词发音离线兜底：eSpeak 合成 PCM 到 WAV ---------- */
+
+static FILE *g_synth_out = NULL;
+static long g_synth_samples = 0;
+
+static void synth_write_sample(short sample) {
+    if (g_synth_out == NULL) return;
+    unsigned char bytes[2];
+    bytes[0] = (unsigned char) (sample & 0xFF);
+    bytes[1] = (unsigned char) ((sample >> 8) & 0xFF);
+    if (fwrite(bytes, 1, 2, g_synth_out) == 2) {
+        g_synth_samples++;
+    }
+}
+
+static void synth_voiced(short sample) {
+    synth_write_sample(sample);
+}
+
+static void synth_unvoiced(short sample) {
+    synth_write_sample(sample);
+}
+
+static void put_le32(unsigned char *dst, unsigned int value) {
+    dst[0] = (unsigned char) (value & 0xFF);
+    dst[1] = (unsigned char) ((value >> 8) & 0xFF);
+    dst[2] = (unsigned char) ((value >> 16) & 0xFF);
+    dst[3] = (unsigned char) ((value >> 24) & 0xFF);
+}
+
+static void put_le16(unsigned char *dst, unsigned int value) {
+    dst[0] = (unsigned char) (value & 0xFF);
+    dst[1] = (unsigned char) ((value >> 8) & 0xFF);
+}
+
+/**
+ * 用 eSpeak-NG 的输出钩子捕获 PCM，写成 16-bit 单声道 WAV。
+ * 返回 0 成功；负数为失败码（-1 参数、-2 语音、-3 文件）。
+ * 调用方必须与 textToPhonemes 串行（Kotlin 侧共用 ESPEAK_LOCK）。
+ */
+JNIEXPORT jint JNICALL
+Java_com_english_app_data_pronunciation_EspeakBridge_synthesizeToFile(
+        JNIEnv *env, jobject thiz, jstring text, jstring voice, jstring path) {
+    const char *text_chars = (*env)->GetStringUTFChars(env, text, NULL);
+    if (text_chars == NULL) return -1;
+    const char *voice_chars = (*env)->GetStringUTFChars(env, voice, NULL);
+    if (voice_chars == NULL) {
+        (*env)->ReleaseStringUTFChars(env, text, text_chars);
+        return -1;
+    }
+    const char *path_chars = (*env)->GetStringUTFChars(env, path, NULL);
+    if (path_chars == NULL) {
+        (*env)->ReleaseStringUTFChars(env, text, text_chars);
+        (*env)->ReleaseStringUTFChars(env, voice, voice_chars);
+        return -1;
+    }
+
+    if (espeak_SetVoiceByName(voice_chars) != EE_OK) {
+        (*env)->ReleaseStringUTFChars(env, text, text_chars);
+        (*env)->ReleaseStringUTFChars(env, voice, voice_chars);
+        (*env)->ReleaseStringUTFChars(env, path, path_chars);
+        return -2;
+    }
+
+    FILE *file = fopen(path_chars, "wb");
+    if (file == NULL) {
+        (*env)->ReleaseStringUTFChars(env, text, text_chars);
+        (*env)->ReleaseStringUTFChars(env, voice, voice_chars);
+        (*env)->ReleaseStringUTFChars(env, path, path_chars);
+        return -3;
+    }
+
+    espeak_ng_OUTPUT_HOOKS hooks;
+    memset(&hooks, 0, sizeof(hooks));
+    hooks.outputVoiced = synth_voiced;
+    hooks.outputUnvoiced = synth_unvoiced;
+    espeak_ng_SetOutputHooks(&hooks);
+
+    unsigned char header[44];
+    memset(header, 0, sizeof(header));
+    fwrite(header, 1, sizeof(header), file);
+    g_synth_out = file;
+    g_synth_samples = 0;
+
+    int rate = espeak_ng_GetSampleRate();
+    if (rate <= 0) rate = 22050;
+
+    espeak_Synth(text_chars, strlen(text_chars) + 1, 0, POS_CHARACTER, 0,
+                 espeakCHARS_UTF8, NULL, NULL);
+    espeak_Synchronize();
+
+    long samples = g_synth_samples;
+    g_synth_out = NULL;
+    espeak_ng_SetOutputHooks(NULL);
+
+    unsigned int data_bytes = (unsigned int) (samples * 2);
+    put_le32(header + 0, 0x46464952);          /* "RIFF" */
+    put_le32(header + 4, 36 + data_bytes);
+    put_le32(header + 8, 0x45564157);          /* "WAVE" */
+    put_le32(header + 12, 0x20746D66);         /* "fmt " */
+    put_le32(header + 16, 16);
+    put_le16(header + 20, 1);                  /* PCM */
+    put_le16(header + 22, 1);                  /* mono */
+    put_le32(header + 24, (unsigned int) rate);
+    put_le32(header + 28, (unsigned int) (rate * 2));
+    put_le16(header + 32, 2);
+    put_le16(header + 34, 16);
+    put_le32(header + 36, 0x61746164);         /* "data" */
+    put_le32(header + 40, data_bytes);
+
+    int ok = 0;
+    if (fseek(file, 0, SEEK_SET) != 0) ok = -4;
+    if (ok == 0 && fwrite(header, 1, sizeof(header), file) != sizeof(header)) ok = -4;
+    if (fclose(file) != 0 && ok == 0) ok = -4;
+
+    (*env)->ReleaseStringUTFChars(env, text, text_chars);
+    (*env)->ReleaseStringUTFChars(env, voice, voice_chars);
+    (*env)->ReleaseStringUTFChars(env, path, path_chars);
+    if (ok == 0 && samples <= 0) ok = -5;
+    return ok;
 }
