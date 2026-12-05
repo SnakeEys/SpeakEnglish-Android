@@ -51,16 +51,20 @@ class SegmentSelectAdapter(
             )
             contentText.text = item.text
             statusText.setText(
-                if (item.completed) {
-                    R.string.shadowing_segment_completed
-                } else {
-                    R.string.shadowing_segment_incomplete
+                when (item.status) {
+                    SegmentStatus.COMPLETED -> R.string.shadowing_segment_completed
+                    SegmentStatus.SCORE_FAILED -> R.string.shadowing_segment_score_failed
+                    SegmentStatus.INCOMPLETE -> R.string.shadowing_segment_incomplete
                 },
             )
             statusText.setTextColor(
                 ContextCompat.getColor(
                     context,
-                    if (item.completed) R.color.brand_secondary else R.color.answer_wrong,
+                    when (item.status) {
+                        SegmentStatus.COMPLETED -> R.color.brand_secondary
+                        SegmentStatus.SCORE_FAILED -> R.color.pron_band_weak
+                        SegmentStatus.INCOMPLETE -> R.color.answer_wrong
+                    },
                 ),
             )
             itemView.setBackgroundResource(

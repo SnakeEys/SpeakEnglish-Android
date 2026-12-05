@@ -18,20 +18,23 @@ class ShadowingSessionRecorder(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
 
-    private val completed = mutableSetOf<Int>()
+    private val completed = mutableMapOf<Int, CompletionMode>()
     private var total = 0
 
     val totalSegments: Int
         get() = total
 
     val completedIndices: Set<Int>
-        get() = completed.toSet()
+        get() = completed.keys.toSet()
+
+    /** 当前会话的完成口径快照（选段列表三态用）。 */
+    fun completedModes(): Map<Int, CompletionMode> = completed.toMap()
 
     fun load(totalSegments: Int): Set<Int> {
         total = totalSegments
         completed.clear()
         val id = articleId ?: return emptySet()
-        completed.addAll(completionRepository.loadForArticle(id).map { it.segmentIndex })
+        completionRepository.loadForArticle(id).forEach { completed[it.segmentIndex] = it.mode }
         return completedIndices
     }
 
@@ -74,7 +77,9 @@ class ShadowingSessionRecorder(
     }
 
     fun markCompleted(index: Int, mode: CompletionMode) {
-        completed.add(index)
+        val existing = completed[index]
+        if (existing != null && existing.priority() >= mode.priority()) return
+        completed[index] = mode
         val id = articleId ?: return
         completionRepository.markCompleted(
             SegmentCompletion(

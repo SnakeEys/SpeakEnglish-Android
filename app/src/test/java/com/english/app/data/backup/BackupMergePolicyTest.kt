@@ -101,15 +101,45 @@ class BackupMergePolicyTest {
     }
 
     @Test
-    fun `completion keeps local mode and earlier timestamp`() {
+    fun `completion keeps local mode when it has higher priority`() {
         val local = SegmentCompletion("a", 1, CompletionMode.SCORE, 5_000)
         val remote = SegmentCompletion("a", 1, CompletionMode.RECORD, 3_000)
 
         val merged = BackupMergePolicy.mergeCompletion(local, remote)
 
         assertEquals(CompletionMode.SCORE, merged.mode)
-        assertEquals(3_000L, merged.completedAtMs)
+        assertEquals(5_000L, merged.completedAtMs)
         assertEquals(remote, BackupMergePolicy.mergeCompletion(null, remote))
+    }
+
+    @Test
+    fun `completion takes higher priority mode from remote`() {
+        val local = SegmentCompletion("a", 1, CompletionMode.RECORD, 5_000)
+        val remote = SegmentCompletion("a", 1, CompletionMode.SCORE, 9_000)
+
+        val merged = BackupMergePolicy.mergeCompletion(local, remote)
+
+        assertEquals(CompletionMode.SCORE, merged.mode)
+        assertEquals(9_000L, merged.completedAtMs)
+    }
+
+    @Test
+    fun `completion keeps local when remote has lower priority`() {
+        val local = SegmentCompletion("a", 1, CompletionMode.RECORD, 5_000)
+        val remote = SegmentCompletion("a", 1, CompletionMode.SCORE_FAILED, 1_000)
+
+        assertEquals(local, BackupMergePolicy.mergeCompletion(local, remote))
+    }
+
+    @Test
+    fun `completion same mode keeps earlier timestamp`() {
+        val local = SegmentCompletion("a", 1, CompletionMode.SCORE_FAILED, 5_000)
+        val remote = SegmentCompletion("a", 1, CompletionMode.SCORE_FAILED, 2_000)
+
+        val merged = BackupMergePolicy.mergeCompletion(local, remote)
+
+        assertEquals(CompletionMode.SCORE_FAILED, merged.mode)
+        assertEquals(2_000L, merged.completedAtMs)
     }
 
     @Test

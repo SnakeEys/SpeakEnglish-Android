@@ -791,8 +791,13 @@ class ShadowingViewModel(
                 sessionRecorder.markCompleted(index, CompletionMode.RECORD)
                 publishSegments()
             }
-            is NormalizedOutcome.Invalid ->
+            is NormalizedOutcome.Invalid -> {
                 updateSegment { it.copy(scoring = ScoringUi.Invalid(outcome.reason)) }
+                SegmentCompletionRules.invalidCompletionMode(outcome.reason)?.let { mode ->
+                    sessionRecorder.markCompleted(index, mode)
+                    publishSegments()
+                }
+            }
             is NormalizedOutcome.Scored -> {
                 updateSegment {
                     it.copy(
@@ -943,7 +948,7 @@ class ShadowingViewModel(
     }
 
     private fun segmentItems(): List<SegmentUi> =
-        SegmentOverviews.build(segments, sessionRecorder.completedIndices)
+        SegmentOverviews.build(segments, sessionRecorder.completedModes())
 
     private fun publishSegments() {
         updateSegment { it.copy(segments = segmentItems()) }

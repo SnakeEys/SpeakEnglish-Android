@@ -32,14 +32,18 @@ object BackupMergePolicy {
     fun shouldTakeRemoteScore(local: SegmentScore?, remote: SegmentScore): Boolean =
         local == null || remote.scoredAtMs > local.scoredAtMs
 
-    /** 完成记录保留较早的完成时间，口径沿用本机。 */
+    /** 完成记录按优先级 `SCORE > RECORD > SCORE_FAILED` 取值；同级取更早完成时间（保留本机 mode）。 */
     fun mergeCompletion(
         local: SegmentCompletion?,
         remote: SegmentCompletion,
     ): SegmentCompletion = if (local == null) {
         remote
     } else {
-        local.copy(completedAtMs = minOf(local.completedAtMs, remote.completedAtMs))
+        when {
+            remote.mode.priority() > local.mode.priority() -> remote
+            remote.mode.priority() < local.mode.priority() -> local
+            else -> local.copy(completedAtMs = minOf(local.completedAtMs, remote.completedAtMs))
+        }
     }
 
     /** 单词本按 word 去重：取收藏时间较早者（同时间保留本机），避免覆盖用户本地快照。 */

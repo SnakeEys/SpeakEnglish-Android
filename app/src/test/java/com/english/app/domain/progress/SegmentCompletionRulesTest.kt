@@ -1,6 +1,7 @@
 package com.english.app.domain.progress
 
 import com.english.app.domain.model.CompletionMode
+import com.english.app.domain.pronunciation.InvalidReason
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -58,5 +59,26 @@ class SegmentCompletionRulesTest {
     @Test
     fun missingIndices_ignoresOutOfRangeCompleted() {
         assertEquals(listOf(0, 2), SegmentCompletionRules.missingIndices(3, setOf(1, 5)))
+    }
+
+    @Test
+    fun invalidCompletionMode_tooShort_keepsIncomplete() {
+        assertNull(SegmentCompletionRules.invalidCompletionMode(InvalidReason.TOO_SHORT))
+    }
+
+    @Test
+    fun invalidCompletionMode_otherReasons_markScoreFailed() {
+        val reasons = listOf(
+            InvalidReason.UNSUPPORTED_TEXT,
+            InvalidReason.G2P_FAILED,
+            InvalidReason.ALIGN_FAILED,
+            InvalidReason.UNKNOWN,
+        )
+        for (reason in reasons) {
+            assertEquals(
+                CompletionMode.SCORE_FAILED,
+                SegmentCompletionRules.invalidCompletionMode(reason),
+            )
+        }
     }
 }
