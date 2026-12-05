@@ -265,5 +265,7 @@
     <string name="pron_invalid_align_failed">录音与文本对不上，请按原句完整朗读</string>
     <string name="pron_invalid_unknown">评分失败，请重试</string>
     <string name="pron_skipped_words_format">已跳过 %1$d 个不可评词，分数只计可评部分</string>
+    <string name="pron_precheck_checking">正在检查本句发音参考…</string>
+    <string name="pron_selfcheck_failed">评分数据自检失败，本机暂时无法评分</string>
     <string name="pron_experimental_note">实验性 · 阈值未校准</string>
 </resources>

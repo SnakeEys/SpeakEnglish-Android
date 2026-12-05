@@ -89,7 +89,7 @@ object SentenceNormalizer {
     fun focusWordOf(words: List<WordScoreView>, band: ScoreBand): WordScoreView? =
         if (band.minScore >= ScoreBand.GOOD.minScore) null else words.minByOrNull { it.score }
 
-    private fun reasonOf(reason: String?): InvalidReason {
+    fun classify(reason: String?): InvalidReason {
         val text = reason.orEmpty()
         return when {
             text.contains(PronunciationAssessor.REASON_TOO_SHORT) -> InvalidReason.TOO_SHORT
@@ -99,4 +99,6 @@ object SentenceNormalizer {
             else -> InvalidReason.UNKNOWN
         }
     }
+
+    private fun reasonOf(reason: String?): InvalidReason = classify(reason)
 }

@@ -81,7 +81,17 @@ sealed interface ShadowingUiState {
         val permissionDenied: Boolean,
         val scoring: ScoringUi = ScoringUi.Idle,
         val segments: List<SegmentUi> = emptyList(),
+        val precheck: ScoringPrecheck = ScoringPrecheck.Idle,
     ) : ShadowingUiState
+}
+
+/** 进入选段后的可评性预检查状态；[Unavailable] 表示启动自检失败，评分整体不可用。 */
+sealed interface ScoringPrecheck {
+    data object Idle : ScoringPrecheck
+    data object Checking : ScoringPrecheck
+    data class Ready(val skippedWords: Int) : ScoringPrecheck
+    data class Failed(val reason: InvalidReason) : ScoringPrecheck
+    data object Unavailable : ScoringPrecheck
 }
 
 enum class ShadowingStage { DEMO_PLAYING, AWAITING, RECORDING, RECORDED, REPLAYING, ALL_DONE }
@@ -171,6 +181,8 @@ class ShadowingViewModel(
     private var completionJob: Job? = null
     private var promptSeen = false
     private var scoringJob: Job? = null
+    private var precheckJob: Job? = null
+    private var selfCheckDone = false
 
     /** 低内存设备（<4 GB 的 low-RAM 标记）不加载模型，直接给出「本机不支持评分」。 */
     private val lowRam = application.getSystemService(ActivityManager::class.java).isLowRamDevice
@@ -181,7 +193,12 @@ class ShadowingViewModel(
             viewModelScope.launch(Dispatchers.IO) { models.prepare() }
         }
         viewModelScope.launch {
-            models.state.collect { if (it is ModelState.Ready) maybeScore() }
+            models.state.collect {
+                if (it is ModelState.Ready) {
+                    maybeScore()
+                    runSelfCheckIfNeeded()
+                }
+            }
         }
         viewModelScope.launch {
             downloadManager.state.collect { if (it is ModelDownloadState.Completed) models.prepare() }
@@ -413,6 +430,8 @@ class ShadowingViewModel(
         recordTimeoutJob = null
         scoringJob?.cancel()
         scoringJob = null
+        precheckJob?.cancel()
+        precheckJob = null
         player.pause()
         voiceRecorder.cancel()
         deleteRecording()
@@ -439,6 +458,7 @@ class ShadowingViewModel(
         replayJob?.cancel()
         recordTimeoutJob?.cancel()
         scoringJob?.cancel()
+        precheckJob?.cancel()
         voiceRecorder.cancel()
         deleteRecording()
         super.onCleared()
@@ -541,8 +561,14 @@ class ShadowingViewModel(
                 stage = ShadowingStage.DEMO_PLAYING,
                 errorTextRes = null,
                 scoring = ScoringUi.Idle,
+                precheck = if (selfCheckDone && precheckUnavailable) {
+                    ScoringPrecheck.Unavailable
+                } else {
+                    ScoringPrecheck.Checking
+                },
             )
         }
+        precheck(segment.text)
         maybeAskEnable()
         segmentJob = viewModelScope.launch {
             if (!prepareAndWait(segment.audio)) {
@@ -667,6 +693,54 @@ class ShadowingViewModel(
     }
 
     private fun scoringAvailable(): Boolean = !lowRam && models.assessor() != null
+
+    private var precheckUnavailable = false
+
+    /** 录音前预生成音素：失败/部分跳过在进入选段时就提示，不必等录完才发现。 */
+    private fun precheck(text: String) {
+        if (lowRam) return
+        val index = currentIndex
+        val assessor = models.assessor()
+        if (assessor == null) {
+            updateSegment {
+                if (it.index == index) it.copy(precheck = ScoringPrecheck.Idle) else it
+            }
+            return
+        }
+        precheckJob?.cancel()
+        precheckJob = viewModelScope.launch {
+            val result = withContext(Dispatchers.Default) { assessor.precheck(text) }
+            updateSegment {
+                if (it.index != index) {
+                    it
+                } else {
+                    it.copy(
+                        precheck = when {
+                            precheckUnavailable -> ScoringPrecheck.Unavailable
+                            result.failure != null -> ScoringPrecheck.Failed(result.failure)
+                            result.skippedWords > 0 -> ScoringPrecheck.Ready(result.skippedWords)
+                            else -> ScoringPrecheck.Ready(0)
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    /** 模型就绪后只跑一次：固定语料都不可生成音素时明确标注评分不可用。 */
+    private fun runSelfCheckIfNeeded() {
+        if (selfCheckDone || lowRam) return
+        val assessor = models.assessor() ?: return
+        selfCheckDone = true
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.Default) { assessor.selfCheck() }
+            precheckUnavailable = !ok
+            if (!ok) {
+                Log.w(TAG, "评分自检失败：vocab 或 eSpeak 数据不可用")
+                updateSegment { it.copy(precheck = ScoringPrecheck.Unavailable) }
+            }
+        }
+    }
 
     private fun maybeAskEnable() {
         if (promptSeen) return

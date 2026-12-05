@@ -1,5 +1,14 @@
 package com.english.app.domain.pronunciation
 
+/** 录音前的可评性预检查结果。[failure] 非空表示整句不可评。 */
+data class SentencePrecheck(
+    val scoreableWords: Int,
+    val skippedWords: Int,
+    val failure: InvalidReason?,
+) {
+    val ok: Boolean get() = failure == null
+}
+
 /**
  * 评测编排：VAD 裁剪 → 声学后验 → CTC 对齐 → GOP 打分。
  *
@@ -125,6 +134,46 @@ class PronunciationAssessor(
         } catch (e: Exception) {
             AccentResult.Invalid(reasonOf(e))
         }
+
+    /**
+     * 只做 G2P 的预检查：进入选段时在录音前暴露不可评文本。
+     * 逐个 token 尝试英音参考（弱读表优先生效），全部失败才判定整句不可评。
+     */
+    fun precheck(text: String): SentencePrecheck {
+        val scoring = TextNormalizer.normalizeForScoring(text)
+        if (scoring.tokens.isEmpty()) {
+            return SentencePrecheck(0, 0, InvalidReason.UNSUPPORTED_TEXT)
+        }
+        val vocab = phoneToIndex.keys
+        var scoreable = 0
+        var failed = 0
+        var firstFailure: InvalidReason? = null
+        for (token in scoring.tokens) {
+            val plainWord = token.spoken == token.display.lowercase()
+            val phones = try {
+                val sequence = token.spoken.split(WHITESPACE).filter { it.isNotEmpty() }
+                    .flatMap { word ->
+                        val weak = if (plainWord) WeakForms.weakFormOf(word, vocab) else null
+                        weak ?: phonemes.phones(word, Accent.EnGb)
+                    }
+                if (sequence.isEmpty()) throw IllegalStateException("空音素序列")
+                sequence
+            } catch (e: Exception) {
+                failed++
+                if (firstFailure == null) firstFailure = SentenceNormalizer.classify(reasonOf(e))
+                continue
+            }
+            if (phones.isNotEmpty()) scoreable++
+        }
+        return if (scoreable == 0) {
+            SentencePrecheck(0, failed, firstFailure ?: InvalidReason.UNKNOWN)
+        } else {
+            SentencePrecheck(scoreable, failed, null)
+        }
+    }
+
+    /** 启动自检：固定词/数字/邮箱必须都能生成 vocab 内的音素序列。 */
+    fun selfCheck(): Boolean = SELF_CHECK_SAMPLES.all { sample -> precheck(sample).ok }
 
     private class Trimmed(val audio: FloatArray, val speechSeconds: Double)
 
@@ -285,6 +334,9 @@ class PronunciationAssessor(
 
     companion object {
         private val WHITESPACE = Regex("\\s+")
+
+        /** 启动自检语料：普通词、年份、邮箱各一。 */
+        private val SELF_CHECK_SAMPLES = listOf("hello", "2024", "you@example.com")
 
         /** 失败原因标记：`SentenceNormalizer` 按这些子串映射 [InvalidReason]。 */
         const val REASON_TOO_SHORT = "有效语音过短"
