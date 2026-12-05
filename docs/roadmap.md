@@ -13,8 +13,8 @@
 
 ## 当前版本
 
-- 最新完成：`2.11.0 (21100)` — 词典下发：debug 内置 fixture / release 按 manifest 下载（续传、SHA 校验、原子替换）、查词与词形回退、释义回填；真实词库授权与首版 DB 仍为外部前置。
-- 下一版本：`2.12.0 评分失败兜底与完成判定`（计划文档 `docs/plan/2.12.0-completion-fallback.md`）。
+- 最新完成：`2.12.0 (21200)` — 评分失败兜底与完成判定：`SCORE_FAILED` 口径、选段三态、完成提示排除失败段、备份合并按优先级。
+- 下一版本：暂无；新需求先按 [requirement-review-spec.md](requirement-review-spec.md) 评审并产出计划文档。
 
 ## 版本路线图
 
@@ -46,13 +46,14 @@ flowchart TB
         v271 --> v280["2.8.0 评分可解释性"]
         v280 --> v290["2.9.0 自动录音"]
         v290 --> v2100["2.10.0 单词带读/备份 v2"]
-        v2100 --> v2110["2.11.0 词典下发 ★"]
-        v2110 --> vnext["2.12.0 完成兜底 待执行"]
+        v2100 --> v2110["2.11.0 词典下发"]
+        v2110 --> v2120["2.12.0 评分失败兜底 ★"]
+        v2120 --> vnext["下一版本 待评审"]
     end
     era1 -->|下一阶段| era2
     era2 -->|下一阶段| era3
     classDef current stroke-width:4px,font-weight:bold
-    class v2110 current
+    class v2120 current
 ```
 
 ## 版本概况

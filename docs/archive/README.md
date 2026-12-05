@@ -122,7 +122,7 @@
 | 2.7.0 | [versions/2.7.x/2.7.0-data-backup-import-export.md](versions/2.7.x/2.7.0-data-backup-import-export.md) | 设置页导入/导出入口与弹窗内进度；单文件 JSON 协议（`schema_version=1`、规范化 SHA-256、四分区、事件无代理主键）；合并（幂等）与覆盖（二次确认，切到覆盖自动勾选流水）两档；四道预检各有独立文案；`data/backup/` 四个类与 28 例单测；真机 SM-G9500/API 28 验收 A-1…A-12 |
 | 2.7.1 | [versions/2.7.x/2.7.1-scoring-failure-fix.md](versions/2.7.x/2.7.1-scoring-failure-fix.md) | 评分链路修复（补丁）：`EspeakOutput` 空白切分与纯标点过滤、JNI 循环取音素、逐词容错与五类失败原因、`TextNormalizer`（年份/日期/邮箱/缩写）与 token→span、功能词弱读、选段预检查与启动自检；JVM 364 例与设备 G2P 5 例全绿 |
 
-当前进行中计划：`docs/plan/` 下 2.12.0 一份版本计划（评审与执行中；2.7.0 设计方案 `data-backup-import-export-design.md` 为非版本计划）。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x、2.2.x、2.3.x、2.4.x、2.5.x、2.6.x、2.7.x、2.8.x、2.9.x、2.10.x、2.11.x），roadmap 等长期文档不归档（见上表）。
+当前进行中计划：无（`docs/plan/` 仅保留 2.7.0 设计方案 `data-backup-import-export-design.md` 与拆分总表 `version-split.md`，均非版本计划）。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x、2.2.x、2.3.x、2.4.x、2.5.x、2.6.x、2.7.x、2.8.x、2.9.x、2.10.x、2.11.x、2.12.x），roadmap 等长期文档不归档（见上表）。
 
 ## 2.8.x 定版快照
 
@@ -155,6 +155,14 @@
 | 版本 | 归档文档 | 内容 |
 |---|---|---|
 | 2.11.0 | [versions/2.11.x/2.11.0-dictionary-delivery.md](versions/2.11.x/2.11.0-dictionary-delivery.md) | 词典独立通道：debug `AssetDictionarySource`（fixture）/ release `RemoteDictionarySource`；manifest `{version,sha256,size}`、`.part`+Range 续传、SHA/大小校验、staging 解压、`PRAGMA quick_check`、原子替换；`DictionaryRepository` 原词→小写→词形回退 + LRU；弹窗释义状态与下载入口；就绪后回填空白释义；`tools/dictionary` 生成脚本与上传约定；release APK 不含词典资产 |
+
+## 2.12.x 定版快照
+
+2.12.0 为小版本（评分失败兜底与完成判定）。结论、准出证据与审计结论写在计划内；计划源文件已从 `docs/plan/` 移入本目录（唯一副本）。
+
+| 版本 | 归档文档 | 内容 |
+|---|---|---|
+| 2.12.0 | [versions/2.12.x/2.12.0-completion-fallback.md](versions/2.12.x/2.12.0-completion-fallback.md) | `CompletionMode.SCORE_FAILED` 与 `SCORE > RECORD > SCORE_FAILED` 优先级；会话完成状态改 mode 映射且只升级不降级；`TOO_SHORT` 不标记、其余不可评原因记失败；选段列表三态；完成提示排除失败段；备份合并按优先级 |
 
 ## 历史章节归档
 
@@ -200,3 +208,4 @@
 | 2026-12-05 | 归档 2.9.0 | 2.9.0 完成并审计后新增 2.9.x 分组：计划移入 `versions/2.9.x/`（唯一副本）并追加 §实现结论与准出证据与审计结论；「当前进行中计划」改为 2.10.0–2.12.0 |
 | 2026-12-05 | 归档 2.10.0 | 2.10.0 完成并审计后新增 2.10.x 分组：计划移入 `versions/2.10.x/`（唯一副本）并追加 §实现结论与准出证据与审计结论；备份协议升 v2（`words` 分区）；「当前进行中计划」改为 2.11.0、2.12.0 |
 | 2026-12-05 | 归档 2.11.0 | 2.11.0 实现完成、验收未覆盖（真实词库授权与首版 DB 为外部前置）：新增 2.11.x 分组，计划移入 `versions/2.11.x/` 并追加结论；「当前进行中计划」改为 2.12.0 |
+| 2026-12-05 | 归档 2.12.0 | 2.12.0 完成并审计后新增 2.12.x 分组：计划移入 `versions/2.12.x/` 并追加结论；「当前进行中计划」恢复为「无」；本批 2.7.1–2.12.0 全部归档 |
