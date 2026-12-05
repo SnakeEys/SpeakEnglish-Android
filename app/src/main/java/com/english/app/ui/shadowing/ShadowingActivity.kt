@@ -491,13 +491,23 @@ class ShadowingActivity : UpNavigableActivity() {
                 else -> R.string.shadowing_waiting
             },
         )
-        micHintText.text = getString(
-            if (state.stage == ShadowingStage.RECORDING) {
-                R.string.shadowing_mic_hint_recording
-            } else {
-                R.string.shadowing_mic_hint
-            },
-        )
+        micHintText.text = when {
+            state.stage == ShadowingStage.RECORDING ->
+                getString(R.string.shadowing_mic_hint_recording)
+            state.precheck is ScoringPrecheck.Unavailable ->
+                getString(R.string.pron_selfcheck_failed)
+            state.precheck is ScoringPrecheck.Failed ->
+                getString(invalidReasonRes((state.precheck as ScoringPrecheck.Failed).reason))
+            state.precheck is ScoringPrecheck.Checking ->
+                getString(R.string.pron_precheck_checking)
+            state.precheck is ScoringPrecheck.Ready &&
+                (state.precheck as ScoringPrecheck.Ready).skippedWords > 0 ->
+                getString(
+                    R.string.pron_skipped_words_format,
+                    (state.precheck as ScoringPrecheck.Ready).skippedWords,
+                )
+            else -> getString(R.string.shadowing_mic_hint)
+        }
 
         replayDemoButton.visibility = View.VISIBLE
         replayDemoButton.isEnabled = state.stage == ShadowingStage.AWAITING ||
@@ -578,13 +588,7 @@ class ShadowingActivity : UpNavigableActivity() {
             }
             is ScoringUi.Invalid -> {
                 scoreSentenceText.visibility = View.VISIBLE
-                scoreSentenceText.setText(
-                    if (scoring.reason == InvalidReason.TOO_SHORT) {
-                        R.string.pron_invalid_too_short
-                    } else {
-                        R.string.pron_invalid_unknown
-                    },
-                )
+                scoreSentenceText.setText(invalidReasonRes(scoring.reason))
                 hideScoreDetails()
             }
             ScoringUi.Unavailable -> {
@@ -605,8 +609,20 @@ class ShadowingActivity : UpNavigableActivity() {
         scoreAdviceText.visibility = View.GONE
     }
 
+    private fun invalidReasonRes(reason: InvalidReason): Int = when (reason) {
+        InvalidReason.TOO_SHORT -> R.string.pron_invalid_too_short
+        InvalidReason.UNSUPPORTED_TEXT -> R.string.pron_invalid_unsupported_text
+        InvalidReason.G2P_FAILED -> R.string.pron_invalid_g2p_failed
+        InvalidReason.ALIGN_FAILED -> R.string.pron_invalid_align_failed
+        InvalidReason.UNKNOWN -> R.string.pron_invalid_unknown
+    }
+
     private fun adviceText(value: NormalizedSentence, variant: Int): String {
         val advice = getString(adviceRes(value.band, variant))
+        val skipped = value.skippedWords
+        if (skipped > 0) {
+            return advice + "\n" + getString(R.string.pron_skipped_words_format, skipped)
+        }
         val focus = value.focusWord ?: return advice
         return advice + "\n" + getString(R.string.pron_advice_focus_format, focus.word)
     }

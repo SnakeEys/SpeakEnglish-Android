@@ -11,6 +11,9 @@ object SentenceWordHighlighter {
 
     fun highlights(text: String, words: List<WordScoreView>): List<WordHighlight> {
         if (text.isEmpty() || words.isEmpty()) return emptyList()
+        if (words.all { it.spanStart >= 0 && it.spanEnd in (it.spanStart + 1)..text.length }) {
+            return words.map { WordHighlight(it.spanStart, it.spanEnd, it.band) }
+        }
         val tokens = TOKEN.findAll(text).toList()
         val count = minOf(tokens.size, words.size)
         val result = ArrayList<WordHighlight>(count)

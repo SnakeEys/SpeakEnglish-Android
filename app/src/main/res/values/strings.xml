@@ -260,6 +260,12 @@
     <string name="pron_advice_poor_3">从短句开始练，确保每个词的发音完整。</string>
     <string name="pron_advice_focus_format">重点练：%1$s</string>
     <string name="pron_invalid_too_short">有效语音过短，请靠近麦克风再录一次</string>
+    <string name="pron_invalid_unsupported_text">这句话暂时无法评分（文本不受支持）</string>
+    <string name="pron_invalid_g2p_failed">有单词无法生成发音参考，请换一种读法或跳过该词</string>
+    <string name="pron_invalid_align_failed">录音与文本对不上，请按原句完整朗读</string>
     <string name="pron_invalid_unknown">评分失败，请重试</string>
+    <string name="pron_skipped_words_format">已跳过 %1$d 个不可评词，分数只计可评部分</string>
+    <string name="pron_precheck_checking">正在检查本句发音参考…</string>
+    <string name="pron_selfcheck_failed">评分数据自检失败，本机暂时无法评分</string>
     <string name="pron_experimental_note">实验性 · 阈值未校准</string>
 </resources>

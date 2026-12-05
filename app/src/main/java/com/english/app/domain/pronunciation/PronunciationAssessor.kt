@@ -1,10 +1,20 @@
 package com.english.app.domain.pronunciation
 
+/** 录音前的可评性预检查结果。[failure] 非空表示整句不可评。 */
+data class SentencePrecheck(
+    val scoreableWords: Int,
+    val skippedWords: Int,
+    val failure: InvalidReason?,
+) {
+    val ok: Boolean get() = failure == null
+}
+
 /**
  * 评测编排：VAD 裁剪 → 声学后验 → CTC 对齐 → GOP 打分。
  *
  * 与 `pipeline.py` 的 `assess` / `assess_word` / `assess_sentence` 一一对应；
- * 两个口音的 `best` 取较高分，都无效时透传 `en-gb` 的失败原因。
+ * 两个口音的 `best` 取较高分。任一测试集音素缺失只跳过该词，全部词不可评时
+ * 透传具体失败原因（G2P/对齐/文本不支持/未知），不再统一塌缩为 UNKNOWN。
  */
 class PronunciationAssessor(
     private val vad: SileroVad,
@@ -34,20 +44,40 @@ class PronunciationAssessor(
 
     fun assessWordBoth(audio: FloatArray, word: String): WordResult {
         val key = word.lowercase().trim()
-        val enGb = assessWord(audio, key, Accent.EnGb)
-        val enUs = assessWord(audio, key, Accent.EnUs)
+        val enGb = safeAssessWord(audio, key, Accent.EnGb)
+        val enUs = safeAssessWord(audio, key, Accent.EnUs)
         return WordResult(key, enGb, enUs, bestOf(enGb, enUs), failureReason(enGb, enUs))
     }
 
     fun assessSentenceBoth(audio: FloatArray, text: String): SentenceResult {
-        val words = text.lowercase().split(WHITESPACE).filter { it.isNotEmpty() }
-        require(words.isNotEmpty()) { "参考文本为空" }
+        val scoring = TextNormalizer.normalizeForScoring(text)
+        if (scoring.tokens.isEmpty()) {
+            val invalid = AccentResult.Invalid(REASON_UNSUPPORTED_TEXT)
+            return SentenceResult(text, invalid, invalid, null, REASON_UNSUPPORTED_TEXT)
+        }
+        val words = scoring.tokens.map { it.display }
+        val displaySpans = scoring.tokens.map { it.spanStart until it.spanEnd }
+        val fetchFailures = HashMap<Accent, String>()
+        val vocab = phoneToIndex.keys
+        val spellings = Accent.entries.associateWith { accent ->
+            scoring.tokens.map { token ->
+                try {
+                    val plainWord = token.spoken == token.display.lowercase()
+                    token.spoken.split(WHITESPACE).filter { it.isNotEmpty() }
+                        .flatMap { word ->
+                            val weak = if (plainWord) WeakForms.weakFormOf(word, vocab) else null
+                            weak ?: phonemes.phones(word, accent)
+                        }
+                } catch (e: Exception) {
+                    fetchFailures.putIfAbsent(accent, reasonOf(e))
+                    null
+                }
+            }
+        }
         val reference = Reference(
             words = words,
-            spellings = mapOf(
-                Accent.EnGb to words.map { phonemes.phones(it, Accent.EnGb) },
-                Accent.EnUs to words.map { phonemes.phones(it, Accent.EnUs) },
-            ),
+            spellings = spellings,
+            displaySpans = displaySpans,
         )
         val trimmed = trim(audio)
         if (trimmed == null) {
@@ -65,14 +95,22 @@ class PronunciationAssessor(
         lastLogPost = logPost
         val inferenceMs = (clock() - start) / 1_000_000
         val alignStart = clock()
-        val enGb = sentenceForAccent(logPost, trimmed.speechSeconds, reference, Accent.EnGb)
-        val enUs = sentenceForAccent(logPost, trimmed.speechSeconds, reference, Accent.EnUs)
+        val enGb = sentenceForAccent(
+            logPost, trimmed.speechSeconds, reference, Accent.EnGb, fetchFailures[Accent.EnGb],
+        )
+        val enUs = sentenceForAccent(
+            logPost, trimmed.speechSeconds, reference, Accent.EnUs, fetchFailures[Accent.EnUs],
+        )
         lastTimings = Timings(vadMs, inferenceMs, (clock() - alignStart) / 1_000_000)
         return SentenceResult(text, enGb, enUs, bestOf(enGb, enUs), failureReason(enGb, enUs))
     }
 
     fun assessWord(audio: FloatArray, word: String, accent: Accent): AccentResult {
-        val phones = phonemes.phones(word, accent)
+        val phones = try {
+            phonemes.phones(word, accent)
+        } catch (e: Exception) {
+            return AccentResult.Invalid(reasonOf(e))
+        }
         val trimmed = trim(audio) ?: return AccentResult.Invalid(reasonFromLastTrim!!)
         val vadMs = lastTrimMs
         val start = clock()
@@ -82,18 +120,67 @@ class PronunciationAssessor(
         val alignStart = clock()
         val result = try {
             wordForAccent(logPost, trimmed.speechSeconds, phones)
-        } catch (e: AlignmentException) {
-            AccentResult.Invalid(e.message ?: "对齐失败")
+        } catch (e: Exception) {
+            AccentResult.Invalid(reasonOf(e))
         }
         lastTimings = Timings(vadMs, inferenceMs, (clock() - alignStart) / 1_000_000)
         return result
     }
 
+    /** 单词评测的容错包装：单词语料异常只影响该词，不向上抛。 */
+    private fun safeAssessWord(audio: FloatArray, word: String, accent: Accent): AccentResult =
+        try {
+            assessWord(audio, word, accent)
+        } catch (e: Exception) {
+            AccentResult.Invalid(reasonOf(e))
+        }
+
+    /**
+     * 只做 G2P 的预检查：进入选段时在录音前暴露不可评文本。
+     * 逐个 token 尝试英音参考（弱读表优先生效），全部失败才判定整句不可评。
+     */
+    fun precheck(text: String): SentencePrecheck {
+        val scoring = TextNormalizer.normalizeForScoring(text)
+        if (scoring.tokens.isEmpty()) {
+            return SentencePrecheck(0, 0, InvalidReason.UNSUPPORTED_TEXT)
+        }
+        val vocab = phoneToIndex.keys
+        var scoreable = 0
+        var failed = 0
+        var firstFailure: InvalidReason? = null
+        for (token in scoring.tokens) {
+            val plainWord = token.spoken == token.display.lowercase()
+            val phones = try {
+                val sequence = token.spoken.split(WHITESPACE).filter { it.isNotEmpty() }
+                    .flatMap { word ->
+                        val weak = if (plainWord) WeakForms.weakFormOf(word, vocab) else null
+                        weak ?: phonemes.phones(word, Accent.EnGb)
+                    }
+                if (sequence.isEmpty()) throw IllegalStateException("空音素序列")
+                sequence
+            } catch (e: Exception) {
+                failed++
+                if (firstFailure == null) firstFailure = SentenceNormalizer.classify(reasonOf(e))
+                continue
+            }
+            if (phones.isNotEmpty()) scoreable++
+        }
+        return if (scoreable == 0) {
+            SentencePrecheck(0, failed, firstFailure ?: InvalidReason.UNKNOWN)
+        } else {
+            SentencePrecheck(scoreable, failed, null)
+        }
+    }
+
+    /** 启动自检：固定词/数字/邮箱必须都能生成 vocab 内的音素序列。 */
+    fun selfCheck(): Boolean = SELF_CHECK_SAMPLES.all { sample -> precheck(sample).ok }
+
     private class Trimmed(val audio: FloatArray, val speechSeconds: Double)
 
     private class Reference(
         val words: List<String>,
-        val spellings: Map<Accent, List<List<String>>>,
+        val spellings: Map<Accent, List<List<String>?>>,
+        val displaySpans: List<IntRange>,
     )
 
     private var reasonFromLastTrim: String? = null
@@ -134,18 +221,25 @@ class PronunciationAssessor(
         speechSeconds: Double,
         reference: Reference,
         accent: Accent,
+        fetchFailure: String?,
     ): AccentResult {
-        val perWord = reference.spellings.getValue(accent)
-        val sequence = ArrayList<String>()
-        val spans = ArrayList<IntRange>()
-        for (phones in perWord) {
-            spans.add(sequence.size until sequence.size + phones.size)
-            sequence.addAll(phones)
+        val built = SentenceReferenceBuilder.build(
+            reference.words,
+            reference.spellings.getValue(accent),
+            reference.displaySpans,
+        ) ?: return AccentResult.Invalid(fetchFailure ?: REASON_G2P_FAILED)
+        val aligned = try {
+            aligner.align(logPost, built.phones)
+        } catch (e: Exception) {
+            return AccentResult.Invalid(reasonOf(e))
         }
-        val aligned = aligner.align(logPost, sequence)
-        val scored = scorePhones(logPost, sequence, aligned)
-        val words = perWord.indices.map { i ->
-            val span = spans[i]
+        val scored = try {
+            scorePhones(logPost, built.phones, aligned)
+        } catch (e: Exception) {
+            return AccentResult.Invalid(reasonOf(e))
+        }
+        val words = built.wordSpans.indices.map { i ->
+            val span = built.wordSpans[i]
             val wordPhones = scored.scores.subList(span.first, span.last + 1)
             val first = wordPhones.first().frames
             val last = wordPhones.last().frames
@@ -155,11 +249,16 @@ class PronunciationAssessor(
                 emptyList()
             }
             val wordGops = scored.rawGops.copyOfRange(span.first, span.last + 1)
+            val displaySpan = built.displaySpans.getOrNull(i) ?: IntRange(-1, -1)
+            val spanStart = displaySpan.first
+            val spanEnd = if (spanStart < 0) -1 else displaySpan.last + 1
             WordScore(
-                word = reference.words[i],
+                word = built.words[i],
                 score = HalfEven.roundInt(PhoneScorer.to100(wordGops.average())),
                 frames = frames,
                 phones = wordPhones,
+                spanStart = spanStart,
+                spanEnd = spanEnd,
             )
         }
         return AccentResult.ValidSentence(
@@ -167,6 +266,7 @@ class PronunciationAssessor(
             words = words,
             sentenceScore = HalfEven.roundInt(PhoneScorer.to100(scored.rawGops.average())),
             alignScore = aligned.score,
+            skippedWords = built.skippedWords,
         )
     }
 
@@ -201,7 +301,15 @@ class PronunciationAssessor(
     }
 
     private fun tooShortReason(speechSeconds: Double): String =
-        "有效语音过短(" + String.format(java.util.Locale.US, "%.2f", speechSeconds) + "s)"
+        REASON_TOO_SHORT + "(" + String.format(java.util.Locale.US, "%.2f", speechSeconds) + "s)"
+
+    /** 异常→可展示的失败原因；与 [SentenceNormalizer.reasonOf] 的标记一一对应。 */
+    private fun reasonOf(e: Throwable): String = when (e) {
+        is MissingPhonemeException -> REASON_G2P_FAILED
+        is AlignmentException -> REASON_ALIGN_FAILED
+        is IllegalStateException -> REASON_G2P_FAILED
+        else -> REASON_UNKNOWN
+    }
 
     private fun bestOf(enGb: AccentResult, enUs: AccentResult): Int? {
         val scores = listOf(enGb, enUs).mapNotNull { r ->
@@ -216,11 +324,26 @@ class PronunciationAssessor(
 
     private fun failureReason(enGb: AccentResult, enUs: AccentResult): String? {
         if (enGb.isValid || enUs.isValid) return null
-        return (enGb as? AccentResult.Invalid)?.reason ?: DEFAULT_FAILURE_REASON
+        val reasons = listOf(enGb, enUs)
+            .filterIsInstance<AccentResult.Invalid>()
+            .map { it.reason }
+        return reasons.firstOrNull { it != REASON_UNKNOWN }
+            ?: reasons.firstOrNull()
+            ?: DEFAULT_FAILURE_REASON
     }
 
     companion object {
         private val WHITESPACE = Regex("\\s+")
+
+        /** 启动自检语料：普通词、年份、邮箱各一。 */
+        private val SELF_CHECK_SAMPLES = listOf("hello", "2024", "you@example.com")
+
+        /** 失败原因标记：`SentenceNormalizer` 按这些子串映射 [InvalidReason]。 */
+        const val REASON_TOO_SHORT = "有效语音过短"
+        const val REASON_UNSUPPORTED_TEXT = "文本不支持评分"
+        const val REASON_G2P_FAILED = "无法生成参考音素"
+        const val REASON_ALIGN_FAILED = "音素对齐失败"
+        const val REASON_UNKNOWN = "评测失败: 未知原因"
         const val DEFAULT_FAILURE_REASON = "评测失败: 有效语音过短"
     }
 }

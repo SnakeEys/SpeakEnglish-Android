@@ -101,6 +101,60 @@ class SentenceNormalizerTest {
     }
 
     @Test
+    fun normalize_mapsG2pFailedReason() {
+        val outcome = SentenceNormalizer.normalize(
+            sentenceResult(
+                enGb = invalid(PronunciationAssessor.REASON_G2P_FAILED),
+                enUs = invalid(PronunciationAssessor.REASON_G2P_FAILED),
+            ),
+        )
+
+        assertEquals(NormalizedOutcome.Invalid(InvalidReason.G2P_FAILED), outcome)
+    }
+
+    @Test
+    fun normalize_mapsAlignFailedReason() {
+        val outcome = SentenceNormalizer.normalize(
+            sentenceResult(
+                enGb = invalid(PronunciationAssessor.REASON_ALIGN_FAILED),
+                enUs = invalid(PronunciationAssessor.REASON_ALIGN_FAILED),
+            ),
+        )
+
+        assertEquals(NormalizedOutcome.Invalid(InvalidReason.ALIGN_FAILED), outcome)
+    }
+
+    @Test
+    fun normalize_mapsUnsupportedTextReason() {
+        val outcome = SentenceNormalizer.normalize(
+            sentenceResult(
+                enGb = invalid(PronunciationAssessor.REASON_UNSUPPORTED_TEXT),
+                enUs = invalid(PronunciationAssessor.REASON_UNSUPPORTED_TEXT),
+            ),
+        )
+
+        assertEquals(NormalizedOutcome.Invalid(InvalidReason.UNSUPPORTED_TEXT), outcome)
+    }
+
+    @Test
+    fun normalize_passesSkippedWordCount() {
+        val outcome = SentenceNormalizer.normalize(
+            sentenceResult(
+                enGb = AccentResult.ValidSentence(
+                    speechSeconds = 1.5,
+                    words = listOf(WordScore("have", 90, emptyList(), emptyList())),
+                    sentenceScore = 90,
+                    alignScore = 0.9,
+                    skippedWords = 1,
+                ),
+                enUs = invalid(PronunciationAssessor.REASON_G2P_FAILED),
+            ),
+        ) as NormalizedOutcome.Scored
+
+        assertEquals(1, outcome.sentence.skippedWords)
+    }
+
+    @Test
     fun normalize_wordLevelBlock_isUnknown() {
         val outcome = SentenceNormalizer.normalize(
             sentenceResult(

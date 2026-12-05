@@ -15,6 +15,9 @@ data class WordScore(
     val score: Int,
     val frames: List<Int>,
     val phones: List<PhoneScore>,
+    /** 该词在原文中的字符区间（含 start、不含 end）；未知时 `-1`。 */
+    val spanStart: Int = -1,
+    val spanEnd: Int = -1,
 )
 
 /** 单个口音的结果；无效时只带原因。 */
@@ -36,6 +39,8 @@ sealed interface AccentResult {
         val words: List<WordScore>,
         val sentenceScore: Int,
         val alignScore: Double,
+        /** 因 G2P/词表失败被跳过、未参与计分的词数。 */
+        val skippedWords: Int = 0,
     ) : AccentResult {
         override val isValid: Boolean = true
     }

@@ -14,11 +14,23 @@ enum class ScoreBand(val minScore: Int) {
     }
 }
 
-/** 无法给出分数的原因。 */
-enum class InvalidReason { TOO_SHORT, UNKNOWN }
+/** 无法给出分数的原因；与 [PronunciationAssessor] 的失败标记一一对应。 */
+enum class InvalidReason {
+    TOO_SHORT,
+    UNSUPPORTED_TEXT,
+    G2P_FAILED,
+    ALIGN_FAILED,
+    UNKNOWN,
+}
 
-/** 词级展示项：分数与档位一起给，UI 不再自行换算。 */
-data class WordScoreView(val word: String, val score: Int, val band: ScoreBand)
+/** 词级展示项：分数与档位一起给，UI 不再自行换算；span 用于回映原句字符区间。 */
+data class WordScoreView(
+    val word: String,
+    val score: Int,
+    val band: ScoreBand,
+    val spanStart: Int = -1,
+    val spanEnd: Int = -1,
+)
 
 /** 整句展示口径。[focusWord] 仅在总分低于 80 时给出最弱单词。 */
 data class NormalizedSentence(
@@ -26,6 +38,8 @@ data class NormalizedSentence(
     val band: ScoreBand,
     val words: List<WordScoreView>,
     val focusWord: WordScoreView?,
+    /** 本次评分中因不可评被跳过、未参与计分的词数。 */
+    val skippedWords: Int = 0,
 )
 
 sealed interface NormalizedOutcome {
@@ -43,8 +57,6 @@ sealed interface NormalizedOutcome {
  */
 object SentenceNormalizer {
 
-    private const val TOO_SHORT_MARK = "有效语音过短"
-
     fun normalize(result: SentenceResult): NormalizedOutcome {
         val candidates = listOf(result.enUs, result.enGb).filter { it.isValid }
         if (candidates.isEmpty()) return NormalizedOutcome.Invalid(reasonOf(result.reason))
@@ -52,7 +64,15 @@ object SentenceNormalizer {
             .filterIsInstance<AccentResult.ValidSentence>()
             .maxByOrNull { it.sentenceScore }
             ?: return NormalizedOutcome.Invalid(InvalidReason.UNKNOWN)
-        val words = block.words.map { WordScoreView(it.word, it.score, ScoreBand.of(it.score)) }
+        val words = block.words.map {
+            WordScoreView(
+                word = it.word,
+                score = it.score,
+                band = ScoreBand.of(it.score),
+                spanStart = it.spanStart,
+                spanEnd = it.spanEnd,
+            )
+        }
         val band = ScoreBand.of(block.sentenceScore)
         return NormalizedOutcome.Scored(
             NormalizedSentence(
@@ -60,6 +80,7 @@ object SentenceNormalizer {
                 band = band,
                 words = words,
                 focusWord = focusWordOf(words, band),
+                skippedWords = block.skippedWords,
             ),
         )
     }
@@ -68,6 +89,16 @@ object SentenceNormalizer {
     fun focusWordOf(words: List<WordScoreView>, band: ScoreBand): WordScoreView? =
         if (band.minScore >= ScoreBand.GOOD.minScore) null else words.minByOrNull { it.score }
 
-    private fun reasonOf(reason: String?): InvalidReason =
-        if (reason.orEmpty().contains(TOO_SHORT_MARK)) InvalidReason.TOO_SHORT else InvalidReason.UNKNOWN
+    fun classify(reason: String?): InvalidReason {
+        val text = reason.orEmpty()
+        return when {
+            text.contains(PronunciationAssessor.REASON_TOO_SHORT) -> InvalidReason.TOO_SHORT
+            text.contains(PronunciationAssessor.REASON_UNSUPPORTED_TEXT) -> InvalidReason.UNSUPPORTED_TEXT
+            text.contains(PronunciationAssessor.REASON_G2P_FAILED) -> InvalidReason.G2P_FAILED
+            text.contains(PronunciationAssessor.REASON_ALIGN_FAILED) -> InvalidReason.ALIGN_FAILED
+            else -> InvalidReason.UNKNOWN
+        }
+    }
+
+    private fun reasonOf(reason: String?): InvalidReason = classify(reason)
 }
