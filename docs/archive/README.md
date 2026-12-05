@@ -122,7 +122,7 @@
 | 2.7.0 | [versions/2.7.x/2.7.0-data-backup-import-export.md](versions/2.7.x/2.7.0-data-backup-import-export.md) | 设置页导入/导出入口与弹窗内进度；单文件 JSON 协议（`schema_version=1`、规范化 SHA-256、四分区、事件无代理主键）；合并（幂等）与覆盖（二次确认，切到覆盖自动勾选流水）两档；四道预检各有独立文案；`data/backup/` 四个类与 28 例单测；真机 SM-G9500/API 28 验收 A-1…A-12 |
 | 2.7.1 | [versions/2.7.x/2.7.1-scoring-failure-fix.md](versions/2.7.x/2.7.1-scoring-failure-fix.md) | 评分链路修复（补丁）：`EspeakOutput` 空白切分与纯标点过滤、JNI 循环取音素、逐词容错与五类失败原因、`TextNormalizer`（年份/日期/邮箱/缩写）与 token→span、功能词弱读、选段预检查与启动自检；JVM 364 例与设备 G2P 5 例全绿 |
 
-当前进行中计划：无（`docs/plan/` 仅保留 2.7.0 设计方案 `data-backup-import-export-design.md`，非版本计划；2.7.1–2.12.0 批次拆分总表已归档为 [versions/version-split.md](versions/version-split.md)）。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x、2.2.x、2.3.x、2.4.x、2.5.x、2.6.x、2.7.x、2.8.x、2.9.x、2.10.x、2.11.x、2.12.x），roadmap 等长期文档不归档（见上表）。
+当前进行中计划：无（`docs/plan/` 已空；2.7.1–2.12.0 批次拆分总表已归档为 [versions/version-split.md](versions/version-split.md)）。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x、2.2.x、2.3.x、2.4.x、2.5.x、2.6.x、2.7.x、2.8.x、2.9.x、2.10.x、2.11.x、2.12.x），roadmap 等长期文档不归档（见上表）。
 
 ## 2.8.x 定版快照
 
