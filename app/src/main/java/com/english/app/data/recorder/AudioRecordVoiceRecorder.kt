@@ -9,8 +9,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -35,11 +38,15 @@ class AudioRecordVoiceRecorder : VoiceRecorder {
     private var samplesWritten = 0L
 
     private val mutableAmplitude = MutableStateFlow(0)
+    private val mutableLevels = MutableSharedFlow<Int>(extraBufferCapacity = 64)
 
     override val isRecording: Boolean
         get() = running
 
     override val amplitude: StateFlow<Int> = mutableAmplitude.asStateFlow()
+
+    /** 每个音频缓冲一帧，重复电平不折叠（静音检测按帧计时依赖此流）。 */
+    override val levels: Flow<Int> = mutableLevels.asSharedFlow()
 
     /**
      * 调用方必须已获得 RECORD_AUDIO：UI 在进入前检查并请求权限。
@@ -199,12 +206,15 @@ class AudioRecordVoiceRecorder : VoiceRecorder {
                     bytes[index * 2 + 1] = ((sample shr 8) and BYTE_MASK).toByte()
                 }
                 sink.write(bytes)
-                var peak = 0
+                var sumSquares = 0.0
                 for (index in 0 until read) {
-                    val value = if (buffer[index].toInt() < 0) -buffer[index].toInt() else buffer[index].toInt()
-                    if (value > peak) peak = value
+                    val value = buffer[index].toInt()
+                    sumSquares += (value.toDouble() * value)
                 }
-                mutableAmplitude.value = peak * 100 / MAX_SAMPLE_VALUE
+                val rms = kotlin.math.sqrt(sumSquares / read)
+                val level = (rms * 100 / MAX_SAMPLE_VALUE).toInt().coerceIn(0, 100)
+                mutableAmplitude.value = level
+                mutableLevels.tryEmit(level)
                 samplesWritten += read
             }
         } catch (e: IOException) {

@@ -33,11 +33,29 @@ class PronSettings(private val prefs: SharedPreferences) {
         prefs.edit().putBoolean(KEY_AUTO_REPLAY_ENABLED, enabled).apply()
     }
 
+    /** 示范音频播完后自动开始录音；默认开。 */
+    val autoRecordEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_RECORD_ENABLED, true)
+
+    fun setAutoRecordEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_RECORD_ENABLED, enabled).apply()
+    }
+
+    /** 自动录音权限是否已提示过（拒绝后只提示一次，不再反复弹窗）。 */
+    val autoRecordPermissionPrompted: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_RECORD_PERMISSION_PROMPTED, false)
+
+    fun setAutoRecordPermissionPrompted() {
+        prefs.edit().putBoolean(KEY_AUTO_RECORD_PERMISSION_PROMPTED, true).apply()
+    }
+
     companion object {
         const val PREFS_NAME = "pronunciation_settings"
         const val KEY_SCORING_ENABLED = "scoring_enabled"
         const val KEY_PROMPT_ANSWERED = "prompt_answered"
         const val KEY_AUTO_REPLAY_ENABLED = "auto_replay_enabled"
+        const val KEY_AUTO_RECORD_ENABLED = "auto_record_enabled"
+        const val KEY_AUTO_RECORD_PERMISSION_PROMPTED = "auto_record_permission_prompted"
 
         fun create(context: Context): PronSettings =
             PronSettings(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE))
