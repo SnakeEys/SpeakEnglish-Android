@@ -37,6 +37,9 @@ object TextNormalizer {
         "july", "august", "september", "october", "november", "december",
     )
 
+    /** 点号缩写（`a.m`、`U.S.A`）：逐字母读，避免点号进入 G2P 输入。 */
+    private val DOTTED_ABBREVIATION = Regex("(?:[A-Za-z]\\.)+[A-Za-z]")
+
     private val ONES = listOf(
         "", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
         "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
@@ -109,6 +112,9 @@ object TextNormalizer {
         }
         if (display.length in 2..5 && display.all { it in 'A'..'Z' }) {
             return display.toCharArray().joinToString(" ")
+        }
+        if (DOTTED_ABBREVIATION.matches(display)) {
+            return display.filter { it != '.' }.map { it.lowercase() }.joinToString(" ")
         }
         return lower
     }

@@ -81,4 +81,10 @@ class TextNormalizerTest {
     fun nonYearFourDigitNumber_keepsDigits() {
         assertEquals(listOf("2150"), spoken("2150"))
     }
+
+    @Test
+    fun dottedAbbreviation_readsLetterByLetter() {
+        assertEquals(listOf("a m"), spoken("a.m"))
+        assertEquals(listOf("u s a"), spoken("U.S.A"))
+    }
 }
