@@ -97,6 +97,52 @@ class ShadowingSessionRecorderTest {
     }
 
     @Test
+    fun markCompleted_lowerPriorityDoesNotDowngrade() {
+        val recorder = recorder()
+        recorder.load(3)
+
+        recorder.markCompleted(1, CompletionMode.SCORE)
+        recorder.markCompleted(1, CompletionMode.SCORE_FAILED)
+        recorder.markCompleted(1, CompletionMode.RECORD)
+
+        assertEquals(CompletionMode.SCORE, recorder.completedModes()[1])
+        assertEquals(
+            CompletionMode.SCORE,
+            completionRepository.loadForArticle("a1").single().mode,
+        )
+    }
+
+    @Test
+    fun markCompleted_failedThenScored_upgradesToScore() {
+        val recorder = recorder()
+        recorder.load(3)
+
+        recorder.markCompleted(1, CompletionMode.SCORE_FAILED)
+        assertEquals(CompletionMode.SCORE_FAILED, recorder.completedModes()[1])
+
+        recorder.markCompleted(1, CompletionMode.SCORE)
+
+        assertEquals(CompletionMode.SCORE, recorder.completedModes()[1])
+        assertEquals(
+            CompletionMode.SCORE,
+            completionRepository.loadForArticle("a1").single().mode,
+        )
+    }
+
+    @Test
+    fun load_restoresCompletionModeFromDatabase() {
+        completionRepository.markCompleted(
+            SegmentCompletion("a1", 2, CompletionMode.SCORE_FAILED, 30L),
+        )
+        val recorder = recorder()
+
+        recorder.load(3)
+
+        assertEquals(CompletionMode.SCORE_FAILED, recorder.completedModes()[2])
+        assertEquals(setOf(2), recorder.completedIndices)
+    }
+
+    @Test
     fun completeArticle_writesCompletedProgressAndOneEvent() {
         val recorder = recorder()
         recorder.load(4)
