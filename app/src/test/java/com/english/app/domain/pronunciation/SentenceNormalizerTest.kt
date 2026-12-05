@@ -137,6 +137,40 @@ class SentenceNormalizerTest {
     }
 
     @Test
+    fun normalize_keepsPhoneDetailsAndAccentScores() {
+        val phones = listOf(
+            PhoneScore("h", -1.0, 95, "correct", listOf(1, 2)),
+            PhoneScore("ə", -3.5, 60, "wrong", listOf(3)),
+        )
+        val outcome = SentenceNormalizer.normalize(
+            sentenceResult(
+                enGb = AccentResult.ValidSentence(
+                    speechSeconds = 1.5,
+                    words = listOf(WordScore("hello", 90, listOf(1, 3), phones)),
+                    sentenceScore = 90,
+                    alignScore = 0.9,
+                ),
+                enUs = AccentResult.ValidSentence(
+                    speechSeconds = 1.5,
+                    words = listOf(WordScore("hello", 85, listOf(1, 3), emptyList())),
+                    sentenceScore = 85,
+                    alignScore = 0.9,
+                ),
+            ),
+        ) as NormalizedOutcome.Scored
+
+        val word = outcome.sentence.words.single()
+        assertEquals(2, word.phones.size)
+        assertEquals("h", word.phones[0].phone)
+        assertEquals(-1.0, word.phones[0].gop, 0.0001)
+        assertEquals("wrong", word.phones[1].label)
+        assertEquals(90, word.score)
+        assertEquals(90, outcome.sentence.accents.enGb)
+        assertEquals(85, outcome.sentence.accents.enUs)
+        assertEquals(Accent.EnGb, outcome.sentence.accents.used)
+    }
+
+    @Test
     fun normalize_passesSkippedWordCount() {
         val outcome = SentenceNormalizer.normalize(
             sentenceResult(
