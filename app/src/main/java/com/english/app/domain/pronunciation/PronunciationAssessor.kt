@@ -49,11 +49,16 @@ class PronunciationAssessor(
         val words = scoring.tokens.map { it.display }
         val displaySpans = scoring.tokens.map { it.spanStart until it.spanEnd }
         val fetchFailures = HashMap<Accent, String>()
+        val vocab = phoneToIndex.keys
         val spellings = Accent.entries.associateWith { accent ->
             scoring.tokens.map { token ->
                 try {
+                    val plainWord = token.spoken == token.display.lowercase()
                     token.spoken.split(WHITESPACE).filter { it.isNotEmpty() }
-                        .flatMap { phonemes.phones(it, accent) }
+                        .flatMap { word ->
+                            val weak = if (plainWord) WeakForms.weakFormOf(word, vocab) else null
+                            weak ?: phonemes.phones(word, accent)
+                        }
                 } catch (e: Exception) {
                     fetchFailures.putIfAbsent(accent, reasonOf(e))
                     null
