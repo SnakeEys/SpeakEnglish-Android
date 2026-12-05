@@ -13,6 +13,9 @@ import android.os.Bundle
 import android.provider.Settings
 import android.text.Spannable
 import android.text.SpannableStringBuilder
+import android.text.TextPaint
+import android.text.method.LinkMovementMethod
+import android.text.style.ClickableSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.util.AndroidRuntimeException
@@ -45,6 +48,8 @@ import com.english.app.data.pronunciation.ModelDownloadState
 import com.english.app.data.pronunciation.ModelState
 import com.english.app.domain.model.ShadowingSource
 import com.english.app.domain.progress.ShadowingNavigation
+import com.english.app.domain.pronunciation.Accent
+import com.english.app.domain.pronunciation.AccentScores
 import com.english.app.domain.pronunciation.InvalidReason
 import com.english.app.domain.pronunciation.NormalizedSentence
 import com.english.app.domain.pronunciation.ScoreBand
@@ -52,6 +57,7 @@ import com.english.app.domain.pronunciation.SentenceWordHighlighter
 import com.english.app.domain.pronunciation.WordScoreView
 import com.english.app.ui.common.StateView
 import com.english.app.ui.common.UpNavigableActivity
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -85,6 +91,7 @@ class ShadowingActivity : UpNavigableActivity() {
     private lateinit var progressText: TextView
     private lateinit var selectSegmentButton: MaterialButton
     private lateinit var sentenceText: TextView
+    private var wordSheet: BottomSheetDialog? = null
     private lateinit var demoStatusText: TextView
     private lateinit var micHintText: TextView
     private lateinit var replayDemoButton: Button
@@ -99,6 +106,7 @@ class ShadowingActivity : UpNavigableActivity() {
     private lateinit var scorePanel: View
     private lateinit var scoreSentenceText: TextView
     private lateinit var scoreBandText: TextView
+    private lateinit var scoreAccentText: TextView
     private lateinit var scoreAdviceText: TextView
 
     private var modelRing: CircularProgressIndicator? = null
@@ -140,6 +148,7 @@ class ShadowingActivity : UpNavigableActivity() {
         progressText = findViewById(R.id.progressText)
         selectSegmentButton = findViewById(R.id.selectSegmentButton)
         sentenceText = findViewById(R.id.sentenceText)
+        sentenceText.movementMethod = LinkMovementMethod.getInstance()
         demoStatusText = findViewById(R.id.demoStatusText)
         micHintText = findViewById(R.id.micHintText)
         replayDemoButton = findViewById(R.id.replayDemoButton)
@@ -157,6 +166,7 @@ class ShadowingActivity : UpNavigableActivity() {
         scorePanel = findViewById(R.id.scorePanel)
         scoreSentenceText = findViewById(R.id.scoreSentenceText)
         scoreBandText = findViewById(R.id.scoreBandText)
+        scoreAccentText = findViewById(R.id.scoreAccentText)
         scoreAdviceText = findViewById(R.id.scoreAdviceText)
 
         // 手势条/导航栏不遮挡底部三键；左右与顶部由布局 padding 负责。
@@ -479,8 +489,10 @@ class ShadowingActivity : UpNavigableActivity() {
         selectSegmentButton.isEnabled = state.stage != ShadowingStage.ALL_DONE
 
         sentenceText.visibility = View.VISIBLE
-        val words = (state.scoring as? ScoringUi.Scored)?.value?.words.orEmpty()
-        sentenceText.text = sentenceSpannable(state.text, words)
+        val scored = (state.scoring as? ScoringUi.Scored)?.value
+        wordSheet?.dismiss()
+        wordSheet = null
+        sentenceText.text = sentenceSpannable(state.text, scored)
 
         demoStatusText.visibility = View.VISIBLE
         demoStatusText.text = getString(
@@ -583,6 +595,8 @@ class ShadowingActivity : UpNavigableActivity() {
                 )
                 scoreBandText.visibility = View.VISIBLE
                 scoreBandText.setText(bandLabelRes(scoring.value.band))
+                scoreAccentText.visibility = View.VISIBLE
+                scoreAccentText.text = accentSummary(scoring.value.accents)
                 scoreAdviceText.visibility = View.VISIBLE
                 scoreAdviceText.text = adviceText(scoring.value, scoring.adviceVariant)
             }
@@ -606,7 +620,18 @@ class ShadowingActivity : UpNavigableActivity() {
 
     private fun hideScoreDetails() {
         scoreBandText.visibility = View.GONE
+        scoreAccentText.visibility = View.GONE
         scoreAdviceText.visibility = View.GONE
+    }
+
+    private fun accentSummary(accents: AccentScores): String {
+        val missing = getString(R.string.pron_accent_missing)
+        return getString(
+            R.string.pron_accent_scores_format,
+            accents.enGb?.toString() ?: missing,
+            accents.enUs?.toString() ?: missing,
+            getString(ScoreUiFormat.accentLabelRes(accents.used)),
+        )
     }
 
     private fun invalidReasonRes(reason: InvalidReason): Int = when (reason) {
@@ -619,20 +644,45 @@ class ShadowingActivity : UpNavigableActivity() {
 
     private fun adviceText(value: NormalizedSentence, variant: Int): String {
         val advice = getString(adviceRes(value.band, variant))
+        val details = ArrayList<String>(3)
+        details += advice
         val skipped = value.skippedWords
         if (skipped > 0) {
-            return advice + "\n" + getString(R.string.pron_skipped_words_format, skipped)
+            details += getString(R.string.pron_skipped_words_format, skipped)
+        } else {
+            value.focusWord?.let { focus ->
+                details += getString(R.string.pron_advice_focus_format, focus.word)
+            }
         }
-        val focus = value.focusWord ?: return advice
-        return advice + "\n" + getString(R.string.pron_advice_focus_format, focus.word)
+        details += getString(R.string.pron_score_explain)
+        return details.joinToString("\n")
     }
 
-    /** 在原句文本上按词级档位着色；未匹配词与标点保持默认色。 */
-    private fun sentenceSpannable(text: String, words: List<WordScoreView>): CharSequence {
+    /** 在原句文本上按词级档位着色；span 有效的词可点击打开评分明细。 */
+    private fun sentenceSpannable(text: String, scored: NormalizedSentence?): CharSequence {
+        val words = scored?.words.orEmpty()
         val highlights = SentenceWordHighlighter.highlights(text, words)
         if (highlights.isEmpty()) return text
         val builder = SpannableStringBuilder(text)
+        val accent = scored?.accents?.used ?: Accent.EnUs
         for (highlight in highlights) {
+            val word = words.firstOrNull { it.spanStart == highlight.start }
+            if (word != null && word.phones.isNotEmpty()) {
+                builder.setSpan(
+                    object : ClickableSpan() {
+                        override fun onClick(widget: View) {
+                            showWordSheet(word, accent)
+                        }
+
+                        override fun updateDrawState(ds: TextPaint) {
+                            ds.isUnderlineText = false
+                        }
+                    },
+                    highlight.start,
+                    highlight.end,
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+            }
             builder.setSpan(
                 ForegroundColorSpan(ContextCompat.getColor(this, bandColorRes(highlight.band))),
                 highlight.start,
@@ -643,14 +693,13 @@ class ShadowingActivity : UpNavigableActivity() {
         return builder
     }
 
-    @StringRes
-    private fun bandLabelRes(band: ScoreBand): Int = when (band) {
-        ScoreBand.EXCELLENT -> R.string.pron_band_excellent
-        ScoreBand.GOOD -> R.string.pron_band_good
-        ScoreBand.FAIR -> R.string.pron_band_fair
-        ScoreBand.WEAK -> R.string.pron_band_weak
-        ScoreBand.POOR -> R.string.pron_band_poor
+    private fun showWordSheet(word: WordScoreView, accent: Accent) {
+        wordSheet?.dismiss()
+        wordSheet = WordScoreSheet.show(this, word, accent)
     }
+
+    @StringRes
+    private fun bandLabelRes(band: ScoreBand): Int = ScoreUiFormat.bandLabelRes(band)
 
     @StringRes
     private fun adviceRes(band: ScoreBand, variant: Int): Int = when (band) {
@@ -694,13 +743,7 @@ class ShadowingActivity : UpNavigableActivity() {
     }
 
     @ColorRes
-    private fun bandColorRes(band: ScoreBand): Int = when (band) {
-        ScoreBand.EXCELLENT -> R.color.pron_band_excellent
-        ScoreBand.GOOD -> R.color.pron_band_good
-        ScoreBand.FAIR -> R.color.pron_band_fair
-        ScoreBand.WEAK -> R.color.pron_band_weak
-        ScoreBand.POOR -> R.color.pron_band_poor
-    }
+    private fun bandColorRes(band: ScoreBand): Int = ScoreUiFormat.bandColorRes(band)
 
     /** 右上角环：就绪=满环不可点，首拷=不定态，其余=空环可点（弹下载确认）。 */
     private fun renderModelState(state: ModelState) {

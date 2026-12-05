@@ -23,14 +23,26 @@ enum class InvalidReason {
     UNKNOWN,
 }
 
-/** 词级展示项：分数与档位一起给，UI 不再自行换算；span 用于回映原句字符区间。 */
+/** 音素展示项：与原始 [PhoneScore] 一一对应，UI 不再自行打分。 */
+data class PhoneScoreView(
+    val phone: String,
+    val gop: Double,
+    val score: Int,
+    val label: String,
+)
+
+/** 词级展示项：分数与档位一起给；phones 为采用口音下的逐音素结果。 */
 data class WordScoreView(
     val word: String,
     val score: Int,
     val band: ScoreBand,
     val spanStart: Int = -1,
     val spanEnd: Int = -1,
+    val phones: List<PhoneScoreView> = emptyList(),
 )
+
+/** 双口音整句分：[enGb]/[enUs] 为 null 表示该口音本次不可评；[used] 是面板采用的口音。 */
+data class AccentScores(val enGb: Int?, val enUs: Int?, val used: Accent)
 
 /** 整句展示口径。[focusWord] 仅在总分低于 80 时给出最弱单词。 */
 data class NormalizedSentence(
@@ -40,6 +52,8 @@ data class NormalizedSentence(
     val focusWord: WordScoreView?,
     /** 本次评分中因不可评被跳过、未参与计分的词数。 */
     val skippedWords: Int = 0,
+    /** 采用口音与另一口音的整句分。 */
+    val accents: AccentScores = AccentScores(null, null, Accent.EnUs),
 )
 
 sealed interface NormalizedOutcome {
@@ -71,9 +85,18 @@ object SentenceNormalizer {
                 band = ScoreBand.of(it.score),
                 spanStart = it.spanStart,
                 spanEnd = it.spanEnd,
+                phones = it.phones.map { phone ->
+                    PhoneScoreView(
+                        phone = phone.phone,
+                        gop = phone.gop,
+                        score = phone.score,
+                        label = phone.label,
+                    )
+                },
             )
         }
         val band = ScoreBand.of(block.sentenceScore)
+        val used = if (block === result.enUs) Accent.EnUs else Accent.EnGb
         return NormalizedOutcome.Scored(
             NormalizedSentence(
                 sentenceScore = block.sentenceScore,
@@ -81,6 +104,11 @@ object SentenceNormalizer {
                 words = words,
                 focusWord = focusWordOf(words, band),
                 skippedWords = block.skippedWords,
+                accents = AccentScores(
+                    enGb = (result.enGb as? AccentResult.ValidSentence)?.sentenceScore,
+                    enUs = (result.enUs as? AccentResult.ValidSentence)?.sentenceScore,
+                    used = used,
+                ),
             ),
         )
     }
