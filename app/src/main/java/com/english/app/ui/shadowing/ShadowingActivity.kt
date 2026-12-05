@@ -46,6 +46,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.english.app.R
 import com.english.app.data.pronunciation.ModelDownloadState
 import com.english.app.data.pronunciation.ModelState
+import com.english.app.data.settings.PronSettings
 import com.english.app.domain.model.ShadowingSource
 import com.english.app.domain.progress.ShadowingNavigation
 import com.english.app.domain.pronunciation.Accent
@@ -78,12 +79,17 @@ class ShadowingActivity : UpNavigableActivity() {
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
+        val forAutoRecord = permissionRequestedForAutoRecord
+        permissionRequestedForAutoRecord = false
+        viewModel.onRecordPermissionResult(granted)
         if (granted) {
-            viewModel.onRecordStart()
+            if (!forAutoRecord) viewModel.onRecordStart()
         } else {
             viewModel.onPermissionDenied()
         }
     }
+
+    private var permissionRequestedForAutoRecord = false
 
     private lateinit var contentScroll: View
     private lateinit var actionBar: View
@@ -293,6 +299,29 @@ class ShadowingActivity : UpNavigableActivity() {
         return true
     }
 
+    override fun onStart() {
+        super.onStart()
+        requestAutoRecordPermissionIfNeeded()
+    }
+
+    /** 开关开启时进入页面就申请权限；拒绝只提示一次，之后仍可用手动录音。 */
+    private fun requestAutoRecordPermissionIfNeeded() {
+        if (!viewModel.autoRecordEnabled) return
+        val granted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.RECORD_AUDIO,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            viewModel.onRecordPermissionResult(true)
+            return
+        }
+        val settings = PronSettings.create(applicationContext)
+        if (settings.autoRecordPermissionPrompted) return
+        settings.setAutoRecordPermissionPrompted()
+        permissionRequestedForAutoRecord = true
+        permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
     override fun onStop() {
         super.onStop()
         recordButton.removeCallbacks(longPressRunnable)
@@ -405,6 +434,7 @@ class ShadowingActivity : UpNavigableActivity() {
         if (granted) {
             viewModel.onRecordStart()
         } else {
+            permissionRequestedForAutoRecord = false
             permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
     }

@@ -48,6 +48,8 @@ import com.english.app.domain.pronunciation.NormalizedOutcome
 import com.english.app.domain.pronunciation.NormalizedSentence
 import com.english.app.domain.pronunciation.SentenceNormalizer
 import com.english.app.domain.pronunciation.WavDecoder
+import com.english.app.domain.recording.SilenceDecision
+import com.english.app.domain.recording.SilenceDetector
 import com.english.app.domain.shadowing.AutoReplayRule
 import com.english.app.domain.shadowing.ShadowingResult
 import com.english.app.domain.shadowing.ShadowingResultCalculator
@@ -183,6 +185,14 @@ class ShadowingViewModel(
     private var scoringJob: Job? = null
     private var precheckJob: Job? = null
     private var selfCheckDone = false
+    private var recordLevelJob: Job? = null
+    private var recordPermissionGranted = false
+    private var pendingAutoRecord = false
+    private var autoRecordedIndex: Int? = null
+
+    /** 设置页开关：示范音频播完后是否自动开始录音。 */
+    val autoRecordEnabled: Boolean
+        get() = settings.autoRecordEnabled
 
     /** 低内存设备（<4 GB 的 low-RAM 标记）不加载模型，直接给出「本机不支持评分」。 */
     private val lowRam = application.getSystemService(ActivityManager::class.java).isLowRamDevice
@@ -235,6 +245,8 @@ class ShadowingViewModel(
                     scoring = ScoringUi.Idle,
                 )
             }
+            pendingAutoRecord = false
+            startSilenceDetection()
             recordTimeoutJob?.cancel()
             recordTimeoutJob = viewModelScope.launch {
                 delay(MAX_RECORDING_MS)
@@ -256,6 +268,8 @@ class ShadowingViewModel(
         if (currentStage() != ShadowingStage.RECORDING) return
         recordTimeoutJob?.cancel()
         recordTimeoutJob = null
+        recordLevelJob?.cancel()
+        recordLevelJob = null
 
         val result = voiceRecorder.stop()
         val tooShort = result != null && result.durationMs < MIN_RECORDING_MS
@@ -289,10 +303,72 @@ class ShadowingViewModel(
     }
 
     fun onPermissionDenied() {
+        recordPermissionGranted = false
+        pendingAutoRecord = false
         updateSegment {
             it.copy(
                 errorTextRes = R.string.shadowing_error_permission,
                 permissionDenied = true,
+            )
+        }
+    }
+
+    /** Activity 权限结果：授权后补触发等待中的自动录音；拒绝只影响自动流程。 */
+    fun onRecordPermissionResult(granted: Boolean) {
+        recordPermissionGranted = granted
+        if (!granted) {
+            pendingAutoRecord = false
+            return
+        }
+        if (pendingAutoRecord && currentStage() == ShadowingStage.AWAITING) {
+            pendingAutoRecord = false
+            onRecordStart()
+        }
+    }
+
+    /** 示范播完进入 AWAITING 后触发一次；同一段只触发一次，切句/手动录音会重置。 */
+    private fun maybeAutoRecord(index: Int) {
+        if (!settings.autoRecordEnabled) return
+        if (currentStage() != ShadowingStage.AWAITING) return
+        if (autoRecordedIndex == index) return
+        autoRecordedIndex = index
+        if (!recordPermissionGranted) {
+            pendingAutoRecord = true
+            return
+        }
+        onRecordStart()
+    }
+
+    /** 每 200ms 一帧的 RMS 电平喂给静音检测；停止语义与手动停止共用收尾路径。 */
+    private fun startSilenceDetection() {
+        val detector = SilenceDetector()
+        recordLevelJob?.cancel()
+        recordLevelJob = viewModelScope.launch {
+            voiceRecorder.levels.collect { level ->
+                if (currentStage() != ShadowingStage.RECORDING) return@collect
+                when (detector.onFrame(level)) {
+                    SilenceDecision.CONTINUE -> Unit
+                    SilenceDecision.STOP_NO_SPEECH -> stopRecordingWithoutSpeech()
+                    SilenceDecision.STOP_COMPLETE,
+                    SilenceDecision.STOP_MAX_DURATION,
+                    -> onRecordStop()
+                }
+            }
+        }
+    }
+
+    private fun stopRecordingWithoutSpeech() {
+        if (currentStage() != ShadowingStage.RECORDING) return
+        recordTimeoutJob?.cancel()
+        recordTimeoutJob = null
+        recordLevelJob?.cancel()
+        recordLevelJob = null
+        voiceRecorder.cancel()
+        deleteRecording()
+        updateSegment {
+            it.copy(
+                stage = ShadowingStage.AWAITING,
+                errorTextRes = R.string.pron_no_speech,
             )
         }
     }
@@ -432,6 +508,9 @@ class ShadowingViewModel(
         scoringJob = null
         precheckJob?.cancel()
         precheckJob = null
+        recordLevelJob?.cancel()
+        recordLevelJob = null
+        pendingAutoRecord = false
         player.pause()
         voiceRecorder.cancel()
         deleteRecording()
@@ -459,6 +538,7 @@ class ShadowingViewModel(
         recordTimeoutJob?.cancel()
         scoringJob?.cancel()
         precheckJob?.cancel()
+        recordLevelJob?.cancel()
         voiceRecorder.cancel()
         deleteRecording()
         super.onCleared()
@@ -593,6 +673,7 @@ class ShadowingViewModel(
             }
             if (currentStage() == ShadowingStage.DEMO_PLAYING) {
                 updateSegment { it.copy(stage = ShadowingStage.AWAITING) }
+                maybeAutoRecord(index)
             }
         }
     }
