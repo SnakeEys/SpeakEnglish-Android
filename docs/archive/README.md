@@ -122,7 +122,7 @@
 | 2.7.0 | [versions/2.7.x/2.7.0-data-backup-import-export.md](versions/2.7.x/2.7.0-data-backup-import-export.md) | 设置页导入/导出入口与弹窗内进度；单文件 JSON 协议（`schema_version=1`、规范化 SHA-256、四分区、事件无代理主键）；合并（幂等）与覆盖（二次确认，切到覆盖自动勾选流水）两档；四道预检各有独立文案；`data/backup/` 四个类与 28 例单测；真机 SM-G9500/API 28 验收 A-1…A-12 |
 | 2.7.1 | [versions/2.7.x/2.7.1-scoring-failure-fix.md](versions/2.7.x/2.7.1-scoring-failure-fix.md) | 评分链路修复（补丁）：`EspeakOutput` 空白切分与纯标点过滤、JNI 循环取音素、逐词容错与五类失败原因、`TextNormalizer`（年份/日期/邮箱/缩写）与 token→span、功能词弱读、选段预检查与启动自检；JVM 364 例与设备 G2P 5 例全绿 |
 
-当前进行中计划：`docs/plan/` 下 2.9.0–2.12.0 五份版本计划（逐版本评审与执行中；2.7.0 设计方案 `data-backup-import-export-design.md` 为非版本计划）。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x、2.2.x、2.3.x、2.4.x、2.5.x、2.6.x、2.7.x、2.8.x），roadmap 等长期文档不归档（见上表）。
+当前进行中计划：`docs/plan/` 下 2.10.0–2.12.0 三份版本计划（逐版本评审与执行中；2.7.0 设计方案 `data-backup-import-export-design.md` 为非版本计划）。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x、2.2.x、2.3.x、2.4.x、2.5.x、2.6.x、2.7.x、2.8.x、2.9.x），roadmap 等长期文档不归档（见上表）。
 
 ## 2.8.x 定版快照
 
@@ -131,6 +131,14 @@
 | 版本 | 归档文档 | 内容 |
 |---|---|---|
 | 2.8.0 | [versions/2.8.x/2.8.0-scoring-transparency.md](versions/2.8.x/2.8.0-scoring-transparency.md) | 归一化保留词级音素（`PhoneScoreView`）与英/美双口音分；词 span 可点击 + `WordScoreSheet` 底部弹窗（词分/音标/逐音素三档）；评分面板「英音 X · 美音 Y（按Z评分）」；文案改「标准音匹配度」；JVM 365 例全绿 |
+
+## 2.9.x 定版快照
+
+2.9.0 为小版本（自动录音与静音停止）。结论、准出证据与审计结论写在计划内；计划源文件已从 `docs/plan/` 移入本目录（唯一副本）。
+
+| 版本 | 归档文档 | 内容 |
+|---|---|---|
+| 2.9.0 | [versions/2.9.x/2.9.0-auto-recording.md](versions/2.9.x/2.9.0-auto-recording.md) | `PronSettings.autoRecordEnabled`（默认开）与设置页说明；进入页面提前申请 `RECORD_AUDIO`（拒绝只提示一次）；播完进入 AWAITING 自动录音（同段一次、无倒计时）；`SilenceDetector` 400ms 噪声底自适应阈值、首/尾静音 3s、最短 500ms、30s 上限；录音电平峰值改 RMS + 逐帧流；7 例检测器单测 |
 
 ## 历史章节归档
 
@@ -173,3 +181,4 @@
 | 2026-11-30 | 2.7.0 审计补记 | 规范修订后按新 A1 口径补记：2.7.0 提交粒度为 2 次，按现行规则应判不通过，历史结论保留；规则改动见 `development-process` §3 与 `audit-spec` A1 |
 | 2026-12-05 | 归档 2.7.1 | 2.7.1 完成并审计后 2.7.x 表新增一行：计划自 `docs/plan/` 移入 `versions/2.7.x/`（唯一副本）并追加 §实现结论与准出证据与审计结论；本批 2.7.1–2.12.0 计划文档随 2.7.1 分支入库，`docs/plan/` 仍保留 2.8.0–2.12.0 计划与拆分总表 |
 | 2026-12-05 | 归档 2.8.0 | 2.8.0 完成并审计后新增 2.8.x 分组：计划移入 `versions/2.8.x/`（唯一副本）并追加 §实现结论与准出证据与审计结论；「当前进行中计划」改为 2.9.0–2.12.0 |
+| 2026-12-05 | 归档 2.9.0 | 2.9.0 完成并审计后新增 2.9.x 分组：计划移入 `versions/2.9.x/`（唯一副本）并追加 §实现结论与准出证据与审计结论；「当前进行中计划」改为 2.10.0–2.12.0 |
