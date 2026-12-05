@@ -12,7 +12,11 @@ class SegmentSelectAdapterTest {
     fun submit_fiftyItems_keepsAllRowsAndSelection() {
         val adapter = SegmentSelectAdapter {}
         val items = (0 until 50).map {
-            SegmentUi(index = it, text = "segment-$it", completed = it % 2 == 0)
+            SegmentUi(
+                index = it,
+                text = "segment-$it",
+                status = if (it % 2 == 0) SegmentStatus.COMPLETED else SegmentStatus.INCOMPLETE,
+            )
         }
 
         adapter.submit(items, selectedIndex = 12)
