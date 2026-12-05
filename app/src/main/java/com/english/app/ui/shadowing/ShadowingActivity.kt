@@ -46,6 +46,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.english.app.R
 import com.english.app.data.pronunciation.ModelDownloadState
 import com.english.app.data.pronunciation.ModelState
+import com.english.app.data.dictionary.DictionaryState
+import com.english.app.data.dictionary.LookupOutcome
 import com.english.app.data.settings.PronSettings
 import com.english.app.domain.model.ShadowingSource
 import com.english.app.domain.progress.ShadowingNavigation
@@ -742,25 +744,47 @@ class ShadowingActivity : UpNavigableActivity() {
         wordSheet?.dismiss()
         val ipaGb = ipaDisplay(viewModel.wordIpa(word, Accent.EnGb))
         val ipaUs = ipaDisplay(viewModel.wordIpa(word, Accent.EnUs))
-        val content = WordDetailSheet.Content(
-            word = word,
-            score = scored,
-            ipaGb = ipaGb,
-            ipaUs = ipaUs,
-            meaning = "",
-            saved = viewModel.isWordSaved(word),
-            adoptedAccent = accent,
-            speakEnabledGb = wordSpeaker.isLanguageAvailable(Accent.EnGb) ||
-                ipaGb.isNotBlank(),
-            speakEnabledUs = wordSpeaker.isLanguageAvailable(Accent.EnUs) ||
-                ipaUs.isNotBlank(),
-        )
-        wordSheet = WordDetailSheet.show(
-            context = this,
-            content = content,
-            onSpeak = { target -> wordSpeaker.speak(word, target) },
-            onToggleFavorite = { viewModel.toggleSavedWord(word) },
-        )
+        lifecycleScope.launch {
+            val outcome = viewModel.lookupMeaning(word)
+            val state = viewModel.dictionaryState.value
+            val meaning = (outcome as? LookupOutcome.Found)?.meaning.orEmpty()
+            val actionLabel = when (outcome) {
+                is LookupOutcome.NotReady -> dictionaryActionLabel(state)
+                else -> null
+            }
+            val actionEnabled = state !is DictionaryState.Downloading &&
+                state !is DictionaryState.Installing
+            val content = WordDetailSheet.Content(
+                word = word,
+                score = scored,
+                ipaGb = ipaGb,
+                ipaUs = ipaUs,
+                meaning = meaning,
+                saved = viewModel.isWordSaved(word),
+                adoptedAccent = accent,
+                speakEnabledGb = wordSpeaker.isLanguageAvailable(Accent.EnGb) ||
+                    ipaGb.isNotBlank(),
+                speakEnabledUs = wordSpeaker.isLanguageAvailable(Accent.EnUs) ||
+                    ipaUs.isNotBlank(),
+                meaningActionLabel = actionLabel,
+                meaningActionEnabled = actionEnabled,
+            )
+            wordSheet = WordDetailSheet.show(
+                context = this@ShadowingActivity,
+                content = content,
+                onSpeak = { target -> wordSpeaker.speak(word, target) },
+                onToggleFavorite = { viewModel.toggleSavedWord(word) },
+                onMeaningAction = { viewModel.ensureDictionaryReady() },
+            )
+        }
+    }
+
+    private fun dictionaryActionLabel(state: DictionaryState): String = when (state) {
+        is DictionaryState.Downloading ->
+            getString(R.string.word_sheet_dictionary_downloading, state.percent)
+        DictionaryState.Installing -> getString(R.string.word_sheet_dictionary_installing)
+        is DictionaryState.Failed -> getString(R.string.word_sheet_dictionary_retry)
+        else -> getString(R.string.word_sheet_download_dictionary)
     }
 
     private fun ipaDisplay(raw: String): String = if (raw.isBlank()) "" else "/$raw/"

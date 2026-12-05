@@ -36,6 +36,8 @@ import com.english.app.data.shadowing.ShadowingLoadError
 import com.english.app.data.shadowing.ShadowingLoadResult
 import com.english.app.domain.model.CompletionMode
 import com.english.app.domain.model.MediaSource
+import com.english.app.data.dictionary.DictionaryState
+import com.english.app.data.dictionary.LookupOutcome
 import com.english.app.domain.model.SavedWord
 import com.english.app.domain.model.SegmentScore
 import com.english.app.domain.model.ShadowingSegment
@@ -174,6 +176,9 @@ class ShadowingViewModel(
     private val settings = PronSettings.create(application)
     private val segmentScores: SegmentScoreRepository = segmentScoreRepository(application)
     private val savedWords = savedWordRepository(application)
+    private val dictionary = com.english.app.data.dictionary.DictionaryManager.get(application)
+    val dictionaryState: kotlinx.coroutines.flow.StateFlow<com.english.app.data.dictionary.DictionaryState> =
+        dictionary.state
     val modelState: StateFlow<ModelState> = models.state
     private val downloadManager = ModelDownloadManager.get(application)
     val modelDownloadState: StateFlow<ModelDownloadState> = downloadManager.state
@@ -344,6 +349,15 @@ class ShadowingViewModel(
 
     fun isWordSaved(word: String): Boolean = savedWords.isSaved(word)
 
+    /** 查词（IO）：未就绪/下载中/失败/未命中由 [LookupOutcome] 区分。 */
+    suspend fun lookupMeaning(word: String): LookupOutcome = withContext(Dispatchers.IO) {
+        dictionary.lookup(word)
+    }
+
+    fun ensureDictionaryReady() {
+        dictionary.ensureReady()
+    }
+
     /** 收藏/取消收藏，返回操作后的收藏状态；释义留空，由 2.11.0 词典回填。 */
     fun toggleSavedWord(word: String): Boolean {
         if (savedWords.isSaved(word)) {
@@ -360,6 +374,10 @@ class ShadowingViewModel(
                 createdAtMs = System.currentTimeMillis(),
             ),
         )
+        viewModelScope.launch(Dispatchers.IO) {
+            val meaning = (dictionary.lookup(word) as? LookupOutcome.Found)?.meaning.orEmpty()
+            if (meaning.isNotEmpty()) savedWords.updateMeaningIfEmpty(word, meaning)
+        }
         return true
     }
 

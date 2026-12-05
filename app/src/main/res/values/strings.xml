@@ -264,6 +264,10 @@
     <string name="word_sheet_favorite_add">收藏到单词本</string>
     <string name="word_sheet_favorite_remove">取消收藏</string>
     <string name="wordbook_meaning_unavailable">词典未下载 · 暂无释义</string>
+    <string name="word_sheet_download_dictionary">下载词典</string>
+    <string name="word_sheet_dictionary_downloading">词典下载中 %1$d%%</string>
+    <string name="word_sheet_dictionary_installing">词典安装中…</string>
+    <string name="word_sheet_dictionary_retry">重试下载词典</string>
     <string name="pron_band_excellent">优秀</string>
     <string name="pron_band_good">良好</string>
     <string name="pron_band_fair">一般</string>
