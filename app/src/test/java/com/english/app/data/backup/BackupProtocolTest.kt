@@ -47,7 +47,7 @@ class BackupProtocolTest {
 
     @Test
     fun `schema version stays independent from database version`() {
-        assertEquals(1, BackupProtocol.SCHEMA_VERSION)
+        assertEquals(2, BackupProtocol.SCHEMA_VERSION)
         assertEquals("speakenglish.backup", BackupProtocol.FORMAT)
     }
 }

@@ -6,8 +6,10 @@ import com.english.app.data.progress.SqliteArticleProgressStore
 import com.english.app.data.progress.SqlitePracticeEventStore
 import com.english.app.data.progress.SqliteSegmentCompletionStore
 import com.english.app.data.progress.SqliteSegmentScoreStore
+import com.english.app.data.wordbook.SqliteSavedWordStore
 import com.english.app.domain.model.ArticleProgress
 import com.english.app.domain.model.PracticeEvent
+import com.english.app.domain.model.SavedWord
 import com.english.app.domain.model.SegmentCompletion
 import com.english.app.domain.model.SegmentScore
 import java.io.InputStream
@@ -21,8 +23,9 @@ data class BackupCounts(
     val scores: Int,
     val completions: Int,
     val events: Int,
+    val words: Int = 0,
 ) {
-    val total: Int get() = progress + scores + completions + events
+    val total: Int get() = progress + scores + completions + events + words
 }
 
 enum class ImportStrategy { MERGE, OVERWRITE }
@@ -54,12 +57,14 @@ class BackupRepository(private val helper: LibraryDatabase) {
     private val scoreStore = SqliteSegmentScoreStore(helper)
     private val completionStore = SqliteSegmentCompletionStore(helper)
     private val eventStore = SqlitePracticeEventStore(helper)
+    private val savedWordStore = SqliteSavedWordStore(helper)
 
     fun snapshotCounts(): BackupCounts = BackupCounts(
         progress = countOf(LibraryDatabase.PROGRESS_TABLE_NAME),
         scores = countOf(LibraryDatabase.SEGMENT_SCORE_TABLE_NAME),
         completions = countOf(LibraryDatabase.SEGMENT_COMPLETION_TABLE_NAME),
         events = countOf(LibraryDatabase.PRACTICE_EVENT_TABLE_NAME),
+        words = countOf(LibraryDatabase.SAVED_WORD_TABLE_NAME),
     )
 
     /**
@@ -79,6 +84,7 @@ class BackupRepository(private val helper: LibraryDatabase) {
                 scores = scoreStore.loadAll(),
                 completions = completionStore.loadAll(),
                 events = eventStore.loadAll(),
+                words = savedWordStore.loadAll(),
             )
             BackupArchive.write(
                 out = out,
@@ -94,6 +100,7 @@ class BackupRepository(private val helper: LibraryDatabase) {
                     scores = sections.scores.size,
                     completions = sections.completions.size,
                     events = sections.events.size,
+                    words = sections.words.size,
                 ),
             )
         }
@@ -124,6 +131,7 @@ class BackupRepository(private val helper: LibraryDatabase) {
                 db.delete(LibraryDatabase.SEGMENT_SCORE_TABLE_NAME, null, null)
                 db.delete(LibraryDatabase.SEGMENT_COMPLETION_TABLE_NAME, null, null)
                 db.delete(LibraryDatabase.PRACTICE_EVENT_TABLE_NAME, null, null)
+                db.delete(LibraryDatabase.SAVED_WORD_TABLE_NAME, null, null)
             }
 
             val knownArticleIds = loadLibraryIds()
@@ -142,6 +150,11 @@ class BackupRepository(private val helper: LibraryDatabase) {
                 eventStore.loadAll().mapTo(HashSet()) { BackupMergePolicy.eventKey(it) }
             } else {
                 HashSet()
+            }
+            val localWords = if (merge) {
+                savedWordStore.loadAll().associateBy { it.word }
+            } else {
+                emptyMap()
             }
             val orphanIds = LinkedHashSet<String>()
 
@@ -203,6 +216,20 @@ class BackupRepository(private val helper: LibraryDatabase) {
                         written += 1
                     } else {
                         skipped += 1
+                    }
+                }
+
+                override fun onWordRecord(record: SavedWord) {
+                    val key = record.word.lowercase()
+                    val normalized = record.copy(word = key)
+                    val local = localWords[key]
+                    if (local != null) conflicts += 1
+                    val merged = BackupMergePolicy.mergeSavedWord(local, normalized)
+                    if (merged == local) {
+                        skipped += 1
+                    } else {
+                        savedWordStore.upsert(merged)
+                        written += 1
                     }
                 }
             }
