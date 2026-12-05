@@ -13,8 +13,8 @@
 
 ## 当前版本
 
-- 最新完成：`2.7.0 (20700)` — 设置页数据导入导出：合并与覆盖两档、弹窗内进度、四道预检。
-- 下一版本：暂无；新需求先按 [requirement-review-spec.md](requirement-review-spec.md) 评审并产出计划文档。
+- 最新完成：`2.7.1 (20701)` — 评分失败修复：eSpeak 音素解析与 JNI 循环取音素、逐词容错与五类失败原因、年份/日期/邮箱/缩写归一化、功能词弱读、选段预检查与启动自检。
+- 下一版本：`2.8.0 评分可解释性`（计划文档 `docs/plan/2.8.0-scoring-transparency.md`）。
 
 ## 版本路线图
 
@@ -41,13 +41,14 @@ flowchart TB
         v250["2.5.x 筛选与进度"] --> v260["2.6.0 在线下载模型"]
         v260 --> v261["2.6.1 录音视觉修正"]
         v261 --> v262["2.6.2 详情页交互"]
-        v262 --> v270["2.7.0 数据导入导出 ★"]
-        v270 --> vnext["下一版本 待评审"]
+        v262 --> v270["2.7.0 数据导入导出"]
+        v270 --> v271["2.7.1 评分失败修复 ★"]
+        v271 --> vnext["2.8.0 评分可解释性 待执行"]
     end
     era1 -->|下一阶段| era2
     era2 -->|下一阶段| era3
     classDef current stroke-width:4px,font-weight:bold
-    class v270 current
+    class v271 current
 ```
 
 ## 版本概况
@@ -68,3 +69,4 @@ flowchart TB
 | [2.6.1](archive/versions/2.6.x/2.6.1-recording-ring-and-waveform.md) | 录音视觉修正：光环改 360° 整环并贴近录音按钮、底部操作栏回落 16dp；波形改为中心向两侧对称延展、音量越大中心波峰越高 |
 | [2.6.2](archive/versions/2.6.x/2.6.2-detail-playback-polish.md) | 文章详情页优化：LRC 高亮仅在离开中央带时滚动校正、标题区与顶部栏同底色且日夜可读、折叠标题入顶部栏、点击段落跳转至该段进度 |
 | [2.7.0](archive/versions/2.7.x/2.7.0-data-backup-import-export.md) | 设置页数据导入导出：单文件 JSON 备份（进度、评分、完成记录、可选练习流水）、合并（幂等）与覆盖（二次确认）两档导入、四道预检与弹窗内进度 |
+| [2.7.1](archive/versions/2.7.x/2.7.1-scoring-failure-fix.md) | 评分失败修复（补丁）：eSpeak 音素按空白切分与 JNI 循环取音素、逐词容错与五类失败原因、年份/日期/邮箱/缩写归一化与 token→span、功能词弱读、选段预计算与启动自检 |
