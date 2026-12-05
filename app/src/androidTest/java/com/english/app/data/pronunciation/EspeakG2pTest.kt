@@ -67,6 +67,28 @@ class EspeakG2pTest {
         EspeakOutput.requireInVocab(phones, vocab)
     }
 
+    @Test
+    fun phones_coverAllSegmentsOfPunctuatedText() {
+        // "December 4, 2024" 会被 eSpeak 在逗号处截断成多段；循环取尽后音素必须覆盖整句，
+        // 而不是只返回第一段。
+        val phones = provider.phones("December 4, 2024", Accent.EnGb)
+
+        assertTrue("音素序列为空", phones.isNotEmpty())
+        EspeakOutput.requireInVocab(phones, vocab)
+        assertTrue(
+            "多段音素应明显多于第一段: $phones",
+            phones.size > 8,
+        )
+    }
+
+    @Test
+    fun phones_consecutiveCallsAreStable() {
+        val first = provider.phones("world", Accent.EnGb)
+        val second = provider.phones("world", Accent.EnGb)
+
+        assertEquals("连续调用结果不一致（eSpeak 状态残留）", first, second)
+    }
+
     private fun assertPhones(word: String, accent: Accent, expected: List<String>) {
         assertEquals("$word/$accent", expected, provider.phones(word, accent))
     }

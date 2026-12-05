@@ -7,6 +7,8 @@
  */
 #include <jni.h>
 #include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
 #include <android/log.h>
 #include <espeak-ng/espeak_ng.h>
 #include <espeak-ng/speak_lib.h>
@@ -50,6 +52,11 @@ Java_com_english_app_data_pronunciation_EspeakBridge_setVoice(
     return (jint) rc;
 }
 
+/**
+ * espeak_TextToPhonemes 每次只处理到句子/逗号/分号/冒号等标点为止并推进 cursor，
+ * 所以必须循环到返回 NULL，否则含数字/日期/标点的词会只剩第一段音素。
+ * 各段以 '_' 连接（与 PHONEME_MODE 的分隔符一致），Kotlin 侧再统一切分。
+ */
 JNIEXPORT jstring JNICALL
 Java_com_english_app_data_pronunciation_EspeakBridge_textToPhonemes(
         JNIEnv *env, jobject thiz, jstring text) {
@@ -57,9 +64,54 @@ Java_com_english_app_data_pronunciation_EspeakBridge_textToPhonemes(
     if (input == NULL) {
         return NULL;
     }
+
+    char *out = NULL;
+    size_t out_len = 0;
+    size_t out_cap = 0;
+    int segments = 0;
     const void *cursor = input;
-    const char *phonemes = espeak_TextToPhonemes(&cursor, espeakCHARS_UTF8, PHONEME_MODE);
-    jstring result = phonemes != NULL ? (*env)->NewStringUTF(env, phonemes) : NULL;
+    while (cursor != NULL) {
+        const void *before = cursor;
+        const char *chunk = espeak_TextToPhonemes(&cursor, espeakCHARS_UTF8, PHONEME_MODE);
+        if (chunk == NULL) {
+            break;
+        }
+        size_t chunk_len = strlen(chunk);
+        if (chunk_len > 0) {
+            size_t needed = out_len + chunk_len + 2;
+            if (needed > out_cap) {
+                size_t next_cap = out_cap == 0 ? (needed * 2) : out_cap;
+                while (next_cap < needed) {
+                    next_cap *= 2;
+                }
+                char *grown = realloc(out, next_cap);
+                if (grown == NULL) {
+                    free(out);
+                    (*env)->ReleaseStringUTFChars(env, text, input);
+                    return NULL;
+                }
+                out = grown;
+                out_cap = next_cap;
+            }
+            if (segments > 0) {
+                out[out_len++] = '_';
+            }
+            memcpy(out + out_len, chunk, chunk_len);
+            out_len += chunk_len;
+            out[out_len] = '\0';
+            segments++;
+        }
+        /* 防死循环：cursor 未推进说明已耗尽或数据异常。 */
+        if (cursor == before) {
+            break;
+        }
+    }
+
+    jstring result = NULL;
+    if (out != NULL) {
+        result = (*env)->NewStringUTF(env, out);
+        free(out);
+    }
     (*env)->ReleaseStringUTFChars(env, text, input);
     return result;
 }
