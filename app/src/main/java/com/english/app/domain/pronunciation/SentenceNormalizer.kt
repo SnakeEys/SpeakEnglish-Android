@@ -23,8 +23,14 @@ enum class InvalidReason {
     UNKNOWN,
 }
 
-/** 词级展示项：分数与档位一起给，UI 不再自行换算。 */
-data class WordScoreView(val word: String, val score: Int, val band: ScoreBand)
+/** 词级展示项：分数与档位一起给，UI 不再自行换算；span 用于回映原句字符区间。 */
+data class WordScoreView(
+    val word: String,
+    val score: Int,
+    val band: ScoreBand,
+    val spanStart: Int = -1,
+    val spanEnd: Int = -1,
+)
 
 /** 整句展示口径。[focusWord] 仅在总分低于 80 时给出最弱单词。 */
 data class NormalizedSentence(
@@ -58,7 +64,15 @@ object SentenceNormalizer {
             .filterIsInstance<AccentResult.ValidSentence>()
             .maxByOrNull { it.sentenceScore }
             ?: return NormalizedOutcome.Invalid(InvalidReason.UNKNOWN)
-        val words = block.words.map { WordScoreView(it.word, it.score, ScoreBand.of(it.score)) }
+        val words = block.words.map {
+            WordScoreView(
+                word = it.word,
+                score = it.score,
+                band = ScoreBand.of(it.score),
+                spanStart = it.spanStart,
+                spanEnd = it.spanEnd,
+            )
+        }
         val band = ScoreBand.of(block.sentenceScore)
         return NormalizedOutcome.Scored(
             NormalizedSentence(

@@ -15,6 +15,9 @@ data class WordScore(
     val score: Int,
     val frames: List<Int>,
     val phones: List<PhoneScore>,
+    /** 该词在原文中的字符区间（含 start、不含 end）；未知时 `-1`。 */
+    val spanStart: Int = -1,
+    val spanEnd: Int = -1,
 )
 
 /** 单个口音的结果；无效时只带原因。 */

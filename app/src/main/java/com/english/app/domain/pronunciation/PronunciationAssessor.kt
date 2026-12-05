@@ -41,23 +41,30 @@ class PronunciationAssessor(
     }
 
     fun assessSentenceBoth(audio: FloatArray, text: String): SentenceResult {
-        val words = text.lowercase().split(WHITESPACE).filter { it.isNotEmpty() }
-        if (words.isEmpty()) {
+        val scoring = TextNormalizer.normalizeForScoring(text)
+        if (scoring.tokens.isEmpty()) {
             val invalid = AccentResult.Invalid(REASON_UNSUPPORTED_TEXT)
             return SentenceResult(text, invalid, invalid, null, REASON_UNSUPPORTED_TEXT)
         }
+        val words = scoring.tokens.map { it.display }
+        val displaySpans = scoring.tokens.map { it.spanStart until it.spanEnd }
         val fetchFailures = HashMap<Accent, String>()
         val spellings = Accent.entries.associateWith { accent ->
-            words.map { word ->
+            scoring.tokens.map { token ->
                 try {
-                    phonemes.phones(word, accent)
+                    token.spoken.split(WHITESPACE).filter { it.isNotEmpty() }
+                        .flatMap { phonemes.phones(it, accent) }
                 } catch (e: Exception) {
                     fetchFailures.putIfAbsent(accent, reasonOf(e))
                     null
                 }
             }
         }
-        val reference = Reference(words = words, spellings = spellings)
+        val reference = Reference(
+            words = words,
+            spellings = spellings,
+            displaySpans = displaySpans,
+        )
         val trimmed = trim(audio)
         if (trimmed == null) {
             return SentenceResult(
@@ -119,6 +126,7 @@ class PronunciationAssessor(
     private class Reference(
         val words: List<String>,
         val spellings: Map<Accent, List<List<String>?>>,
+        val displaySpans: List<IntRange>,
     )
 
     private var reasonFromLastTrim: String? = null
@@ -164,6 +172,7 @@ class PronunciationAssessor(
         val built = SentenceReferenceBuilder.build(
             reference.words,
             reference.spellings.getValue(accent),
+            reference.displaySpans,
         ) ?: return AccentResult.Invalid(fetchFailure ?: REASON_G2P_FAILED)
         val aligned = try {
             aligner.align(logPost, built.phones)
@@ -186,11 +195,16 @@ class PronunciationAssessor(
                 emptyList()
             }
             val wordGops = scored.rawGops.copyOfRange(span.first, span.last + 1)
+            val displaySpan = built.displaySpans.getOrNull(i) ?: IntRange(-1, -1)
+            val spanStart = displaySpan.first
+            val spanEnd = if (spanStart < 0) -1 else displaySpan.last + 1
             WordScore(
                 word = built.words[i],
                 score = HalfEven.roundInt(PhoneScorer.to100(wordGops.average())),
                 frames = frames,
                 phones = wordPhones,
+                spanStart = spanStart,
+                spanEnd = spanEnd,
             )
         }
         return AccentResult.ValidSentence(
