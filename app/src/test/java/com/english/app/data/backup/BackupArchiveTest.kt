@@ -4,6 +4,7 @@ import com.english.app.domain.model.ArticleProgress
 import com.english.app.domain.model.CompletionMode
 import com.english.app.domain.model.PracticeEvent
 import com.english.app.domain.model.PracticeEventType
+import com.english.app.domain.model.SavedWord
 import com.english.app.domain.model.SegmentCompletion
 import com.english.app.domain.model.SegmentScore
 import com.english.app.domain.pronunciation.ScoreBand
@@ -53,6 +54,16 @@ class BackupArchiveTest {
             PracticeEvent(articleId, PracticeEventType.SEGMENT_RECORDED, 3, 1_764_500_000_000),
             PracticeEvent(articleId, PracticeEventType.ARTICLE_COMPLETED, null, 1_764_500_100_000),
         ),
+        words = listOf(
+            SavedWord(
+                word = "hello",
+                ipaGb = "həlˈəʊ",
+                ipaUs = "həˈloʊ",
+                meaning = "",
+                sourceArticleId = articleId,
+                createdAtMs = 1_764_500_000_000,
+            ),
+        ),
     )
 
     private fun writeSample(sections: BackupSections = sections()): String {
@@ -86,6 +97,10 @@ class BackupArchiveTest {
             override fun onEventRecord(record: PracticeEvent) {
                 collected += record
             }
+
+            override fun onWordRecord(record: SavedWord) {
+                collected += record
+            }
         }
         val outcome = BackupArchive.read(
             input = ByteArrayInputStream(text.toByteArray(Charsets.UTF_8)),
@@ -100,7 +115,7 @@ class BackupArchiveTest {
         val root = JsonParser.parseString(writeSample()).asJsonObject
 
         assertEquals(BackupProtocol.FORMAT, root.get("format").asString)
-        assertEquals(1, root.get("schema_version").asInt)
+        assertEquals(2, root.get("schema_version").asInt)
         assertEquals(20_700, root.get("app_version_code").asInt)
         assertEquals(1_764_547_200_000, root.get("exported_at_ms").asLong)
         assertTrue(root.get("integrity").asString.length == 64)
@@ -111,6 +126,7 @@ class BackupArchiveTest {
         assertEquals(counts.get("scores").asInt, data.getAsJsonArray("scores").size())
         assertEquals(counts.get("completions").asInt, data.getAsJsonArray("completions").size())
         assertEquals(counts.get("events").asInt, data.getAsJsonArray("events").size())
+        assertEquals(counts.get("words").asInt, data.getAsJsonArray("words").size())
     }
 
     @Test
@@ -131,7 +147,7 @@ class BackupArchiveTest {
         val (outcome, collected) = readJson(writeSample())
 
         assertTrue(outcome is BackupReadOutcome.Ok)
-        assertEquals(5, (outcome as BackupReadOutcome.Ok).header.totalRecords)
+        assertEquals(6, (outcome as BackupReadOutcome.Ok).header.totalRecords)
         assertEquals(0, outcome.unsupported)
         assertEquals(sections().progress.single(), collected.filterIsInstance<ArticleProgress>().single())
         assertEquals(sections().scores.single(), collected.filterIsInstance<SegmentScore>().single())
@@ -142,6 +158,10 @@ class BackupArchiveTest {
         assertEquals(
             sections().events.toSet(),
             collected.filterIsInstance<PracticeEvent>().toSet(),
+        )
+        assertEquals(
+            sections().words.single(),
+            collected.filterIsInstance<SavedWord>().single(),
         )
     }
 
@@ -161,7 +181,35 @@ class BackupArchiveTest {
 
         assertTrue(outcome is BackupReadOutcome.Ok)
         assertTrue(collected.filterIsInstance<PracticeEvent>().isEmpty())
-        assertEquals(5, (outcome as BackupReadOutcome.Ok).header.totalRecords)
+        assertEquals(6, (outcome as BackupReadOutcome.Ok).header.totalRecords)
+    }
+
+    @Test
+    fun `v1 backup without words section imports as zero words`() {
+        val integrity = BackupDigest().hex()
+        val text = """
+            {"format":"speakenglish.backup","schema_version":1,"app_version_name":"2.7.0",
+            "app_version_code":20700,"exported_at_ms":1764547200000,
+            "counts":{"progress":0,"scores":0,"completions":0,"events":0},
+            "integrity":"$integrity",
+            "data":{"progress":[],"scores":[],"completions":[],"events":[]}}
+        """.trimIndent()
+
+        val (outcome, collected) = readJson(text)
+
+        assertTrue(outcome is BackupReadOutcome.Ok)
+        assertEquals(0, (outcome as BackupReadOutcome.Ok).header.totalRecords)
+        assertTrue(collected.filterIsInstance<SavedWord>().isEmpty())
+    }
+
+    @Test
+    fun `words count mismatch is rejected`() {
+        val text = writeSample().replace("\"words\":1}", "\"words\":2}")
+
+        assertEquals(
+            BackupReadOutcome.Failed(BackupProblem.COUNT_MISMATCH),
+            readJson(text).first,
+        )
     }
 
     @Test
@@ -176,7 +224,7 @@ class BackupArchiveTest {
 
     @Test
     fun `newer schema version is rejected`() {
-        val text = writeSample().replace("\"schema_version\":1", "\"schema_version\":2")
+        val text = writeSample().replace("\"schema_version\":2", "\"schema_version\":3")
 
         assertEquals(
             BackupReadOutcome.Failed(BackupProblem.VERSION_TOO_NEW),

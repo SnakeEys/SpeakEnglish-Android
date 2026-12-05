@@ -2,6 +2,7 @@ package com.english.app.data.backup
 
 import com.english.app.domain.model.ArticleProgress
 import com.english.app.domain.model.PracticeEvent
+import com.english.app.domain.model.SavedWord
 import com.english.app.domain.model.SegmentCompletion
 import com.english.app.domain.model.SegmentScore
 
@@ -40,6 +41,10 @@ object BackupMergePolicy {
     } else {
         local.copy(completedAtMs = minOf(local.completedAtMs, remote.completedAtMs))
     }
+
+    /** 单词本按 word 去重：取收藏时间较早者（同时间保留本机），避免覆盖用户本地快照。 */
+    fun mergeSavedWord(local: SavedWord?, remote: SavedWord): SavedWord =
+        if (local == null || remote.createdAtMs < local.createdAtMs) remote else local
 
     /** 事件无自然键，用「文章 + 类型 + 选段 + 发生时间」去重。 */
     fun eventKey(event: PracticeEvent): String = buildString {

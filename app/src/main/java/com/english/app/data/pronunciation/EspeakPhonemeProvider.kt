@@ -14,7 +14,7 @@ class EspeakPhonemeProvider(
     private val vocab: Set<String>,
 ) : PhonemeProvider {
 
-    private val lock = Any()
+    private val lock = EspeakBridge.lock
 
     init {
         val rate = EspeakBridge.initialize(dataParentDir.absolutePath)

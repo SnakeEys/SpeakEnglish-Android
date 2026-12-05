@@ -175,6 +175,16 @@ class PronunciationAssessor(
     /** 启动自检：固定词/数字/邮箱必须都能生成 vocab 内的音素序列。 */
     fun selfCheck(): Boolean = SELF_CHECK_SAMPLES.all { sample -> precheck(sample).ok }
 
+    /** 单词音标（弱读表优先、失败回退强读）；不可生成时返回空列表。 */
+    fun wordPhones(word: String, accent: Accent): List<String> {
+        val key = word.lowercase()
+        return try {
+            WeakForms.weakFormOf(key, phoneToIndex.keys) ?: phonemes.phones(key, accent)
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
     private class Trimmed(val audio: FloatArray, val speechSeconds: Double)
 
     private class Reference(

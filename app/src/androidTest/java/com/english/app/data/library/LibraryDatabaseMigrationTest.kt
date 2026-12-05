@@ -48,6 +48,7 @@ class LibraryDatabaseMigrationTest {
             assertTrue(completionTableExists(db))
             assertTrue(practiceEventTableExists(db))
             assertTrue(progressHasTotalSegments(db))
+            assertTrue(savedWordTableExists(db))
         } finally {
             database.close()
         }
@@ -79,7 +80,7 @@ class LibraryDatabaseMigrationTest {
         val database = LibraryDatabase(context)
         val db = database.writableDatabase
         try {
-            assertEquals(4, userVersion(db))
+            assertEquals(LibraryDatabase.DATABASE_VERSION, userVersion(db))
             assertEquals(2, count(db, LibraryDatabase.TABLE_NAME))
             assertEquals(1, count(db, LibraryDatabase.PROGRESS_TABLE_NAME))
             assertEquals(2, count(db, LibraryDatabase.SEGMENT_SCORE_TABLE_NAME))
@@ -93,6 +94,25 @@ class LibraryDatabaseMigrationTest {
                 assertTrue(cursor.moveToFirst())
                 assertEquals("SCORE", cursor.getString(0))
             }
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun upgradeFromV4_addsSavedWordsTable() {
+        val seed = LibraryDatabase(context)
+        seed.writableDatabase.apply {
+            execSQL("DROP TABLE IF EXISTS ${LibraryDatabase.SAVED_WORD_TABLE_NAME}")
+            execSQL("PRAGMA user_version = 4")
+        }
+        seed.close()
+
+        val database = LibraryDatabase(context)
+        val db = database.writableDatabase
+        try {
+            assertEquals(LibraryDatabase.DATABASE_VERSION, userVersion(db))
+            assertTrue(savedWordTableExists(db))
         } finally {
             database.close()
         }
@@ -281,6 +301,12 @@ class LibraryDatabaseMigrationTest {
         db.rawQuery(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
             arrayOf(LibraryDatabase.PRACTICE_EVENT_TABLE_NAME),
+        ).use { cursor -> cursor.moveToFirst() }
+
+    private fun savedWordTableExists(db: SQLiteDatabase): Boolean =
+        db.rawQuery(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+            arrayOf(LibraryDatabase.SAVED_WORD_TABLE_NAME),
         ).use { cursor -> cursor.moveToFirst() }
 
     private fun progressHasTotalSegments(db: SQLiteDatabase): Boolean =

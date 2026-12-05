@@ -6,6 +6,7 @@ import com.english.app.domain.model.PracticeEvent
 import com.english.app.domain.model.PracticeEventType
 import com.english.app.domain.model.SegmentCompletion
 import com.english.app.domain.model.SegmentScore
+import com.english.app.domain.model.SavedWord
 import com.english.app.domain.pronunciation.ScoreBand
 import com.english.app.domain.pronunciation.WordScoreView
 import com.google.gson.Gson
@@ -21,14 +22,16 @@ import java.io.InputStreamReader
 import java.io.OutputStream
 import java.io.OutputStreamWriter
 
-/** 一次导出涉及的四张用户表快照。 */
+/** 一次导出涉及五张用户表快照（v1 备份没有 words，导入时视为 0 条）。 */
 class BackupSections(
     val progress: List<ArticleProgress>,
     val scores: List<SegmentScore>,
     val completions: List<SegmentCompletion>,
     val events: List<PracticeEvent>,
+    val words: List<SavedWord> = emptyList(),
 ) {
-    val total: Int get() = progress.size + scores.size + completions.size + events.size
+    val total: Int
+        get() = progress.size + scores.size + completions.size + events.size + words.size
 
     val counts: Map<String, Int>
         get() = linkedMapOf(
@@ -36,6 +39,7 @@ class BackupSections(
             BackupProtocol.SECTION_SCORES to scores.size,
             BackupProtocol.SECTION_COMPLETIONS to completions.size,
             BackupProtocol.SECTION_EVENTS to events.size,
+            BackupProtocol.SECTION_WORDS to words.size,
         )
 }
 
@@ -89,6 +93,8 @@ interface BackupVisitor {
     fun onCompletionRecord(record: SegmentCompletion) = Unit
 
     fun onEventRecord(record: PracticeEvent) = Unit
+
+    fun onWordRecord(record: SavedWord) = Unit
 }
 
 /**
@@ -152,6 +158,13 @@ object BackupArchive {
         }
         writer.endArray()
 
+        writer.name(BackupProtocol.SECTION_WORDS).beginArray()
+        for (row in sections.words.sortedBy { it.word }) {
+            writeWord(writer, row, digest)
+            advance()
+        }
+        writer.endArray()
+
         writer.endObject()
         writer.close()
 
@@ -194,7 +207,7 @@ object BackupArchive {
         var exportedAtMs = 0L
         var integrity: String? = null
         var declaredCounts: Map<String, Int>? = null
-        val actual = intArrayOf(0, 0, 0, 0)
+        val actual = intArrayOf(0, 0, 0, 0, 0)
         var unsupported = 0
         var done = 0
 
@@ -309,6 +322,10 @@ object BackupArchive {
 
                 BackupProtocol.SECTION_EVENTS -> readEventSection(
                     reader, digest, visitor.takeIf { includeEvents }, actual, onUnsupported, onRecord,
+                )
+
+                BackupProtocol.SECTION_WORDS -> readWordSection(
+                    reader, digest, visitor, actual, onRecord,
                 )
 
                 else -> reader.skipValue()
@@ -457,7 +474,28 @@ object BackupArchive {
         declared[BackupProtocol.SECTION_PROGRESS] == actual[0] &&
             declared[BackupProtocol.SECTION_SCORES] == actual[1] &&
             declared[BackupProtocol.SECTION_COMPLETIONS] == actual[2] &&
-            declared[BackupProtocol.SECTION_EVENTS] == actual[3]
+            declared[BackupProtocol.SECTION_EVENTS] == actual[3] &&
+            // v1 备份没有 words 分区：缺失声明视为 0，实际也必须是 0。
+            (declared[BackupProtocol.SECTION_WORDS] ?: 0) == actual[4]
+
+    private fun readWordSection(
+        reader: JsonReader,
+        digest: BackupDigest,
+        visitor: BackupVisitor?,
+        actual: IntArray,
+        onRecord: () -> Unit,
+    ) {
+        reader.beginArray()
+        while (reader.hasNext()) {
+            val obj = JsonParser.parseReader(reader).asJsonObject
+            val record = obj.toSavedWord()
+            digest.addRecord(record.digestFields())
+            actual[4] += 1
+            visitor?.onWordRecord(record)
+            onRecord()
+        }
+        reader.endArray()
+    }
 
     private fun writeProgress(writer: JsonWriter, row: ArticleProgress, digest: BackupDigest) {
         writer.beginObject()
@@ -513,6 +551,23 @@ object BackupArchive {
         digest.addRecord(row.digestFields())
     }
 
+    private fun writeWord(writer: JsonWriter, row: SavedWord, digest: BackupDigest) {
+        writer.beginObject()
+        writer.name(BackupProtocol.KEY_WORD_TEXT).value(row.word)
+        writer.name(BackupProtocol.KEY_IPA_GB).value(row.ipaGb)
+        writer.name(BackupProtocol.KEY_IPA_US).value(row.ipaUs)
+        writer.name(BackupProtocol.KEY_MEANING).value(row.meaning)
+        writer.name(BackupProtocol.KEY_SOURCE_ARTICLE_ID)
+        if (row.sourceArticleId == null) {
+            writer.nullValue()
+        } else {
+            writer.value(row.sourceArticleId)
+        }
+        writer.name(BackupProtocol.KEY_CREATED_AT_MS).value(row.createdAtMs)
+        writer.endObject()
+        digest.addRecord(row.digestFields())
+    }
+
     private val CLOSING_BRACE = "}".toByteArray(Charsets.UTF_8)
 
     private class MalformedBackupException : RuntimeException()
@@ -553,6 +608,28 @@ object BackupArchive {
         segmentIndex?.toString(),
         occurredAtMs.toString(),
     )
+
+    private fun SavedWord.digestFields(): List<String?> = listOf(
+        word,
+        ipaGb,
+        ipaUs,
+        meaning,
+        sourceArticleId,
+        createdAtMs.toString(),
+    )
+
+    private fun JsonObject.toSavedWord(): SavedWord {
+        val word = nonBlank(BackupProtocol.KEY_WORD_TEXT) ?: throw MalformedBackupException()
+        return SavedWord(
+            word = word,
+            ipaGb = stringOrNull(BackupProtocol.KEY_IPA_GB).orEmpty(),
+            ipaUs = stringOrNull(BackupProtocol.KEY_IPA_US).orEmpty(),
+            meaning = stringOrNull(BackupProtocol.KEY_MEANING).orEmpty(),
+            sourceArticleId = stringOrNull(BackupProtocol.KEY_SOURCE_ARTICLE_ID),
+            createdAtMs = longOrNull(BackupProtocol.KEY_CREATED_AT_MS)
+                ?: throw MalformedBackupException(),
+        )
+    }
 
     private fun JsonObject.toProgress(): ArticleProgress {
         val articleId = nonBlank(BackupProtocol.KEY_ARTICLE_ID) ?: throw MalformedBackupException()

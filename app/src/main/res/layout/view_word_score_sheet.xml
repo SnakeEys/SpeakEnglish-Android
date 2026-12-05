@@ -15,41 +15,85 @@
         android:textAppearance="@style/TextAppearance.SpeakEnglish.MineCardTitle"
         android:textStyle="bold" />
 
-    <TextView
-        android:id="@+id/wordSheetScore"
+    <LinearLayout
+        android:id="@+id/wordSheetScoreSection"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:textAppearance="@style/TextAppearance.MaterialComponents.Body1" />
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/wordSheetScore"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textAppearance="@style/TextAppearance.MaterialComponents.Body1" />
+
+        <TextView
+            android:id="@+id/wordSheetPhones"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textAppearance="@style/TextAppearance.MaterialComponents.Body1"
+            android:lineSpacingExtra="6dp" />
+
+        <TextView
+            android:id="@+id/wordSheetLegend"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textAppearance="@style/TextAppearance.MaterialComponents.Caption"
+            android:textColor="?android:attr/textColorSecondary" />
+    </LinearLayout>
 
     <TextView
-        android:id="@+id/wordSheetIpa"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textAppearance="@style/TextAppearance.MaterialComponents.Body2" />
-
-    <TextView
-        android:id="@+id/wordSheetPhones"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:textAppearance="@style/TextAppearance.MaterialComponents.Body1"
-        android:lineSpacingExtra="6dp" />
-
-    <TextView
-        android:id="@+id/wordSheetLegend"
+        android:id="@+id/wordSheetIpaGb"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:textAppearance="@style/TextAppearance.MaterialComponents.Caption"
-        android:textColor="?android:attr/textColorSecondary" />
+        android:textAppearance="@style/TextAppearance.MaterialComponents.Body2" />
 
-    <!-- 2.10.0 单词带读在此启用：释义、发音、收藏。 -->
-    <LinearLayout
-        android:id="@+id/wordSheetExtra"
+    <TextView
+        android:id="@+id/wordSheetIpaUs"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:visibility="gone" />
+        android:layout_marginTop="2dp"
+        android:textAppearance="@style/TextAppearance.MaterialComponents.Body2" />
+
+    <TextView
+        android:id="@+id/wordSheetMeaning"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:textAppearance="@style/TextAppearance.MaterialComponents.Body1" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/wordSheetSpeakGb"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/word_sheet_speak_gb" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/wordSheetSpeakUs"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="@string/word_sheet_speak_us" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/wordSheetFavorite"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/word_sheet_favorite_add" />
 </LinearLayout>

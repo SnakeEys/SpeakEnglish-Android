@@ -18,6 +18,7 @@ import com.english.app.ui.common.OperationThrottle
 import com.english.app.ui.history.HistoryActivity
 import com.english.app.ui.history.HistoryFilterActivity
 import com.english.app.ui.shadowing.ShadowingActivity
+import com.english.app.ui.wordbook.WordBookActivity
 import kotlinx.coroutines.launch
 
 /** MINE TAB：最近跟读与跟读历史卡片。 */
@@ -47,6 +48,7 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
 
         view.findViewById<View>(R.id.recentCard).setOnClickListener { openRecent() }
         view.findViewById<View>(R.id.historyCard).setOnClickListener { openHistory() }
+        view.findViewById<View>(R.id.wordbookCard).setOnClickListener { openWordBook() }
         view.findViewById<View>(R.id.historyMore).setOnClickListener { openHistory() }
         view.findViewById<View>(R.id.historyMoreFilter).setOnClickListener {
             openHistoryFilter()
@@ -92,6 +94,11 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
     private fun openHistory() {
         if (!throttle.tryAcquire("mine_history")) return
         startActivity(Intent(requireContext(), HistoryActivity::class.java))
+    }
+
+    private fun openWordBook() {
+        if (!throttle.tryAcquire("mine_wordbook")) return
+        startActivity(Intent(requireContext(), WordBookActivity::class.java))
     }
 
     private fun openHistoryFilter() {

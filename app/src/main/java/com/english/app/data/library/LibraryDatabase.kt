@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /**
  * 内容库本地库：`library_items` 列表缓存 + `article_shadowing_progress` 跟读进度
- * + `segment_scores` 句子评测存档 + 选段完成状态 + 练习事件。
+ * + `segment_scores` 句子评测存档 + 选段完成状态 + 练习事件 + `saved_words` 单词本。
  */
 class LibraryDatabase(context: Context) :
     SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
@@ -18,6 +18,7 @@ class LibraryDatabase(context: Context) :
         db.execSQL(CREATE_SEGMENT_COMPLETION_TABLE)
         db.execSQL(CREATE_PRACTICE_EVENT_TABLE)
         db.execSQL(CREATE_PRACTICE_EVENT_INDEX)
+        db.execSQL(CREATE_SAVED_WORD_TABLE)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -45,6 +46,7 @@ class LibraryDatabase(context: Context) :
                 """.trimIndent(),
             )
         }
+        if (oldVersion < 5) db.execSQL(CREATE_SAVED_WORD_TABLE)
     }
 
     override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -54,6 +56,7 @@ class LibraryDatabase(context: Context) :
             db.execSQL("DROP TABLE IF EXISTS $SEGMENT_COMPLETION_TABLE_NAME")
             db.execSQL("DROP TABLE IF EXISTS $PRACTICE_EVENT_TABLE_NAME")
         }
+        if (newVersion < 5) db.execSQL("DROP TABLE IF EXISTS $SAVED_WORD_TABLE_NAME")
     }
 
     private fun hasColumn(db: SQLiteDatabase, table: String, column: String): Boolean =
@@ -67,12 +70,13 @@ class LibraryDatabase(context: Context) :
 
     companion object {
         const val DATABASE_NAME = "library.db"
-        const val DATABASE_VERSION = 4
+        const val DATABASE_VERSION = 5
         const val TABLE_NAME = "library_items"
         const val PROGRESS_TABLE_NAME = "article_shadowing_progress"
         const val SEGMENT_SCORE_TABLE_NAME = "segment_scores"
         const val SEGMENT_COMPLETION_TABLE_NAME = "article_segment_completion"
         const val PRACTICE_EVENT_TABLE_NAME = "practice_events"
+        const val SAVED_WORD_TABLE_NAME = "saved_words"
 
         private const val CREATE_TABLE = """
             CREATE TABLE IF NOT EXISTS $TABLE_NAME (
@@ -136,6 +140,18 @@ class LibraryDatabase(context: Context) :
         private const val CREATE_PRACTICE_EVENT_INDEX = """
             CREATE INDEX IF NOT EXISTS index_practice_events_article_time
             ON $PRACTICE_EVENT_TABLE_NAME(article_id, occurred_at_ms)
+        """
+
+        /** 单词本：`word` 小写主键去重；音标与释义为收藏时快照。 */
+        private const val CREATE_SAVED_WORD_TABLE = """
+            CREATE TABLE IF NOT EXISTS $SAVED_WORD_TABLE_NAME (
+                word TEXT PRIMARY KEY NOT NULL,
+                ipa_gb TEXT NOT NULL DEFAULT '',
+                ipa_us TEXT NOT NULL DEFAULT '',
+                meaning TEXT NOT NULL DEFAULT '',
+                source_article_id TEXT,
+                created_at_ms INTEGER NOT NULL
+            )
         """
     }
 }

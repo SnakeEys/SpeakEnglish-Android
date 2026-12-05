@@ -14,13 +14,14 @@ import java.util.Locale
 object BackupProtocol {
 
     const val FORMAT = "speakenglish.backup"
-    const val SCHEMA_VERSION = 1
+    const val SCHEMA_VERSION = 2
     const val MIME_TYPE = "application/json"
 
     const val SECTION_PROGRESS = "progress"
     const val SECTION_SCORES = "scores"
     const val SECTION_COMPLETIONS = "completions"
     const val SECTION_EVENTS = "events"
+    const val SECTION_WORDS = "words"
 
     const val KEY_FORMAT = "format"
     const val KEY_SCHEMA_VERSION = "schema_version"
@@ -48,6 +49,12 @@ object BackupProtocol {
     const val KEY_MODE = "mode"
     const val KEY_EVENT_TYPE = "event_type"
     const val KEY_OCCURRED_AT_MS = "occurred_at_ms"
+    const val KEY_WORD_TEXT = "word"
+    const val KEY_IPA_GB = "ipa_gb"
+    const val KEY_IPA_US = "ipa_us"
+    const val KEY_MEANING = "meaning"
+    const val KEY_SOURCE_ARTICLE_ID = "source_article_id"
+    const val KEY_CREATED_AT_MS = "created_at_ms"
 
     const val FILE_NAME_PREFIX = "speakenglish-backup-"
     const val FILE_NAME_SUFFIX = ".json"
