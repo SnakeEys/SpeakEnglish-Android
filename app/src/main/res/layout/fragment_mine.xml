@@ -21,65 +21,9 @@
             android:paddingBottom="8dp">
 
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/recentCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/divider_color"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/mine_recent"
-                        android:textAppearance="@style/TextAppearance.SpeakEnglish.MineCardTitle" />
-
-                    <TextView
-                        android:id="@+id/recentTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:textAppearance="?attr/textAppearanceHeadline6"
-                        android:visibility="gone" />
-
-                    <TextView
-                        android:id="@+id/recentTime"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:textAppearance="?attr/textAppearanceBody2"
-                        android:visibility="gone" />
-
-                    <TextView
-                        android:id="@+id/recentEmpty"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="@string/mine_recent_empty"
-                        android:textAppearance="?attr/textAppearanceBody2"
-                        android:visibility="gone" />
-
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/historyCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
@@ -144,7 +88,6 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:text="@string/mine_weekday_mon"
                             android:textAppearance="?attr/textAppearanceCaption" />
 
                         <TextView
@@ -152,7 +95,6 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:text="@string/mine_weekday_tue"
                             android:textAppearance="?attr/textAppearanceCaption" />
 
                         <TextView
@@ -160,7 +102,6 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:text="@string/mine_weekday_wed"
                             android:textAppearance="?attr/textAppearanceCaption" />
 
                         <TextView
@@ -168,7 +109,6 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:text="@string/mine_weekday_thu"
                             android:textAppearance="?attr/textAppearanceCaption" />
 
                         <TextView
@@ -176,7 +116,6 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:text="@string/mine_weekday_fri"
                             android:textAppearance="?attr/textAppearanceCaption" />
 
                         <TextView
@@ -184,7 +123,6 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:text="@string/mine_weekday_sat"
                             android:textAppearance="?attr/textAppearanceCaption" />
 
                         <TextView
@@ -192,7 +130,6 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:text="@string/mine_weekday_sun"
                             android:textAppearance="?attr/textAppearanceCaption" />
                     </LinearLayout>
 
@@ -297,6 +234,62 @@
                         android:text="@string/history_filter_more"
                         android:textAppearance="?attr/textAppearanceButton"
                         android:textColor="?attr/colorPrimary" />
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/recentCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="?attr/colorSurface"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/divider_color"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/mine_recent"
+                        android:textAppearance="@style/TextAppearance.SpeakEnglish.MineCardTitle" />
+
+                    <TextView
+                        android:id="@+id/recentTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:textAppearance="?attr/textAppearanceHeadline6"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/recentTime"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textAppearance="?attr/textAppearanceBody2"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/recentEmpty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/mine_recent_empty"
+                        android:textAppearance="?attr/textAppearanceBody2"
+                        android:visibility="gone" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

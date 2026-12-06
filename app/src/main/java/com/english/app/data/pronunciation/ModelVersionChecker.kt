@@ -78,5 +78,8 @@ class ModelVersionChecker(
         fun create(context: Context): ModelVersionChecker = ModelVersionChecker(
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE),
         )
+
+        /** 本地无模型时不应发起远端检查或提示。 */
+        fun shouldCheckLocalModel(localVersion: String?): Boolean = localVersion != null
     }
 }

@@ -24,6 +24,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowManager
 import android.view.animation.LinearInterpolator
 import android.widget.Button
 import android.widget.TextView
@@ -129,6 +130,7 @@ class ShadowingActivity : UpNavigableActivity() {
     private var startedByLongPress = false
     private var handoffToDetail = false
     private var resultLaunched = false
+    private var renderedSegmentKey: Int? = null
 
     private val longPressRunnable = Runnable {
         longPressArmed = true
@@ -151,6 +153,7 @@ class ShadowingActivity : UpNavigableActivity() {
         source = parsedSource
         handoffToDetail = intent.getBooleanExtra(EXTRA_HANDOFF_TO_DETAIL, false)
         setContentView(R.layout.activity_shadowing)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         contentScroll = findViewById(R.id.contentScroll)
         actionBar = findViewById(R.id.actionBar)
@@ -535,8 +538,12 @@ class ShadowingActivity : UpNavigableActivity() {
 
         sentenceText.visibility = View.VISIBLE
         val scored = (state.scoring as? ScoringUi.Scored)?.value
-        wordSheet?.dismiss()
-        wordSheet = null
+        val segmentKey = state.index
+        if (renderedSegmentKey != null && renderedSegmentKey != segmentKey) {
+            wordSheet?.dismiss()
+            wordSheet = null
+        }
+        renderedSegmentKey = segmentKey
         sentenceText.text = sentenceSpannable(state.text, scored)
 
         demoStatusText.visibility = View.VISIBLE

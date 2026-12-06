@@ -67,6 +67,9 @@ class HomeActivity : AppCompatActivity() {
     private fun checkModelVersionOnceAWeek() {
         lifecycleScope.launch {
             val checker = ModelVersionChecker.create(applicationContext)
+            if (!ModelVersionChecker.shouldCheckLocalModel(checker.localVersion(filesDir))) {
+                return@launch
+            }
             if (!checker.isDue()) return@launch
             val fetched = withContext(Dispatchers.IO) { checker.fetchRemoteVersion() }
             val remote = fetched.getOrNull() ?: return@launch
