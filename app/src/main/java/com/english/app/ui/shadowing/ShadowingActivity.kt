@@ -130,6 +130,7 @@ class ShadowingActivity : UpNavigableActivity() {
     private var startedByLongPress = false
     private var handoffToDetail = false
     private var resultLaunched = false
+    private var renderedSegmentKey: Int? = null
 
     private val longPressRunnable = Runnable {
         longPressArmed = true
@@ -537,8 +538,12 @@ class ShadowingActivity : UpNavigableActivity() {
 
         sentenceText.visibility = View.VISIBLE
         val scored = (state.scoring as? ScoringUi.Scored)?.value
-        wordSheet?.dismiss()
-        wordSheet = null
+        val segmentKey = state.index
+        if (renderedSegmentKey != null && renderedSegmentKey != segmentKey) {
+            wordSheet?.dismiss()
+            wordSheet = null
+        }
+        renderedSegmentKey = segmentKey
         sentenceText.text = sentenceSpannable(state.text, scored)
 
         demoStatusText.visibility = View.VISIBLE
