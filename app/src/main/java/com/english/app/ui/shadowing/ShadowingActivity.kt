@@ -24,6 +24,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowManager
 import android.view.animation.LinearInterpolator
 import android.widget.Button
 import android.widget.TextView
@@ -151,6 +152,7 @@ class ShadowingActivity : UpNavigableActivity() {
         source = parsedSource
         handoffToDetail = intent.getBooleanExtra(EXTRA_HANDOFF_TO_DETAIL, false)
         setContentView(R.layout.activity_shadowing)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         contentScroll = findViewById(R.id.contentScroll)
         actionBar = findViewById(R.id.actionBar)
