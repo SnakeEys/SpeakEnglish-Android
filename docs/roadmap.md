@@ -13,7 +13,7 @@
 
 ## 当前版本
 
-- 最新完成：`2.12.0 (21200)` — 评分失败兜底与完成判定：`SCORE_FAILED` 口径、选段三态、完成提示排除失败段、备份合并按优先级。
+- 最新完成：`2.12.1 (21201)` — 验收问题修复：跟读/详情页常亮、回放结束不关闭单词弹窗、无本地模型不提示版本、我的页三卡顺序、跟读历史改最近 7 天 7 格。
 - 下一版本：暂无；新需求先按 [requirement-review-spec.md](requirement-review-spec.md) 评审并产出计划文档。
 
 ## 版本路线图
@@ -47,13 +47,14 @@ flowchart TB
         v280 --> v290["2.9.0 自动录音"]
         v290 --> v2100["2.10.0 单词带读/备份 v2"]
         v2100 --> v2110["2.11.0 词典下发"]
-        v2110 --> v2120["2.12.0 评分失败兜底 ★"]
-        v2120 --> vnext["下一版本 待评审"]
+        v2110 --> v2120["2.12.0 评分失败兜底"]
+        v2120 --> v2121["2.12.1 验收问题修复 ★"]
+        v2121 --> vnext["下一版本 待评审"]
     end
     era1 -->|下一阶段| era2
     era2 -->|下一阶段| era3
     classDef current stroke-width:4px,font-weight:bold
-    class v2120 current
+    class v2121 current
 ```
 
 ## 版本概况
@@ -80,3 +81,4 @@ flowchart TB
 | [2.10.0](archive/versions/2.10.x/2.10.0-word-reading-wordbook.md) | 单词带读、收藏与备份 v2：统一分词与点词详情（英美元音标/发音/收藏）、系统 TTS + eSpeak 合成兜底、`saved_words`（`library.db` v5）与单词本页面、备份协议 v2（`words` 分区、v1 兼容） |
 | [2.11.0](archive/versions/2.11.x/2.11.0-dictionary-delivery.md) | 词典下发：debug 内置 fixture / release 按 manifest 下载（`.part` 续传、SHA-256 校验、staging 解压 + `quick_check` + 原子替换）、查词与词形回退、释义回填；真实词库授权与首版 DB 为外部前置 |
 | [2.12.0](archive/versions/2.12.x/2.12.0-completion-fallback.md) | 评分失败兜底与完成判定：`SCORE_FAILED` 与 `SCORE > RECORD > SCORE_FAILED` 优先级、会话只升级不降级、`TOO_SHORT` 保持未完成、选段三态、完成提示排除失败段、备份合并按优先级 |
+| [2.12.1](archive/versions/2.12.x/2.12.1-acceptance-polish.md) | 验收问题修复：跟读/详情页常亮、回放结束不关闭单词弹窗、无本地模型不提示版本、我的页三卡顺序、跟读历史改最近 7 天 7 格；A-5 按要求忽略，A-12 部分覆盖 |
