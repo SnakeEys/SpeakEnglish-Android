@@ -3,6 +3,7 @@ package com.english.app.ui.mine
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -19,6 +20,7 @@ import com.english.app.ui.history.HistoryActivity
 import com.english.app.ui.history.HistoryFilterActivity
 import com.english.app.ui.shadowing.ShadowingActivity
 import com.english.app.ui.wordbook.WordBookActivity
+import java.time.DayOfWeek
 import kotlinx.coroutines.launch
 
 /** MINE TAB：最近跟读与跟读历史卡片。 */
@@ -32,7 +34,8 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
     private lateinit var recentTitle: TextView
     private lateinit var recentTime: TextView
     private lateinit var recentEmpty: TextView
-    private lateinit var historyMonth: TextView
+    private lateinit var historyLabel: TextView
+    private lateinit var historyWeekdays: LinearLayout
     private lateinit var historyHeatmap: RecyclerView
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -40,7 +43,8 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
         recentTitle = view.findViewById(R.id.recentTitle)
         recentTime = view.findViewById(R.id.recentTime)
         recentEmpty = view.findViewById(R.id.recentEmpty)
-        historyMonth = view.findViewById(R.id.historyMonth)
+        historyLabel = view.findViewById(R.id.historyMonth)
+        historyWeekdays = view.findViewById(R.id.historyWeekdays)
         historyHeatmap = view.findViewById(R.id.historyHeatmap)
         historyHeatmap.layoutManager = GridLayoutManager(requireContext(), 7)
         historyHeatmap.adapter = heatmapAdapter
@@ -79,8 +83,24 @@ class MineFragment : Fragment(R.layout.fragment_mine) {
                 PracticeTimeFormatter.format(recent.practicedAtMs),
             )
         }
-        historyMonth.text = state.monthLabel
+        historyLabel.text = getString(R.string.mine_last_seven_days)
+        if (state.weekdays.size == historyWeekdays.childCount) {
+            state.weekdays.forEachIndexed { index, day ->
+                (historyWeekdays.getChildAt(index) as TextView).text =
+                    getString(weekdayLabelRes(day))
+            }
+        }
         heatmapAdapter.submitList(state.heatmap)
+    }
+
+    private fun weekdayLabelRes(day: DayOfWeek): Int = when (day) {
+        DayOfWeek.MONDAY -> R.string.mine_weekday_mon
+        DayOfWeek.TUESDAY -> R.string.mine_weekday_tue
+        DayOfWeek.WEDNESDAY -> R.string.mine_weekday_wed
+        DayOfWeek.THURSDAY -> R.string.mine_weekday_thu
+        DayOfWeek.FRIDAY -> R.string.mine_weekday_fri
+        DayOfWeek.SATURDAY -> R.string.mine_weekday_sat
+        DayOfWeek.SUNDAY -> R.string.mine_weekday_sun
     }
 
     private fun openRecent() {

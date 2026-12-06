@@ -107,7 +107,7 @@
     <string name="mine_recent">最近跟读</string>
     <string name="mine_recent_empty">暂无可继续的跟读记录</string>
     <string name="mine_more">更多</string>
-    <string name="mine_month_format">%1$d 年 %2$d 月</string>
+    <string name="mine_last_seven_days">最近 7 天</string>
     <string name="mine_legend_recorded">跟读中</string>
     <string name="mine_legend_completed">已完成</string>
     <string name="mine_weekday_mon">一</string>

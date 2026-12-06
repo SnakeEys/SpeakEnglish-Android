@@ -7,7 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.YearMonth
 import java.time.ZoneId
 
 class PracticeIntensityTest {
@@ -61,106 +60,89 @@ class PracticeIntensityTest {
     }
 
     @Test
-    fun recordedCountsForMonth_countsOnlySegmentRecorded() {
+    fun recordedCountsForDays_countsOnlySegmentRecordedAndAggregatesSameDay() {
+        val days = sevenDays(LocalDate.of(2026, 11, 30))
         val events = listOf(
-            eventAt(LocalDateTime.of(2026, 11, 10, 9, 0)),
-            eventAt(LocalDateTime.of(2026, 11, 10, 10, 0)),
+            eventAt(LocalDateTime.of(2026, 11, 30, 9, 0)),
+            eventAt(LocalDateTime.of(2026, 11, 30, 10, 0)),
             eventAt(
-                LocalDateTime.of(2026, 11, 10, 11, 0),
+                LocalDateTime.of(2026, 11, 30, 11, 0),
                 PracticeEventType.ARTICLE_COMPLETED,
             ),
-        )
-
-        assertEquals(
-            mapOf(LocalDate.of(2026, 11, 10) to 2),
-            PracticeIntensity.recordedCountsForMonth(events, YearMonth.of(2026, 11), zone),
-        )
-    }
-
-    @Test
-    fun recordedCountsForMonth_excludesEventsOutsideMonth() {
-        val events = listOf(
-            eventAt(LocalDateTime.of(2026, 10, 31, 23, 59)),
-            eventAt(LocalDateTime.of(2026, 11, 1, 0, 0)),
-            eventAt(LocalDateTime.of(2026, 11, 30, 23, 59)),
-            eventAt(LocalDateTime.of(2026, 12, 1, 0, 0)),
+            eventAt(LocalDateTime.of(2026, 12, 6, 23, 59)),
         )
 
         assertEquals(
             mapOf(
-                LocalDate.of(2026, 11, 1) to 1,
-                LocalDate.of(2026, 11, 30) to 1,
+                LocalDate.of(2026, 11, 30) to 2,
+                LocalDate.of(2026, 12, 6) to 1,
             ),
-            PracticeIntensity.recordedCountsForMonth(events, YearMonth.of(2026, 11), zone),
+            PracticeIntensity.recordedCountsForDays(events, days, zone),
         )
     }
 
     @Test
-    fun recordedCountsForMonth_aggregatesSameDay() {
+    fun recordedCountsForDays_excludesEventsOutsideRange() {
+        val days = sevenDays(LocalDate.of(2026, 11, 30))
         val events = listOf(
-            eventAt(LocalDateTime.of(2026, 11, 10, 8, 0)),
-            eventAt(LocalDateTime.of(2026, 11, 10, 12, 0)),
-            eventAt(LocalDateTime.of(2026, 11, 10, 20, 0)),
+            eventAt(LocalDateTime.of(2026, 11, 29, 23, 59)),
+            eventAt(LocalDateTime.of(2026, 11, 30, 0, 0)),
+            eventAt(LocalDateTime.of(2026, 12, 6, 23, 59)),
+            eventAt(LocalDateTime.of(2026, 12, 7, 0, 0)),
         )
 
         assertEquals(
-            mapOf(LocalDate.of(2026, 11, 10) to 3),
-            PracticeIntensity.recordedCountsForMonth(events, YearMonth.of(2026, 11), zone),
+            mapOf(
+                LocalDate.of(2026, 11, 30) to 1,
+                LocalDate.of(2026, 12, 6) to 1,
+            ),
+            PracticeIntensity.recordedCountsForDays(events, days, zone),
         )
     }
 
     @Test
-    fun completedCountsForMonth_countsOnlyArticleCompleted() {
+    fun completedCountsForDays_countsOnlyArticleCompleted() {
+        val days = sevenDays(LocalDate.of(2026, 11, 30))
         val events = listOf(
-            eventAt(LocalDateTime.of(2026, 11, 10, 9, 0)),
-            eventAt(LocalDateTime.of(2026, 11, 10, 10, 0)),
-            eventAt(LocalDateTime.of(2026, 11, 10, 11, 0), PracticeEventType.ARTICLE_COMPLETED, "a1"),
-            eventAt(LocalDateTime.of(2026, 11, 10, 12, 0), PracticeEventType.ARTICLE_COMPLETED, "a2"),
-            eventAt(LocalDateTime.of(2026, 11, 10, 13, 0), PracticeEventType.ARTICLE_COMPLETED, "a3"),
+            eventAt(LocalDateTime.of(2026, 12, 1, 9, 0)),
+            eventAt(LocalDateTime.of(2026, 12, 1, 10, 0)),
+            eventAt(
+                LocalDateTime.of(2026, 12, 1, 11, 0),
+                PracticeEventType.ARTICLE_COMPLETED,
+                "a1",
+            ),
+            eventAt(
+                LocalDateTime.of(2026, 12, 1, 12, 0),
+                PracticeEventType.ARTICLE_COMPLETED,
+                "a2",
+            ),
         )
 
         assertEquals(
-            mapOf(LocalDate.of(2026, 11, 10) to 3),
-            PracticeIntensity.completedCountsForMonth(events, YearMonth.of(2026, 11), zone),
+            mapOf(LocalDate.of(2026, 12, 1) to 2),
+            PracticeIntensity.completedCountsForDays(events, days, zone),
         )
         assertEquals(
-            mapOf(LocalDate.of(2026, 11, 10) to 2),
-            PracticeIntensity.recordedCountsForMonth(events, YearMonth.of(2026, 11), zone),
+            mapOf(LocalDate.of(2026, 12, 1) to 2),
+            PracticeIntensity.recordedCountsForDays(events, days, zone),
         )
     }
 
     @Test
-    fun completedCountsForMonth_excludesEventsOutsideMonth() {
-        val events = listOf(
-            eventAt(LocalDateTime.of(2026, 10, 31, 23, 59), PracticeEventType.ARTICLE_COMPLETED),
-            eventAt(LocalDateTime.of(2026, 11, 1, 0, 0), PracticeEventType.ARTICLE_COMPLETED),
-            eventAt(LocalDateTime.of(2026, 12, 1, 0, 0), PracticeEventType.ARTICLE_COMPLETED),
-        )
+    fun cellsForDays_returnsExactlySevenCellsEndingToday() {
+        val days = sevenDays(LocalDate.of(2026, 11, 30))
+        val cells = PracticeIntensity.cellsForDays(days, emptyMap(), emptyMap())
 
-        assertEquals(
-            mapOf(LocalDate.of(2026, 11, 1) to 1),
-            PracticeIntensity.completedCountsForMonth(events, YearMonth.of(2026, 11), zone),
-        )
+        assertEquals(7, cells.size)
+        assertTrue(cells.all { it.date != null })
+        assertEquals(LocalDate.of(2026, 11, 30), cells.first().date)
+        assertEquals(LocalDate.of(2026, 12, 6), cells.last().date)
     }
 
     @Test
-    fun cellsForMonth_november2026HasSixLeadingBlanks() {
-        val cells = PracticeIntensity.cellsForMonth(
-            YearMonth.of(2026, 11),
-            emptyMap(),
-            emptyMap(),
-        )
-
-        assertEquals(36, cells.size)
-        assertTrue(cells.take(6).all { it.date == null })
-        assertEquals(LocalDate.of(2026, 11, 1), cells[6].date)
-        assertEquals(LocalDate.of(2026, 11, 30), cells[35].date)
-    }
-
-    @Test
-    fun cellsForMonth_zeroPracticeHasLevelZero() {
-        val cells = PracticeIntensity.cellsForMonth(
-            YearMonth.of(2026, 11),
+    fun cellsForDays_zeroPracticeHasLevelZero() {
+        val cells = PracticeIntensity.cellsForDays(
+            sevenDays(LocalDate.of(2026, 11, 30)),
             emptyMap(),
             emptyMap(),
         )
@@ -173,31 +155,31 @@ class PracticeIntensityTest {
     }
 
     @Test
-    fun cellsForMonth_usesRecordedLevelThresholds() {
+    fun cellsForDays_usesRecordedLevelThresholds() {
         val recordedCounts = mapOf(
-            LocalDate.of(2026, 11, 1) to 10,
-            LocalDate.of(2026, 11, 2) to 11,
-            LocalDate.of(2026, 11, 3) to 31,
-            LocalDate.of(2026, 11, 4) to 20,
+            LocalDate.of(2026, 11, 30) to 10,
+            LocalDate.of(2026, 12, 1) to 11,
+            LocalDate.of(2026, 12, 2) to 31,
+            LocalDate.of(2026, 12, 3) to 20,
         )
-        val cells = PracticeIntensity.cellsForMonth(
-            YearMonth.of(2026, 11),
+        val cells = PracticeIntensity.cellsForDays(
+            sevenDays(LocalDate.of(2026, 11, 30)),
             recordedCounts,
             emptyMap(),
         )
-        val levels = cells.filter { it.date != null }.associate { it.date to it.recordedLevel }
+        val levels = cells.associate { it.date to it.recordedLevel }
 
-        assertEquals(1, levels[LocalDate.of(2026, 11, 1)])
-        assertEquals(2, levels[LocalDate.of(2026, 11, 2)])
-        assertEquals(4, levels[LocalDate.of(2026, 11, 3)])
-        assertEquals(2, levels[LocalDate.of(2026, 11, 4)])
+        assertEquals(1, levels[LocalDate.of(2026, 11, 30)])
+        assertEquals(2, levels[LocalDate.of(2026, 12, 1)])
+        assertEquals(4, levels[LocalDate.of(2026, 12, 2)])
+        assertEquals(2, levels[LocalDate.of(2026, 12, 3)])
     }
 
     @Test
-    fun cellsForMonth_keepsBothDimensionsForSameDay() {
-        val date = LocalDate.of(2026, 11, 10)
-        val cells = PracticeIntensity.cellsForMonth(
-            YearMonth.of(2026, 11),
+    fun cellsForDays_keepsBothDimensionsForSameDay() {
+        val date = LocalDate.of(2026, 12, 2)
+        val cells = PracticeIntensity.cellsForDays(
+            sevenDays(LocalDate.of(2026, 11, 30)),
             mapOf(date to 4),
             mapOf(date to 3),
         )
@@ -211,46 +193,76 @@ class PracticeIntensityTest {
     }
 
     @Test
-    fun cellsForMonth_exposesFourStates() {
-        val month = YearMonth.of(2026, 11)
-        val cells = PracticeIntensity.cellsForMonth(
-            month,
+    fun cellsForDays_exposesFourStates() {
+        val cells = PracticeIntensity.cellsForDays(
+            sevenDays(LocalDate.of(2026, 11, 30)),
             mapOf(
-                LocalDate.of(2026, 11, 1) to 11,
-                LocalDate.of(2026, 11, 3) to 2,
+                LocalDate.of(2026, 11, 30) to 11,
+                LocalDate.of(2026, 12, 2) to 2,
             ),
             mapOf(
-                LocalDate.of(2026, 11, 2) to 3,
-                LocalDate.of(2026, 11, 3) to 1,
+                LocalDate.of(2026, 12, 1) to 3,
+                LocalDate.of(2026, 12, 2) to 1,
             ),
         )
-        val byDate = cells.filter { it.date != null }.associateBy { it.date!! }
+        val byDate = cells.associateBy { it.date!! }
 
-        val recordedOnly = byDate.getValue(LocalDate.of(2026, 11, 1))
+        val recordedOnly = byDate.getValue(LocalDate.of(2026, 11, 30))
         assertEquals(PracticeHeatmapMode.RECORDED_ONLY, recordedOnly.mode)
         assertEquals(2, recordedOnly.recordedLevel)
         assertEquals(0, recordedOnly.completedLevel)
 
-        val completedOnly = byDate.getValue(LocalDate.of(2026, 11, 2))
+        val completedOnly = byDate.getValue(LocalDate.of(2026, 12, 1))
         assertEquals(PracticeHeatmapMode.COMPLETED_ONLY, completedOnly.mode)
         assertEquals(0, completedOnly.recordedLevel)
         assertEquals(2, completedOnly.completedLevel)
 
-        val mixed = byDate.getValue(LocalDate.of(2026, 11, 3))
+        val mixed = byDate.getValue(LocalDate.of(2026, 12, 2))
         assertEquals(PracticeHeatmapMode.MIXED, mixed.mode)
         assertEquals(1, mixed.recordedLevel)
         assertEquals(1, mixed.completedLevel)
 
-        val none = byDate.getValue(LocalDate.of(2026, 11, 4))
+        val none = byDate.getValue(LocalDate.of(2026, 12, 3))
         assertEquals(PracticeHeatmapMode.NONE, none.mode)
         assertEquals(0, none.recordedLevel)
         assertEquals(0, none.completedLevel)
     }
 
+    @Test
+    fun cellsForDays_spansYearBoundary() {
+        val days = sevenDays(LocalDate.of(2026, 12, 28))
+        val event = eventAt(LocalDateTime.of(2027, 1, 1, 9, 0))
+        val counts = PracticeIntensity.recordedCountsForDays(listOf(event), days, zone)
+        val cells = PracticeIntensity.cellsForDays(days, counts, emptyMap())
+
+        assertEquals(LocalDate.of(2026, 12, 28), cells.first().date)
+        assertEquals(LocalDate.of(2027, 1, 3), cells.last().date)
+        assertEquals(1, cells.single { it.date == LocalDate.of(2027, 1, 1) }.recordedCount)
+    }
+
+    @Test
+    fun countsForDays_attributesEventsAcrossDstBoundary() {
+        val newYork = ZoneId.of("America/New_York")
+        val days = sevenDays(LocalDate.of(2026, 11, 1))
+        val event = eventAt(
+            LocalDateTime.of(2026, 11, 1, 12, 0),
+            zone = newYork,
+        )
+
+        assertEquals(
+            mapOf(LocalDate.of(2026, 11, 1) to 1),
+            PracticeIntensity.recordedCountsForDays(listOf(event), days, newYork),
+        )
+    }
+
+    private fun sevenDays(start: LocalDate): List<LocalDate> =
+        (0L..6L).map { start.plusDays(it) }
+
     private fun eventAt(
         localDateTime: LocalDateTime,
         type: PracticeEventType = PracticeEventType.SEGMENT_RECORDED,
         articleId: String = "a1",
+        zone: ZoneId = this.zone,
     ): PracticeEvent = PracticeEvent(
         articleId = articleId,
         type = type,

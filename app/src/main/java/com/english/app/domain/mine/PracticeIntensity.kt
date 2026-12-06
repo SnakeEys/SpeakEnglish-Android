@@ -4,7 +4,6 @@ import com.english.app.domain.model.PracticeEvent
 import com.english.app.domain.model.PracticeEventType
 import java.time.Instant
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.ZoneId
 
 enum class PracticeHeatmapMode { NONE, RECORDED_ONLY, COMPLETED_ONLY, MIXED }
@@ -42,38 +41,27 @@ object PracticeIntensity {
         else -> PracticeHeatmapMode.NONE
     }
 
-    fun recordedCountsForMonth(
+    fun recordedCountsForDays(
         events: List<PracticeEvent>,
-        month: YearMonth,
+        days: List<LocalDate>,
         zone: ZoneId,
     ): Map<LocalDate, Int> =
-        countsForMonth(events, PracticeEventType.SEGMENT_RECORDED, month, zone)
+        countsForDays(events, PracticeEventType.SEGMENT_RECORDED, days.toSet(), zone)
 
-    fun completedCountsForMonth(
+    fun completedCountsForDays(
         events: List<PracticeEvent>,
-        month: YearMonth,
+        days: List<LocalDate>,
         zone: ZoneId,
     ): Map<LocalDate, Int> =
-        countsForMonth(events, PracticeEventType.ARTICLE_COMPLETED, month, zone)
+        countsForDays(events, PracticeEventType.ARTICLE_COMPLETED, days.toSet(), zone)
 
-    fun cellsForMonth(
-        month: YearMonth,
+    fun cellsForDays(
+        days: List<LocalDate>,
         recordedCounts: Map<LocalDate, Int>,
         completedCounts: Map<LocalDate, Int>,
     ): List<PracticeHeatmapCell> {
-        val cells = ArrayList<PracticeHeatmapCell>(42)
-        repeat(month.atDay(1).dayOfWeek.value - 1) {
-            cells += PracticeHeatmapCell(
-                date = null,
-                recordedCount = 0,
-                recordedLevel = 0,
-                completedCount = 0,
-                completedLevel = 0,
-                mode = PracticeHeatmapMode.NONE,
-            )
-        }
-        for (day in 1..month.lengthOfMonth()) {
-            val date = month.atDay(day)
+        val cells = ArrayList<PracticeHeatmapCell>(days.size)
+        for (date in days) {
             val recorded = recordedCounts[date] ?: 0
             val completed = completedCounts[date] ?: 0
             cells += PracticeHeatmapCell(
@@ -88,15 +76,15 @@ object PracticeIntensity {
         return cells
     }
 
-    private fun countsForMonth(
+    private fun countsForDays(
         events: List<PracticeEvent>,
         type: PracticeEventType,
-        month: YearMonth,
+        days: Set<LocalDate>,
         zone: ZoneId,
     ): Map<LocalDate, Int> = events.asSequence()
         .filter { it.type == type }
         .map { Instant.ofEpochMilli(it.occurredAtMs).atZone(zone).toLocalDate() }
-        .filter { YearMonth.from(it) == month }
+        .filter { it in days }
         .groupingBy { it }
         .eachCount()
 }

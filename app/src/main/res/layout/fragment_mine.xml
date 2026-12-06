@@ -88,7 +88,6 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:text="@string/mine_weekday_mon"
                             android:textAppearance="?attr/textAppearanceCaption" />
 
                         <TextView
@@ -96,7 +95,6 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:text="@string/mine_weekday_tue"
                             android:textAppearance="?attr/textAppearanceCaption" />
 
                         <TextView
@@ -104,7 +102,6 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:text="@string/mine_weekday_wed"
                             android:textAppearance="?attr/textAppearanceCaption" />
 
                         <TextView
@@ -112,7 +109,6 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:text="@string/mine_weekday_thu"
                             android:textAppearance="?attr/textAppearanceCaption" />
 
                         <TextView
@@ -120,7 +116,6 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:text="@string/mine_weekday_fri"
                             android:textAppearance="?attr/textAppearanceCaption" />
 
                         <TextView
@@ -128,7 +123,6 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:text="@string/mine_weekday_sat"
                             android:textAppearance="?attr/textAppearanceCaption" />
 
                         <TextView
@@ -136,7 +130,6 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:text="@string/mine_weekday_sun"
                             android:textAppearance="?attr/textAppearanceCaption" />
                     </LinearLayout>
 

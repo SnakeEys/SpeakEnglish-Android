@@ -3,7 +3,6 @@ package com.english.app.ui.mine
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.english.app.R
 import com.english.app.data.library.LibraryDatabase
 import com.english.app.data.library.LibraryItemStore
 import com.english.app.data.progress.articleProgressRepository
@@ -18,7 +17,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.YearMonth
+import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.ZoneId
 
 data class MineRecent(
@@ -30,7 +30,7 @@ data class MineRecent(
 data class MineUiState(
     val loaded: Boolean = false,
     val recent: MineRecent? = null,
-    val monthLabel: String = "",
+    val weekdays: List<DayOfWeek> = emptyList(),
     val heatmap: List<PracticeHeatmapCell> = emptyList(),
 )
 
@@ -48,10 +48,10 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             val zone = ZoneId.systemDefault()
-            val month = YearMonth.now(zone)
-            val start = month.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-            val end = month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant()
-                .toEpochMilli()
+            val today = LocalDate.now(zone)
+            val days = (0..6).map { today.minusDays((6 - it).toLong()) }
+            val start = days.first().atStartOfDay(zone).toInstant().toEpochMilli()
+            val end = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
             val data = withContext(Dispatchers.IO) {
                 val progress = progressRepository.latestInProgress()
                 val item = progress?.let { itemStore.findById(it.articleId) }
@@ -59,8 +59,8 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
                 Triple(progress, item, events)
             }
             val (progress, item, events) = data
-            val recordedCounts = PracticeIntensity.recordedCountsForMonth(events, month, zone)
-            val completedCounts = PracticeIntensity.completedCountsForMonth(events, month, zone)
+            val recordedCounts = PracticeIntensity.recordedCountsForDays(events, days, zone)
+            val completedCounts = PracticeIntensity.completedCountsForDays(events, days, zone)
             mutableState.value = MineUiState(
                 loaded = true,
                 recent = progress?.let {
@@ -70,12 +70,8 @@ class MineViewModel(application: Application) : AndroidViewModel(application) {
                         practicedAtMs = it.lastPracticedAtMs,
                     )
                 },
-                monthLabel = getApplication<Application>().getString(
-                    R.string.mine_month_format,
-                    month.year,
-                    month.monthValue,
-                ),
-                heatmap = PracticeIntensity.cellsForMonth(month, recordedCounts, completedCounts),
+                weekdays = days.map { it.dayOfWeek },
+                heatmap = PracticeIntensity.cellsForDays(days, recordedCounts, completedCounts),
             )
         }
     }
