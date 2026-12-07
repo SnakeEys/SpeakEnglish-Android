@@ -164,7 +164,7 @@
 |---|---|---|
 | 2.12.0 | [versions/2.12.x/2.12.0-completion-fallback.md](versions/2.12.x/2.12.0-completion-fallback.md) | `CompletionMode.SCORE_FAILED` 与 `SCORE > RECORD > SCORE_FAILED` 优先级；会话完成状态改 mode 映射且只升级不降级；`TOO_SHORT` 不标记、其余不可评原因记失败；选段列表三态；完成提示排除失败段；备份合并按优先级 |
 | 2.12.1 | [versions/2.12.x/2.12.1-acceptance-polish.md](versions/2.12.x/2.12.1-acceptance-polish.md) | 验收问题补丁：跟读/详情页常亮、回放结束不关闭单词弹窗、无本地模型不提示版本、我的页三卡顺序、跟读历史改最近 7 天 7 格；A-5 按要求忽略，A-12 部分覆盖 |
-| 2.12.2 | [versions/2.12.x/2.12.2-pronunciation-lifecycle-fixes.md](versions/2.12.x/2.12.2-pronunciation-lifecycle-fixes.md) | 评分生命周期与单词发音补丁：旋转不中断评分、真正离开取消评分并复位、`a` 强读/弱读分开展示、`answer` 英音覆盖、TTS 按 country voice 区分；A-1/A-3 未覆盖 |
+| 2.12.2 | [versions/2.12.x/2.12.2-pronunciation-lifecycle-fixes.md](versions/2.12.x/2.12.2-pronunciation-lifecycle-fixes.md) | 评分生命周期与单词发音补丁：旋转不中断评分、真正离开取消评分并复位、`a` 强读/弱读分开展示、`answer` 英音覆盖、TTS 按 country voice 区分；A-1 通过（手动验证），A-3 部分覆盖 |
 
 ## 历史章节归档
 
@@ -213,4 +213,4 @@
 | 2026-12-05 | 归档 2.12.0 | 2.12.0 完成并审计后新增 2.12.x 分组：计划移入 `versions/2.12.x/` 并追加结论；「当前进行中计划」恢复为「无」；本批 2.7.1–2.12.0 全部归档 |
 | 2026-12-05 | 归档批次拆分总表 | `docs/plan/version-split.md` 移入 `versions/version-split.md`（唯一副本），本批 2.7.1–2.12.0 的拆分索引与依赖关系随归档保留 |
 | 2026-12-06 | 归档 2.12.1 | 2.12.1 完成并审计后 2.12.x 表新增一行：计划自 `docs/plan/` 移入 `versions/2.12.x/`（唯一副本）并追加实现与审计结论；A-5 按负责人要求忽略，A-12 部分覆盖 |
-| 2026-12-07 | 归档 2.12.2 | 2.12.2 完成并审计后 2.12.x 表新增一行：计划自 `docs/plan/` 移入 `versions/2.12.x/`（唯一副本）并追加实现证据与审计结论；A-1/A-3 未覆盖（评分窗口过短、设备无可用语音输入） |
+| 2026-12-07 | 归档 2.12.2 | 2.12.2 完成并审计后 2.12.x 表新增一行：计划自 `docs/plan/` 移入 `versions/2.12.x/`（唯一副本）并追加实现证据与审计结论；A-1 负责人手动验证通过，A-3 部分覆盖（换段取消已验证；返回/完成路径未单独复现） |

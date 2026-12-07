@@ -59,4 +59,4 @@ block-beta
 | [2.11.0](archive/versions/2.11.x/2.11.0-dictionary-delivery.md) | 词典下发：debug 内置 fixture / release 按 manifest 下载（`.part` 续传、SHA-256 校验、staging 解压 + `quick_check` + 原子替换）、查词与词形回退、释义回填；真实词库授权与首版 DB 为外部前置 |
 | [2.12.0](archive/versions/2.12.x/2.12.0-completion-fallback.md) | 评分失败兜底与完成判定：`SCORE_FAILED` 与 `SCORE > RECORD > SCORE_FAILED` 优先级、会话只升级不降级、`TOO_SHORT` 保持未完成、选段三态、完成提示排除失败段、备份合并按优先级 |
 | [2.12.1](archive/versions/2.12.x/2.12.1-acceptance-polish.md) | 验收问题修复：跟读/详情页常亮、回放结束不关闭单词弹窗、无本地模型不提示版本、我的页三卡顺序、跟读历史改最近 7 天 7 格；A-5 按要求忽略，A-12 部分覆盖 |
-| [2.12.2](archive/versions/2.12.x/2.12.2-pronunciation-lifecycle-fixes.md) | 评分生命周期与单词发音补丁：旋转不中断评分、真正离开取消评分并复位、`a` 强读/弱读分开展示、`answer` 英音覆盖为 `/ɑːnsə/`、TTS 按 country voice 区分英/美；A-1/A-3 未覆盖 |
+| [2.12.2](archive/versions/2.12.x/2.12.2-pronunciation-lifecycle-fixes.md) | 评分生命周期与单词发音补丁：旋转不中断评分、真正离开取消评分并复位、`a` 强读/弱读分开展示、`answer` 英音覆盖为 `/ɑːnsə/`、TTS 按 country voice 区分英/美；A-1 通过（手动验证），A-3 部分覆盖 |
