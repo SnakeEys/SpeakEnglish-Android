@@ -129,6 +129,7 @@ class ShadowingActivity : UpNavigableActivity() {
     private var longPressArmed = false
     private var startedByLongPress = false
     private var handoffToDetail = false
+    private var explicitLeave = false
     private var resultLaunched = false
     private var renderedSegmentKey: Int? = null
 
@@ -312,6 +313,7 @@ class ShadowingActivity : UpNavigableActivity() {
 
     override fun onStart() {
         super.onStart()
+        explicitLeave = false
         requestAutoRecordPermissionIfNeeded()
     }
 
@@ -339,8 +341,16 @@ class ShadowingActivity : UpNavigableActivity() {
         wordSheet = null
         recordButton.removeCallbacks(longPressRunnable)
         applyRecordingAnimation(false)
-        // 仅「详情页 -> 跟读页」的交接场景在退出时不暂停，由详情页 onStart 重新 prepare 并续播。
-        if (!isFinishing || !handoffToDetail) viewModel.onScreenStopped()
+        when {
+            // 旋转/分屏：评分与录音都继续，重建后的 Activity 重新绑定状态。
+            isChangingConfigurations -> Unit
+            // 仅「跟读页 -> 详情页」的交接场景在退出时不暂停，由详情页 onStart 重新 prepare 并续播。
+            isFinishing && handoffToDetail -> Unit
+            // 返回/完成/显式跳转：取消评分并复位。
+            isFinishing || explicitLeave -> viewModel.onUserLeaving()
+            // 切后台：停采集/播放，评分继续，结果可落地。
+            else -> viewModel.onScreenStopped()
+        }
     }
 
     override fun onDestroy() {
@@ -358,6 +368,7 @@ class ShadowingActivity : UpNavigableActivity() {
 
     /** 设置页不可用时逐个回退，避免厂商精简设置导致崩溃。 */
     private fun openAppSettings() {
+        explicitLeave = true
         val candidates = listOf(
             Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
