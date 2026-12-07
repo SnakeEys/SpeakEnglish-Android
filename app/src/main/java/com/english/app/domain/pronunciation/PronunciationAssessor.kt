@@ -173,16 +173,6 @@ class PronunciationAssessor(
     /** 单词维度音标（弹窗/单词本）：强读 + 可选弱读；不可生成时强读为空。 */
     fun wordIpaForms(word: String, accent: Accent): WordIpaForms = resolver.display(word, accent)
 
-    /** 单词音标（旧口径，T4 切换后删除）：弱读表优先、失败回退强读。 */
-    fun wordPhones(word: String, accent: Accent): List<String> {
-        val key = word.lowercase()
-        return try {
-            WeakForms.weakFormOf(key, phoneToIndex.keys) ?: phonemes.phones(key, accent)
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
-
     private class Trimmed(val audio: FloatArray, val speechSeconds: Double)
 
     private class Reference(

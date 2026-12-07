@@ -21,6 +21,7 @@ object WordDetailSheet {
         val score: WordScoreView?,
         val ipaGb: String,
         val ipaUs: String,
+        val ipaWeak: String? = null,
         val meaning: String,
         val saved: Boolean,
         val adoptedAccent: Accent,
@@ -67,6 +68,13 @@ object WordDetailSheet {
             context.getString(R.string.pron_accent_en_us),
             content.ipaUs.ifBlank { context.getString(R.string.word_sheet_ipa_unavailable) },
         )
+        val weakView = view.findViewById<TextView>(R.id.wordSheetIpaWeak)
+        if (content.ipaWeak == null) {
+            weakView.visibility = View.GONE
+        } else {
+            weakView.visibility = View.VISIBLE
+            weakView.text = context.getString(R.string.word_sheet_ipa_weak_format, content.ipaWeak)
+        }
         view.findViewById<TextView>(R.id.wordSheetMeaning).text =
             content.meaning.ifBlank { context.getString(R.string.wordbook_meaning_unavailable) }
 

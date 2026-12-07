@@ -53,6 +53,7 @@ import com.english.app.domain.pronunciation.NormalizedOutcome
 import com.english.app.domain.pronunciation.NormalizedSentence
 import com.english.app.domain.pronunciation.SentenceNormalizer
 import com.english.app.domain.pronunciation.WavDecoder
+import com.english.app.domain.pronunciation.WordIpaForms
 import com.english.app.domain.recording.SilenceDecision
 import com.english.app.domain.recording.SilenceDetector
 import com.english.app.domain.shadowing.AutoReplayRule
@@ -343,16 +344,11 @@ class ShadowingViewModel(
         }
     }
 
-    /** 单词音标（不带斜杠）；评分有采用口音音素时优先使用，否则按需 G2P。 */
-    fun wordIpa(word: String, accent: Accent): String {
-        val scored = (mutableState.value as? ShadowingUiState.Segment)?.scoring
-        if (scored is ScoringUi.Scored && scored.value.accents.used == accent) {
-            val view = scored.value.words.firstOrNull { it.word.equals(word, ignoreCase = true) }
-            if (view != null && view.phones.isNotEmpty()) {
-                return view.phones.joinToString("") { it.phone }
-            }
-        }
-        return models.assessor()?.wordPhones(word, accent).orEmpty().joinToString("")
+    /** 单词维度音标（弹窗/单词本）：强读 + 可选弱读；模型未就绪返回 null。 */
+    fun wordIpaForms(word: String, accent: Accent): WordIpaForms? {
+        val forms = models.assessor()?.wordIpaForms(word, accent) ?: return null
+        Log.i(TAG, "ipa word=$word accent=${accent.key} source=${forms.source} weak=${forms.weak != null}")
+        return forms
     }
 
     fun isWordSaved(word: String): Boolean = savedWords.isSaved(word)
@@ -375,8 +371,8 @@ class ShadowingViewModel(
         savedWords.save(
             SavedWord(
                 word = word.lowercase(),
-                ipaGb = wordIpa(word, Accent.EnGb),
-                ipaUs = wordIpa(word, Accent.EnUs),
+                ipaGb = wordIpaForms(word, Accent.EnGb)?.strong.orEmpty().joinToString(""),
+                ipaUs = wordIpaForms(word, Accent.EnUs)?.strong.orEmpty().joinToString(""),
                 meaning = "",
                 sourceArticleId = remoteItemId,
                 createdAtMs = System.currentTimeMillis(),

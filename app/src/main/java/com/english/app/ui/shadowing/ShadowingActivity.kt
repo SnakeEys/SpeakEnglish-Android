@@ -760,8 +760,12 @@ class ShadowingActivity : UpNavigableActivity() {
 
     private fun showWordDetail(word: String, scored: WordScoreView?, accent: Accent) {
         wordSheet?.dismiss()
-        val ipaGb = ipaDisplay(viewModel.wordIpa(word, Accent.EnGb))
-        val ipaUs = ipaDisplay(viewModel.wordIpa(word, Accent.EnUs))
+        val formsGb = viewModel.wordIpaForms(word, Accent.EnGb)
+        val formsUs = viewModel.wordIpaForms(word, Accent.EnUs)
+        val ipaGb = ipaDisplay(formsGb?.strong.orEmpty().joinToString(""))
+        val ipaUs = ipaDisplay(formsUs?.strong.orEmpty().joinToString(""))
+        // 弱读与口音无关（WeakForms 单表），取任一口音结果。
+        val ipaWeak = formsGb?.weak?.joinToString("")?.let { ipaDisplay(it) }
         lifecycleScope.launch {
             val outcome = viewModel.lookupMeaning(word)
             val state = viewModel.dictionaryState.value
@@ -777,6 +781,7 @@ class ShadowingActivity : UpNavigableActivity() {
                 score = scored,
                 ipaGb = ipaGb,
                 ipaUs = ipaUs,
+                ipaWeak = ipaWeak,
                 meaning = meaning,
                 saved = viewModel.isWordSaved(word),
                 adoptedAccent = accent,
