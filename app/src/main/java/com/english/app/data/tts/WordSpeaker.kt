@@ -45,35 +45,66 @@ class WordSpeaker(
         val engine = tts ?: return false
         if (!ready) return false
         return try {
-            engine.isLanguageAvailable(localeOf(accent)) >= TextToSpeech.LANG_AVAILABLE
+            selectCountryVoice(engine, accent) != null
         } catch (e: Exception) {
             false
         }
     }
 
-    /** 播放单词读音；TTS 不可用时自动走 eSpeak 回退。 */
+    /** 播放单词读音；无对应 country voice 时回退 eSpeak（同样按口音区分 voice）。 */
     fun speak(word: String, accent: Accent) {
         val engine = tts
-        if (engine != null && isLanguageAvailable(accent)) {
-            engine.setLanguage(localeOf(accent))
-            engine.setOnUtteranceProgressListener(
-                object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) = Unit
-                    override fun onDone(utteranceId: String?) = Unit
-                    override fun onError(utteranceId: String?) {
-                        speakWithEspeak(word, accent)
-                    }
-                },
-            )
-            val result = engine.speak(
-                word,
-                TextToSpeech.QUEUE_FLUSH,
-                null,
-                "word-${System.currentTimeMillis()}",
-            )
-            if (result == TextToSpeech.SUCCESS) return
+        if (engine != null) {
+            val voice = if (ready) {
+                try {
+                    selectCountryVoice(engine, accent)
+                } catch (e: Exception) {
+                    null
+                }
+            } else {
+                null
+            }
+            if (voice != null) {
+                Log.i(TAG, "tts voice=${voice.name} locale=${voice.locale} word=$word")
+                engine.setOnUtteranceProgressListener(
+                    object : UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) = Unit
+                        override fun onDone(utteranceId: String?) = Unit
+                        override fun onError(utteranceId: String?) {
+                            speakWithEspeak(word, accent)
+                        }
+                    },
+                )
+                val result = engine.speak(
+                    word,
+                    TextToSpeech.QUEUE_FLUSH,
+                    null,
+                    "word-${System.currentTimeMillis()}",
+                )
+                if (result == TextToSpeech.SUCCESS) return
+            }
         }
+        Log.i(TAG, "tts 不可用回退 eSpeak: word=$word accent=${accent.key}")
         speakWithEspeak(word, accent)
+    }
+
+    /** 选定指定 country 的 voice；无法精确匹配返回 null，不静默共用其它口音 voice。 */
+    private fun selectCountryVoice(engine: TextToSpeech, accent: Accent): android.speech.tts.Voice? {
+        val locale = localeOf(accent)
+        val match = engine.voices.orEmpty()
+            .filter {
+                it.locale.language == locale.language &&
+                    it.locale.country == locale.country &&
+                    !it.isNetworkConnectionRequired
+            }
+            .minByOrNull { it.name }
+        val applied = if (match != null) {
+            engine.setVoice(match) == TextToSpeech.SUCCESS
+        } else {
+            engine.setLanguage(locale) >= TextToSpeech.LANG_COUNTRY_AVAILABLE
+        }
+        val voice = engine.voice
+        return if (applied && voice != null) voice else null
     }
 
     private fun speakWithEspeak(word: String, accent: Accent) {
