@@ -6,8 +6,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.english.app.R
+import com.english.app.data.pronunciation.PronunciationProvider
 import com.english.app.data.wordbook.savedWordRepository
 import com.english.app.domain.model.SavedWord
+import com.english.app.domain.pronunciation.Accent
+import com.english.app.domain.pronunciation.PronunciationAssessor
 import com.english.app.ui.common.UpNavigableActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -17,6 +20,7 @@ import kotlinx.coroutines.withContext
 class WordBookActivity : UpNavigableActivity() {
 
     private val repository by lazy { savedWordRepository(applicationContext) }
+    private val models by lazy { PronunciationProvider.models(applicationContext) }
     private val adapter by lazy { SavedWordAdapter { delete(it) } }
 
     private lateinit var list: RecyclerView
@@ -40,12 +44,26 @@ class WordBookActivity : UpNavigableActivity() {
 
     private fun reload() {
         lifecycleScope.launch {
-            val words = withContext(Dispatchers.IO) { repository.loadAll() }
+            val words = withContext(Dispatchers.IO) {
+                val stored = repository.loadAll()
+                val assessor = models.assessor()
+                if (assessor == null) {
+                    stored
+                } else {
+                    stored.map { it.withFreshIpa(assessor) }
+                }
+            }
             adapter.submit(words)
             empty.visibility = if (words.isEmpty()) View.VISIBLE else View.GONE
             list.visibility = if (words.isEmpty()) View.GONE else View.VISIBLE
         }
     }
+
+    /** 读取口径：模型就绪时用当前 resolver 生成音标，失败回退收藏时的快照。 */
+    private fun SavedWord.withFreshIpa(assessor: PronunciationAssessor): SavedWord = copy(
+        ipaGb = assessor.wordIpaForms(word, Accent.EnGb).strong.joinToString("").ifBlank { ipaGb },
+        ipaUs = assessor.wordIpaForms(word, Accent.EnUs).strong.joinToString("").ifBlank { ipaUs },
+    )
 
     private fun delete(word: SavedWord) {
         lifecycleScope.launch {
