@@ -53,6 +53,7 @@ import com.english.app.domain.pronunciation.NormalizedOutcome
 import com.english.app.domain.pronunciation.NormalizedSentence
 import com.english.app.domain.pronunciation.SentenceNormalizer
 import com.english.app.domain.pronunciation.WavDecoder
+import com.english.app.domain.pronunciation.WordIpaForms
 import com.english.app.domain.recording.SilenceDecision
 import com.english.app.domain.recording.SilenceDetector
 import com.english.app.domain.shadowing.AutoReplayRule
@@ -222,6 +223,17 @@ class ShadowingViewModel(
         viewModelScope.launch {
             downloadManager.state.collect { if (it is ModelDownloadState.Completed) models.prepare() }
         }
+        // 兜底：任何路径留下「Scoring 但无活动任务」都在 1s 内复位，避免永久卡在评分中。
+        viewModelScope.launch {
+            while (true) {
+                delay(SCORING_WATCHDOG_INTERVAL_MS)
+                val segment = mutableState.value as? ShadowingUiState.Segment ?: continue
+                if (segment.scoring == ScoringUi.Scoring && scoringJob?.isActive != true) {
+                    Log.w(TAG, "watchdog: Scoring 状态无活动任务，复位 Idle segment=${segment.index}")
+                    updateSegment { it.copy(scoring = ScoringUi.Idle) }
+                }
+            }
+        }
     }
 
     fun reload() {
@@ -233,11 +245,8 @@ class ShadowingViewModel(
         if (current.stage != ShadowingStage.AWAITING && current.stage != ShadowingStage.RECORDED) {
             return
         }
-        player.pause()
-        segmentJob?.cancel()
-        replayJob?.cancel()
-        scoringJob?.cancel()
-        scoringJob = null
+        stopPlaybackAndTimers()
+        cancelScoring()
         deleteRecording()
         autoReplayedKey = null
 
@@ -335,16 +344,11 @@ class ShadowingViewModel(
         }
     }
 
-    /** 单词音标（不带斜杠）；评分有采用口音音素时优先使用，否则按需 G2P。 */
-    fun wordIpa(word: String, accent: Accent): String {
-        val scored = (mutableState.value as? ShadowingUiState.Segment)?.scoring
-        if (scored is ScoringUi.Scored && scored.value.accents.used == accent) {
-            val view = scored.value.words.firstOrNull { it.word.equals(word, ignoreCase = true) }
-            if (view != null && view.phones.isNotEmpty()) {
-                return view.phones.joinToString("") { it.phone }
-            }
-        }
-        return models.assessor()?.wordPhones(word, accent).orEmpty().joinToString("")
+    /** 单词维度音标（弹窗/单词本）：强读 + 可选弱读；模型未就绪返回 null。 */
+    fun wordIpaForms(word: String, accent: Accent): WordIpaForms? {
+        val forms = models.assessor()?.wordIpaForms(word, accent) ?: return null
+        Log.i(TAG, "ipa word=$word accent=${accent.key} source=${forms.source} weak=${forms.weak != null}")
+        return forms
     }
 
     fun isWordSaved(word: String): Boolean = savedWords.isSaved(word)
@@ -367,8 +371,8 @@ class ShadowingViewModel(
         savedWords.save(
             SavedWord(
                 word = word.lowercase(),
-                ipaGb = wordIpa(word, Accent.EnGb),
-                ipaUs = wordIpa(word, Accent.EnUs),
+                ipaGb = wordIpaForms(word, Accent.EnGb)?.strong.orEmpty().joinToString(""),
+                ipaUs = wordIpaForms(word, Accent.EnUs)?.strong.orEmpty().joinToString(""),
                 meaning = "",
                 sourceArticleId = remoteItemId,
                 createdAtMs = System.currentTimeMillis(),
@@ -478,7 +482,7 @@ class ShadowingViewModel(
         if (mutableState.value !is ShadowingUiState.Segment) return
         if (index !in segments.indices) return
         if (index == currentIndex) return
-        cancelRecordingAndPlayback()
+        cancelSegmentWork()
         pendingResumeMs = null
         currentIndex = index
         sessionRecorder.savePosition(index, segments[index].startMs)
@@ -489,7 +493,7 @@ class ShadowingViewModel(
         val current = mutableState.value as? ShadowingUiState.Segment ?: return
         if (current.stage == ShadowingStage.ALL_DONE) return
         if (!ShadowingNavigation.canGoPrevious(current.index)) return
-        cancelRecordingAndPlayback()
+        cancelSegmentWork()
         currentIndex = ShadowingNavigation.previousIndex(currentIndex)
         sessionRecorder.savePosition(currentIndex, 0L)
         startSegment()
@@ -514,7 +518,7 @@ class ShadowingViewModel(
             }
             return
         }
-        cancelRecordingAndPlayback()
+        cancelSegmentWork()
         currentIndex += 1
         sessionRecorder.savePosition(currentIndex, segments[currentIndex].startMs)
         startSegment()
@@ -538,7 +542,7 @@ class ShadowingViewModel(
     private fun completeArticle() {
         if (completionJob?.isActive == true) return
         mutableFinishPrompt.value = null
-        cancelRecordingAndPlayback()
+        cancelSegmentWork()
         updateSegment { it.copy(stage = ShadowingStage.ALL_DONE, errorTextRes = null) }
         val lastIndex = currentIndex
         completionJob = viewModelScope.launch {
@@ -552,28 +556,69 @@ class ShadowingViewModel(
         }
     }
 
-    private fun cancelRecordingAndPlayback() {
+    /** 停播放与采集相关定时器；不动评分与录音文件。 */
+    private fun stopPlaybackAndTimers() {
         segmentJob?.cancel()
         segmentJob = null
         replayJob?.cancel()
         replayJob = null
         recordTimeoutJob?.cancel()
         recordTimeoutJob = null
-        scoringJob?.cancel()
-        scoringJob = null
-        precheckJob?.cancel()
-        precheckJob = null
         recordLevelJob?.cancel()
         recordLevelJob = null
         pendingAutoRecord = false
         player.pause()
+    }
+
+    /** 停采集：含取消录音与删除录音文件、取消预检查。 */
+    private fun stopCaptureAndPlayback() {
+        stopPlaybackAndTimers()
+        precheckJob?.cancel()
+        precheckJob = null
         voiceRecorder.cancel()
         deleteRecording()
     }
 
+    /** 换句/完成/真正离开的全停语义。 */
+    private fun cancelSegmentWork() {
+        stopCaptureAndPlayback()
+        cancelScoring()
+    }
+
+    /** 取消在途评分并复位 ScoringUi；无在途任务时无操作。 */
+    private fun cancelScoring() {
+        val job = scoringJob ?: return
+        scoringJob = null
+        job.cancel()
+        val current = mutableState.value as? ShadowingUiState.Segment ?: return
+        if (current.scoring == ScoringUi.Scoring) {
+            updateSegment { it.copy(scoring = ScoringUi.Idle) }
+        }
+        Log.i(TAG, "scoring canceled segment=${current.index}")
+    }
+
     fun onScreenStopped() {
         val positionMs = player.currentPositionMs()
-        cancelRecordingAndPlayback()
+        stopPlaybackAndTimers()
+        if (currentStage() != ShadowingStage.ALL_DONE) {
+            sessionRecorder.savePosition(currentIndex, positionMs)
+        }
+        when (currentStage()) {
+            ShadowingStage.RECORDING -> {
+                voiceRecorder.cancel()
+                deleteRecording()
+                updateSegment { it.copy(stage = ShadowingStage.AWAITING, errorTextRes = null) }
+            }
+            ShadowingStage.DEMO_PLAYING, ShadowingStage.REPLAYING ->
+                updateSegment { it.copy(stage = ShadowingStage.AWAITING, errorTextRes = null) }
+            else -> Unit // AWAITING / RECORDED / ALL_DONE 保持
+        }
+    }
+
+    /** 真正离开（finishing/显式跳转）：全停 + 取消评分 + 复位，不留在途/旧结果。 */
+    fun onUserLeaving() {
+        val positionMs = player.currentPositionMs()
+        cancelSegmentWork()
         if (currentStage() != ShadowingStage.ALL_DONE) {
             sessionRecorder.savePosition(currentIndex, positionMs)
         }
@@ -588,14 +633,7 @@ class ShadowingViewModel(
     }
 
     override fun onCleared() {
-        segmentJob?.cancel()
-        replayJob?.cancel()
-        recordTimeoutJob?.cancel()
-        scoringJob?.cancel()
-        precheckJob?.cancel()
-        recordLevelJob?.cancel()
-        voiceRecorder.cancel()
-        deleteRecording()
+        cancelSegmentWork()
         super.onCleared()
     }
 
@@ -752,12 +790,15 @@ class ShadowingViewModel(
         val text = segments.getOrNull(index)?.text ?: return
         updateSegment { it.copy(scoring = ScoringUi.Scoring) }
         scoringJob = viewModelScope.launch {
-            val started = SystemClock.elapsedRealtime()
-            val outcome = withContext(Dispatchers.Default) { assess(recording, text) }
-            applyOutcome(index, recording, outcome)
-            // 性能门槛证据（B-20/B-11）：单句评分耗时，含解码与两个口音的对齐。
-            Log.i(TAG, "score segment=$index took=${SystemClock.elapsedRealtime() - started}ms")
-            scoringJob = null
+            try {
+                val started = SystemClock.elapsedRealtime()
+                val outcome = withContext(Dispatchers.Default) { assess(recording, text) }
+                applyOutcome(index, recording, outcome)
+                // 性能门槛证据（B-20/B-11）：单句评分耗时，含解码与两个口音的对齐。
+                Log.i(TAG, "score segment=$index took=${SystemClock.elapsedRealtime() - started}ms")
+            } finally {
+                scoringJob = null
+            }
         }
     }
 
@@ -988,5 +1029,6 @@ class ShadowingViewModel(
         const val PREPARE_TIMEOUT_MS = 5_000L
         const val REMOTE_PREPARE_TIMEOUT_MS = 20_000L
         const val COMPLETION_TIMEOUT_PADDING_MS = 5_000L
+        const val SCORING_WATCHDOG_INTERVAL_MS = 1_000L
     }
 }

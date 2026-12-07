@@ -258,6 +258,7 @@
     <string name="word_sheet_score_format">词分 %1$d · %2$s</string>
     <string name="word_sheet_ipa_unavailable">无音标数据</string>
     <string name="word_sheet_ipa_format">%1$s %2$s</string>
+    <string name="word_sheet_ipa_weak_format">句中弱读 %1$s</string>
     <string name="word_sheet_legend_format">按%1$s评分；音素颜色：正确 / 接近 / 偏差</string>
     <string name="word_sheet_speak_gb">英音发音</string>
     <string name="word_sheet_speak_us">美音发音</string>
