@@ -42,6 +42,9 @@ class PronunciationAssessor(
     var lastLogPost: Array<FloatArray>? = null
         private set
 
+    /** 发音口径唯一入口：评分参考与单词展示共用同一套 vocab 校验。 */
+    private val resolver = WordPhonesResolver(phonemes, phoneToIndex.keys)
+
     fun assessWordBoth(audio: FloatArray, word: String): WordResult {
         val key = word.lowercase().trim()
         val enGb = safeAssessWord(audio, key, Accent.EnGb)
@@ -58,16 +61,12 @@ class PronunciationAssessor(
         val words = scoring.tokens.map { it.display }
         val displaySpans = scoring.tokens.map { it.spanStart until it.spanEnd }
         val fetchFailures = HashMap<Accent, String>()
-        val vocab = phoneToIndex.keys
         val spellings = Accent.entries.associateWith { accent ->
             scoring.tokens.map { token ->
                 try {
                     val plainWord = token.spoken == token.display.lowercase()
                     token.spoken.split(WHITESPACE).filter { it.isNotEmpty() }
-                        .flatMap { word ->
-                            val weak = if (plainWord) WeakForms.weakFormOf(word, vocab) else null
-                            weak ?: phonemes.phones(word, accent)
-                        }
+                        .flatMap { word -> resolver.reference(word, plainWord, accent) }
                 } catch (e: Exception) {
                     fetchFailures.putIfAbsent(accent, reasonOf(e))
                     null
@@ -144,7 +143,6 @@ class PronunciationAssessor(
         if (scoring.tokens.isEmpty()) {
             return SentencePrecheck(0, 0, InvalidReason.UNSUPPORTED_TEXT)
         }
-        val vocab = phoneToIndex.keys
         var scoreable = 0
         var failed = 0
         var firstFailure: InvalidReason? = null
@@ -152,10 +150,7 @@ class PronunciationAssessor(
             val plainWord = token.spoken == token.display.lowercase()
             val phones = try {
                 val sequence = token.spoken.split(WHITESPACE).filter { it.isNotEmpty() }
-                    .flatMap { word ->
-                        val weak = if (plainWord) WeakForms.weakFormOf(word, vocab) else null
-                        weak ?: phonemes.phones(word, Accent.EnGb)
-                    }
+                    .flatMap { word -> resolver.reference(word, plainWord, Accent.EnGb) }
                 if (sequence.isEmpty()) throw IllegalStateException("空音素序列")
                 sequence
             } catch (e: Exception) {
@@ -175,7 +170,10 @@ class PronunciationAssessor(
     /** 启动自检：固定词/数字/邮箱必须都能生成 vocab 内的音素序列。 */
     fun selfCheck(): Boolean = SELF_CHECK_SAMPLES.all { sample -> precheck(sample).ok }
 
-    /** 单词音标（弱读表优先、失败回退强读）；不可生成时返回空列表。 */
+    /** 单词维度音标（弹窗/单词本）：强读 + 可选弱读；不可生成时强读为空。 */
+    fun wordIpaForms(word: String, accent: Accent): WordIpaForms = resolver.display(word, accent)
+
+    /** 单词音标（旧口径，T4 切换后删除）：弱读表优先、失败回退强读。 */
     fun wordPhones(word: String, accent: Accent): List<String> {
         val key = word.lowercase()
         return try {
