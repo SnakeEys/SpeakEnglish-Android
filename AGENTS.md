@@ -2,6 +2,8 @@
 
 **SpeakEnglish**（`com.english.app`）：英语听力与口语练习 Android 应用。单模块、原生 View 体系（AppCompat + Material 2）、Kotlin 开发。
 
+本仓库是多仓库项目中的 Android 子仓库，位于总仓库 `SpeakEnglish` 的 `SpeakEnglish-Android/` 目录下；跨仓库规则见总仓库的 `AGENTS.md` 与 `docs/cross-repo-process.md`。
+
 本文件只放**项目级约束与文档索引**。开发流程、编码规则、命令与质量门槛由 `docs/` 下的规范承载，不在本文件重复。
 
 ## 工作方式
