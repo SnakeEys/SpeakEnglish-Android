@@ -97,7 +97,7 @@
 
 ## 文档同步
 
-录音权限与错误类型、评分字段语义、Provider 接口签名变更后，必须同步更新本文档与 [review-checklist.md](../../review-checklist.md) 中的可解释性检查项。规则见 [doc-update-policy.md](../../doc-update-policy.md)。
+录音权限与错误类型、评分字段语义、Provider 接口签名变更后，必须同步更新本文档与 [review-checklist.md](../../review-checklist.md) 中的可解释性检查项。规则见 [doc-update-policy.md](../../../../docs/doc-update-policy.md)。
 
 ## 变更记录
 

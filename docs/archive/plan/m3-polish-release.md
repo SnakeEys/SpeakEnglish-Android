@@ -62,7 +62,7 @@
 
 ## 文档同步
 
-版本策略、签名流程、发布检查单、`keepRules` 约定变化后，必须同步更新本文档与 [review-checklist.md](../../review-checklist.md)。规则见 [doc-update-policy.md](../../doc-update-policy.md)。
+版本策略、签名流程、发布检查单、`keepRules` 约定变化后，必须同步更新本文档与 [review-checklist.md](../../review-checklist.md)。规则见 [doc-update-policy.md](../../../../docs/doc-update-policy.md)。
 
 ## 变更记录
 

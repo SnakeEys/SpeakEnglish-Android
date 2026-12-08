@@ -183,7 +183,7 @@ sealed interface PlayerError {
 
 ## 文档同步
 
-本阶段完成或调整以下内容后，必须同步更新文档（规则见 [doc-update-policy.md](../../doc-update-policy.md)）：课程 JSON schema、播放器接口、`strings.xml` 命名约定、构建命令变更。
+本阶段完成或调整以下内容后，必须同步更新文档（规则见 [doc-update-policy.md](../../../../docs/doc-update-policy.md)）：课程 JSON schema、播放器接口、`strings.xml` 命名约定、构建命令变更。
 
 ## 变更记录
 

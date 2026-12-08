@@ -86,7 +86,7 @@
 
 ## 文档同步
 
-课程 schema（`explanation`）、导航约定、字号层级变化后，必须同步更新本文档、[m1-listening-core.md](../../archive/plan/m1-listening-core.md)（只追加修正行）、[roadmap.md](../../roadmap.md)、[visual-audit.md](../versions/1.1.0/visual-audit.md)。规则见 [doc-update-policy.md](../../doc-update-policy.md)。
+课程 schema（`explanation`）、导航约定、字号层级变化后，必须同步更新本文档、[m1-listening-core.md](../../archive/plan/m1-listening-core.md)（只追加修正行）、[roadmap.md](../../roadmap.md)、[visual-audit.md](../versions/1.1.0/visual-audit.md)。规则见 [doc-update-policy.md](../../../../docs/doc-update-policy.md)。
 
 ## 变更记录
 

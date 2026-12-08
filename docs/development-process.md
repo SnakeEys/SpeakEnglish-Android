@@ -4,8 +4,8 @@
 
 `:app` 单模块内的所有功能开发、修复与重构。
 
-- 上游：[requirement-review-spec.md](requirement-review-spec.md) 评审需求并产出版本计划文档，开发按该计划执行。
-- 下游：[audit-spec.md](audit-spec.md) 在版本完成后审计执行情况与证据。
+- 上游：[requirement-review-spec.md](../../docs/requirement-review-spec.md) 评审需求并产出版本计划文档，开发按该计划执行。
+- 下游：[audit-spec.md](../../docs/audit-spec.md) 在版本完成后审计执行情况与证据。
 - 本文只描述「计划已产出之后怎么干活」；版本状态见 [roadmap.md](roadmap.md)，上架前检查见 [release-checklist.md](release-checklist.md)（仅发布前读取）。
 
 ## 流程总览
@@ -65,11 +65,11 @@ flowchart TD
 - 合入前确认：Boundaries 之外无顺手改动；计划中的任务与提交一一对应。
 - 合入方式：`git merge --no-ff` 回 `master`，保留版本分支的合并点与本地分支（除非用户明确要求删除）。
 - 补丁版本合入前再核对一次版本类型：只含优化与缺陷修复，未命中流程变更判据；不符则改判小版本或回退。
-- 文档：按 [doc-update-policy.md](doc-update-policy.md) 的建议同步（建议性，非逐条强制）。
+- 文档：按 [doc-update-policy.md](../../docs/doc-update-policy.md) 的建议同步（建议性，非逐条强制）。
 
 ## 6. 版本完成与归档
 
-- 按 [audit-spec.md](audit-spec.md) 逐项审计；审计不通过不得归档。
+- 按 [audit-spec.md](../../docs/audit-spec.md) 逐项审计；审计不通过不得归档。
 - 计划文档移入 `docs/archive/versions/<version>/`（唯一副本），并在 [archive/README.md](archive/README.md) 加索引行。
 - 更新 [roadmap.md](roadmap.md)：版本状态、当前版本、路线图。
 - 未纳入本版的需求不并入当前版本；需要继续做就走下一次需求评审。

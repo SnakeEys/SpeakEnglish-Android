@@ -110,7 +110,7 @@ java.lang.NoClassDefFoundError: Failed resolution of: Lkotlin/collections/h;
 
 ## 文档同步
 
-版本号、签名、设备证据、性能数值、降级结论变化后，必须同步更新本文档、[release-checklist.md](../../release-checklist.md)、[visual-audit.md](../versions/1.1.0/visual-audit.md)、[performance-baseline.md](../versions/1.1.0/performance-baseline.md)、[degradation-paths.md](../versions/1.1.0/degradation-paths.md)、[roadmap.md](../../roadmap.md)、README。规则见 [doc-update-policy.md](../../doc-update-policy.md)。
+版本号、签名、设备证据、性能数值、降级结论变化后，必须同步更新本文档、[release-checklist.md](../../release-checklist.md)、[visual-audit.md](../versions/1.1.0/visual-audit.md)、[performance-baseline.md](../versions/1.1.0/performance-baseline.md)、[degradation-paths.md](../versions/1.1.0/degradation-paths.md)、[roadmap.md](../../roadmap.md)、README。规则见 [doc-update-policy.md](../../../../docs/doc-update-policy.md)。
 
 ## 变更记录
 

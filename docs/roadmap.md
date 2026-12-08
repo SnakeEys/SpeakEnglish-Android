@@ -14,7 +14,7 @@
 ## 当前版本
 
 - 最新完成：`2.12.2 (21202)` — 评分生命周期与单词发音补丁：旋转不中断评分、真正离开取消评分、`a` 强读/弱读分开展示、`answer` 英音覆盖、TTS 按 country voice 区分。
-- 下一版本：暂无；新需求先按 [requirement-review-spec.md](requirement-review-spec.md) 评审并产出计划文档。
+- 下一版本：暂无；新需求先按 [requirement-review-spec.md](../../docs/requirement-review-spec.md) 评审并产出计划文档。
 
 ## 版本路线图
 

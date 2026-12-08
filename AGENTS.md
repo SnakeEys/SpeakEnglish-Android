@@ -12,14 +12,15 @@
 
 | 阶段 | 依据文档 |
 |---|---|
-| 需求评审、版本类型判定、产出版本计划 | [docs/requirement-review-spec.md](docs/requirement-review-spec.md) |
+| 需求评审、版本类型判定、产出版本计划 | [docs/requirement-review-spec.md](../docs/requirement-review-spec.md) |
 | 分支、实现、自检命令、合入主干 | [docs/development-process.md](docs/development-process.md) |
-| 版本完成后的审计与归档 | [docs/audit-spec.md](docs/audit-spec.md) |
+| 版本完成后的审计与归档 | [docs/audit-spec.md](../docs/audit-spec.md) |
 | 当前版本状态与版本路线图 | [docs/roadmap.md](docs/roadmap.md) |
 | APK 上架前检查（仅对外发布前读取） | [docs/release-checklist.md](docs/release-checklist.md) |
-| 文档职责与更新建议 | [docs/doc-update-policy.md](docs/doc-update-policy.md) |
+| 文档职责与更新建议 | [docs/doc-update-policy.md](../docs/doc-update-policy.md) |
 
 - 没有评审通过的计划文档（`docs/plan/`）不开工；计划结构、编码规则、命令与判定全部以 `docs/` 为准。
+- 需求评审、审计、文档政策、提交规范属于跨平台公共规范，权威副本在总仓库 `../docs/`；本仓库只保留命令、发布检查单与版本明细。
 - `docs/archive/` 为只读归档，不参与常规流程。
 - 本文件与 `docs/` 冲突时，以 `docs/` 为准。
 
