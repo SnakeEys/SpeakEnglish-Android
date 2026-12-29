@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108" role="img" aria-labelledby="title desc">
+  <title id="title">SpeakEnglish App Icon</title>
+  <desc id="desc">SpeakEnglish 应用图标：蓝绿渐变背景上的白色语音气泡，气泡内为声波负形。</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2479b9"/>
+      <stop offset=".52" stop-color="#1b6ca8"/>
+      <stop offset="1" stop-color="#0f4a75"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="86" cy="96" r="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2f6f5e" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#2f6f5e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shine" cx="22" cy="16" r="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="108" height="108" fill="url(#bg)"/>
+  <rect width="108" height="108" fill="url(#glow)"/>
+  <rect width="108" height="108" fill="url(#shine)"/>
+  <path transform="translate(54 54) scale(0.66666667) translate(-54 -54)" fill="#fff" fill-rule="evenodd" d="M38 29H70A13 13 0 0 1 83 42V59A13 13 0 0 1 70 72H54L39 83V72H38A13 13 0 0 1 25 59V42A13 13 0 0 1 38 29ZM35.25 48.25A2.75 2.75 0 0 1 40.75 48.25V52.75A2.75 2.75 0 0 1 35.25 52.75ZM43.25 42.25A2.75 2.75 0 0 1 48.75 42.25V58.75A2.75 2.75 0 0 1 43.25 58.75ZM51.25 36.75A2.75 2.75 0 0 1 56.75 36.75V64.25A2.75 2.75 0 0 1 51.25 64.25ZM59.25 42.25A2.75 2.75 0 0 1 64.75 42.25V58.75A2.75 2.75 0 0 1 59.25 58.75ZM67.25 48.25A2.75 2.75 0 0 1 72.75 48.25V52.75A2.75 2.75 0 0 1 67.25 52.75Z"/>
+</svg>
