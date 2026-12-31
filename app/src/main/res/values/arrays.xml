@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="follow_entry_options">
+        <item>@string/follow_entry_intensive</item>
+        <item>@string/follow_entry_streaming</item>
+    </string-array>
+</resources>

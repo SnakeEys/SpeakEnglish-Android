@@ -302,6 +302,15 @@
     <string name="pron_no_speech">未检测到语音，请靠近麦克风再试一次</string>
     <string name="pron_experimental_note">标准音匹配度 · 实验性阈值未校准</string>
 
+    <!-- 跟读入口选择 -->
+    <string name="follow_entry_title">选择跟读方式</string>
+    <string name="follow_entry_intensive">精听跟读</string>
+    <string name="follow_entry_streaming">影子跟读（耳机）</string>
+    <string name="follow_entry_remember">记住我的选择</string>
+    <string name="follow_entry_confirm">确定</string>
+    <string name="follow_entry_need_headphone_title">需要耳机</string>
+    <string name="follow_entry_need_headphone_message">请佩戴耳机使用影子跟读</string>
+
     <!-- 影子跟读（耳机流式） -->
     <string name="streaming_title">影子跟读</string>
     <string name="streaming_progress_format">第 %1$d / %2$d 段</string>

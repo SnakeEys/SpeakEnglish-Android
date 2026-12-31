@@ -16,6 +16,8 @@ import com.english.app.data.player.AudioPlayerProvider
 import com.english.app.data.player.PlaybackStatus
 import com.english.app.data.player.PlayerError
 import com.english.app.data.progress.articleProgressRepository
+import com.english.app.data.settings.FollowEntryMode
+import com.english.app.data.settings.PronSettings
 import com.english.app.data.shadowing.LrcLine
 import com.english.app.domain.detail.LrcHighlighter
 import com.english.app.domain.library.LibraryTitle
@@ -67,6 +69,7 @@ class ArticleDetailViewModel(
     private val progressRepository = articleProgressRepository(application)
     private val player: AudioPlayer = AudioPlayerProvider.get(application)
     private val throttle = OperationThrottle()
+    private val pronSettings = PronSettings.create(application)
 
     private val mutableState = MutableStateFlow<ArticleDetailUiState>(ArticleDetailUiState.Loading)
     val state: StateFlow<ArticleDetailUiState> = mutableState.asStateFlow()
@@ -217,6 +220,13 @@ class ArticleDetailViewModel(
                 }
             }
         }
+    }
+
+    val followEntryMode: FollowEntryMode
+        get() = pronSettings.followEntryMode
+
+    fun rememberFollowEntryMode(mode: FollowEntryMode) {
+        pronSettings.setFollowEntryMode(mode)
     }
 
     fun followIntent(): Intent? {
