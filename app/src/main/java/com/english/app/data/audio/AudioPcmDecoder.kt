@@ -3,7 +3,6 @@ package com.english.app.data.audio
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
-import com.english.app.domain.pronunciation.PolyphaseResampler
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -107,10 +106,7 @@ object AudioPcmDecoder {
                 }
             }
 
-            val resampled = PolyphaseResampler.resample(mono, inputRate, TARGET_RATE)
-            return ShortArray(resampled.size) { i ->
-                resampled[i].roundToInt().coerceIn(-32767, 32767).toShort()
-            }
+            return resample(mono, inputRate, TARGET_RATE)
         } catch (e: Exception) {
             throw IllegalStateException("decode failed: $path", e)
         } finally {
@@ -124,6 +120,36 @@ object AudioPcmDecoder {
             }
             extractor.release()
         }
+    }
+
+    /** 线性插值/盒式平均快速重采样；避免相移重采样在多抽头比例下的高耗时。 */
+    private fun resample(mono: FloatArray, inRate: Int, outRate: Int): ShortArray {
+        if (mono.isEmpty() || inRate <= 0) return ShortArray(0)
+        if (inRate == outRate) {
+            return ShortArray(mono.size) { i -> mono[i].roundToInt().coerceIn(-32767, 32767).toShort() }
+        }
+        val ratio = inRate.toDouble() / outRate
+        val outSize = ((mono.size.toLong() * outRate) / inRate).toInt().coerceAtLeast(1)
+        val out = ShortArray(outSize)
+        if (ratio > 1.0) {
+            for (i in 0 until outSize) {
+                val start = (i * ratio).toInt()
+                val end = minOf(mono.size, ((i + 1) * ratio).toInt().coerceAtLeast(start + 1))
+                var sum = 0f
+                for (j in start until end) sum += mono[j]
+                out[i] = (sum / (end - start)).roundToInt().coerceIn(-32767, 32767).toShort()
+            }
+        } else {
+            for (i in 0 until outSize) {
+                val pos = i * ratio
+                val i0 = pos.toInt().coerceIn(0, mono.size - 1)
+                val i1 = minOf(i0 + 1, mono.size - 1)
+                val frac = (pos - i0).toFloat()
+                val value = mono[i0] + (mono[i1] - mono[i0]) * frac
+                out[i] = value.roundToInt().coerceIn(-32767, 32767).toShort()
+            }
+        }
+        return out
     }
 
     private const val TARGET_RATE = 16_000

@@ -144,6 +144,7 @@ class StreamingShadowingActivity : UpNavigableActivity() {
             streamingWords.text = wordsSpannable(session.text, session.greenWords)
         }
         streamingStatus.text = when (session.phase) {
+            Phase.PREPARING -> getString(R.string.streaming_phase_preparing)
             Phase.COUNTDOWN -> getString(R.string.streaming_phase_countdown, session.countdownSeconds)
             Phase.PLAYING -> getString(R.string.streaming_phase_playing)
             Phase.TAIL -> getString(R.string.streaming_phase_tail)

@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
-enum class Phase { COUNTDOWN, PLAYING, TAIL, ENDED }
+enum class Phase { PREPARING, COUNTDOWN, PLAYING, TAIL, ENDED }
 
 sealed interface StreamingUiState {
     data object Loading : StreamingUiState
@@ -152,17 +152,24 @@ class StreamingShadowingViewModel(
         val token = ++sessionToken
         mutableState.value = sessionState(
             greenWords = emptySet(),
-            phase = Phase.COUNTDOWN,
+            phase = Phase.PREPARING,
             errorRes = null,
-            countdownSeconds = COUNTDOWN_SECONDS,
         )
         countdownJob = viewModelScope.launch {
-            repeat(COUNTDOWN_SECONDS) { step ->
-                delay(1000L)
-                if (token != sessionToken) return@launch
-                updateSession { it.copy(countdownSeconds = COUNTDOWN_SECONDS - step - 1) }
+            val prepared = prepareSession(segment, token) ?: return@launch
+            if (token != sessionToken) {
+                withContext(Dispatchers.IO) { prepared.asr.close() }
+                return@launch
             }
-            runSession(segment, token)
+            for (seconds in COUNTDOWN_SECONDS downTo 1) {
+                updateSession { it.copy(phase = Phase.COUNTDOWN, countdownSeconds = seconds) }
+                delay(1000L)
+                if (token != sessionToken) {
+                    withContext(Dispatchers.IO) { prepared.asr.close() }
+                    return@launch
+                }
+            }
+            runPrepared(prepared, token)
         }
     }
 
@@ -287,69 +294,92 @@ class StreamingShadowingViewModel(
         ContextCompat.checkSelfPermission(app, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
 
-    private suspend fun runSession(segment: ShadowingSegment, token: Int) {
+    private data class PreparedSession(
+        val slice: ShortArray,
+        val captureFrames: Int,
+        val asr: StreamingAsr,
+        val matcher: ReferenceMatcher,
+    )
+
+    /** 倒计时之前完成解码与识别器初始化，避免倒计时结束后仍等待准备。 */
+    private suspend fun prepareSession(segment: ShadowingSegment, token: Int): PreparedSession? {
+        Log.i(TAG, "prepare start index=$currentIndex")
         val pcm = withContext(Dispatchers.IO) { ensurePcm(segment) }
-        if (token != sessionToken) return
+        if (token != sessionToken) return null
         if (pcm == null) {
             updateSession { it.copy(phase = Phase.ENDED, errorRes = R.string.playback_error_network) }
-            return
+            return null
         }
         val range = StreamingSessionPlanner.sampleRange(segment.startMs, segment.endMs, pcm.size)
         if (range.isEmpty()) {
             updateSession { it.copy(phase = Phase.ENDED, errorRes = R.string.playback_error_failed) }
-            return
+            return null
         }
         val slice = pcm.copyOfRange(range.first, range.last + 1)
         val captureFrames = StreamingSessionPlanner.captureFrames(range)
-        val tokens = WordTokenizer.tokenize(segment.text)
-        val newMatcher = ReferenceMatcher(tokens)
+        val matcher = ReferenceMatcher(WordTokenizer.tokenize(segment.text))
+        val createdAsr: StreamingAsr? = withContext(Dispatchers.IO) {
+            try {
+                VoskStreamingAsr(VoskModelFiles.modelDir(app.filesDir), segment.text)
+            } catch (e: Exception) {
+                Log.w(TAG, "asr init failed", e)
+                null
+            }
+        }
+        if (createdAsr == null) {
+            updateSession { it.copy(phase = Phase.ENDED, errorRes = R.string.playback_error_failed) }
+            return null
+        }
+        Log.i(TAG, "prepare done slice=${slice.size} frames=$captureFrames")
+        return PreparedSession(slice, captureFrames, createdAsr, matcher)
+    }
 
+    private suspend fun runPrepared(prepared: PreparedSession, token: Int) {
+        val captureFrames = prepared.captureFrames
+        val source = headphoneDetector.preferredRecordSource()
         val started = withContext(Dispatchers.IO) {
             try {
-                val createdAsr = VoskStreamingAsr(VoskModelFiles.modelDir(app.filesDir), segment.text)
                 val createdEngine = StreamingCaptureEngine { frame, _ ->
                     if (token != sessionToken) return@StreamingCaptureEngine
-                    val results = createdAsr.accept(frame, frame.size)
-                    applyAsrResults(newMatcher, results)
+                    val results = prepared.asr.accept(frame, frame.size)
+                    applyAsrResults(prepared.matcher, results)
                     frameCounter.incrementAndGet()
                     if (frameCounter.get() >= captureFrames) {
                         viewModelScope.launch { completeSession(token) }
                     }
                 }
-                createdAsrRef = createdAsr
-                createdEngineRef = createdEngine
                 frameCounter.set(0)
-                createdEngine.start(slice, captureFrames, headphoneDetector.preferredRecordSource())
-                Log.i(
-                    TAG,
-                    "session start index=$currentIndex frames=$captureFrames source=${headphoneDetector.preferredRecordSource()}",
-                )
+                engine = createdEngine
+                asr = prepared.asr
+                matcher = prepared.matcher
+                createdEngine.start(prepared.slice, captureFrames, source)
+                Log.i(TAG, "session start index=$currentIndex frames=$captureFrames source=$source")
                 true
             } catch (e: Exception) {
                 Log.w(TAG, "session start failed", e)
-                createdAsrRef?.close()
-                createdAsrRef = null
+                engine = null
+                asr = null
+                matcher = null
+                prepared.asr.close()
                 false
             }
-        }
-        if (token != sessionToken) {
-            withContext(Dispatchers.IO) {
-                createdEngineRef?.stop()
-                createdAsrRef?.close()
-            }
-            createdEngineRef = null
-            createdAsrRef = null
-            return
         }
         if (!started) {
             updateSession { it.copy(phase = Phase.ENDED, errorRes = R.string.shadowing_error_recorder) }
             return
         }
-        asr = createdAsrRef
-        engine = createdEngineRef
-        matcher = newMatcher
-        updateSession { it.copy(phase = Phase.PLAYING) }
-        val demoMs = slice.size * 1000L / StreamingSessionPlanner.SAMPLE_RATE
+        if (token != sessionToken) {
+            withContext(Dispatchers.IO) {
+                engine?.stop()
+                engine = null
+                asr?.close()
+                asr = null
+                matcher = null
+            }
+            return
+        }
+        updateSession { it.copy(phase = Phase.PLAYING, countdownSeconds = 0) }
+        val demoMs = prepared.slice.size * 1000L / StreamingSessionPlanner.SAMPLE_RATE
         tailJob = viewModelScope.launch {
             delay(demoMs)
             if (token != sessionToken) return@launch
@@ -360,8 +390,6 @@ class StreamingShadowingViewModel(
         }
     }
 
-    private var createdAsrRef: StreamingAsr? = null
-    private var createdEngineRef: StreamingCaptureEngine? = null
     private val frameCounter = java.util.concurrent.atomic.AtomicInteger(0)
 
     private fun completeSession(token: Int) {
@@ -413,8 +441,6 @@ class StreamingShadowingViewModel(
         val currentAsr = asr
         asr = null
         matcher = null
-        createdAsrRef = null
-        createdEngineRef = null
         withContext(Dispatchers.IO) {
             currentEngine?.stop()
             currentAsr?.close()

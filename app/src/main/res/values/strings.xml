@@ -319,6 +319,7 @@
     <!-- 影子跟读（耳机流式） -->
     <string name="streaming_title">影子跟读</string>
     <string name="streaming_progress_format">第 %1$d / %2$d 段</string>
+    <string name="streaming_phase_preparing">正在准备…</string>
     <string name="streaming_phase_countdown">%1$d 秒后开始</string>
     <string name="streaming_phase_playing">正在播放示范</string>
     <string name="streaming_phase_tail">请继续跟读</string>

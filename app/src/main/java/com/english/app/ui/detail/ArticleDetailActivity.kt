@@ -219,15 +219,17 @@ class ArticleDetailActivity : UpNavigableActivity() {
                 if (which == 1) {
                     launchStreamingFollow(remember = remember.isChecked)
                 } else {
-                    launchIntensiveFollow()
+                    launchIntensiveFollow(remember = remember.isChecked)
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
-    private fun launchIntensiveFollow() {
-        viewModel.followIntent()?.let { startActivity(it) }
+    private fun launchIntensiveFollow(remember: Boolean = false) {
+        val intent = viewModel.followIntent() ?: return
+        startActivity(intent)
+        if (remember) viewModel.rememberFollowEntryMode(FollowEntryMode.INTENSIVE)
     }
 
     private fun launchStreamingFollow(remember: Boolean) {

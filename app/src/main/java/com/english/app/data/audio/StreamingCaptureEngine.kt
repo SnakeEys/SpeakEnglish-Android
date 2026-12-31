@@ -5,6 +5,7 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.os.Process
+import android.util.Log
 import com.english.app.domain.shadowing.streaming.MicNoiseGate
 import com.english.app.domain.shadowing.streaming.RmsDb
 import com.english.app.domain.shadowing.streaming.StreamingSessionPlanner
@@ -116,6 +117,10 @@ class StreamingCaptureEngine(
 
         newTrack.play()
         newRecord.startRecording()
+        Log.i(
+            TAG,
+            "route source=$audioSource in=${deviceLabel(newRecord.routedDevice)} out=${deviceLabel(newTrack.routedDevice)}",
+        )
 
         val stereoSamples = toStereo(demo)
         playbackThread = Thread({ playbackLoop(newTrack, stereoSamples) }, "shadow-playback")
@@ -155,6 +160,9 @@ class StreamingCaptureEngine(
     }
 
     override fun close() = stop()
+
+    private fun deviceLabel(info: android.media.AudioDeviceInfo?): String =
+        if (info == null) "none" else "type=${info.type}/name=${info.productName}"
 
     private fun join(thread: Thread) {
         try {
@@ -206,6 +214,7 @@ class StreamingCaptureEngine(
     }
 
     private companion object {
+        const val TAG = "StreamingShadow"
         const val FRAME_SAMPLES = StreamingSessionPlanner.FRAME_SAMPLES
         const val STEREO_FRAME_SAMPLES = FRAME_SAMPLES * 2
         const val MIN_BUFFER_BYTES = 6400
