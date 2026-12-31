@@ -26,6 +26,14 @@
         <item name="windowNoTitle">true</item>
     </style>
 
+    <!-- 影子跟读页：独立青绿强调色。 -->
+    <style name="Theme.SpeakEnglish.Streaming" parent="Theme.SpeakEnglish">
+        <item name="colorPrimary">@color/streaming_accent</item>
+        <item name="colorPrimaryVariant">@color/streaming_accent_dark</item>
+        <item name="colorSecondary">@color/streaming_accent</item>
+        <item name="android:statusBarColor">@color/streaming_accent_dark</item>
+    </style>
+
     <style name="TextAppearance.SpeakEnglish.ToolbarTitle" parent="TextAppearance.MaterialComponents.Headline6">
         <item name="android:textColor">@color/white</item>
     </style>

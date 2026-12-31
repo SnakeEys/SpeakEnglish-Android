@@ -1,0 +1,185 @@
+package com.english.app.ui.shadowing.streaming
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
+import android.os.Bundle
+import android.text.Spannable
+import android.text.SpannableStringBuilder
+import android.text.style.ForegroundColorSpan
+import android.view.WindowManager
+import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.english.app.R
+import com.english.app.data.asr.VoskModelState
+import com.english.app.data.audio.HeadphoneDetector
+import com.english.app.data.player.AudioPlayerProvider
+import com.english.app.domain.pronunciation.WordTokenizer
+import com.english.app.ui.common.StateView
+import com.english.app.ui.common.UpNavigableActivity
+import com.google.android.material.button.MaterialButton
+import kotlinx.coroutines.launch
+
+/** 耳机路径流式影子跟读页：逐词阅读卡片 + 底部流程控制条（独立视觉风格）。 */
+class StreamingShadowingActivity : UpNavigableActivity() {
+
+    private val itemId: String by lazy {
+        requireNotNull(intent.getStringExtra(EXTRA_ITEM_ID)) { "missing streaming item id" }
+    }
+
+    private val viewModel: StreamingShadowingViewModel by lazy {
+        ViewModelProvider(
+            this,
+            StreamingShadowingViewModel.Factory(application, itemId),
+        )[StreamingShadowingViewModel::class.java]
+    }
+
+    private lateinit var stateView: StateView
+    private lateinit var streamingProgress: TextView
+    private lateinit var streamingWords: TextView
+    private lateinit var streamingStatus: TextView
+    private lateinit var streamingError: TextView
+    private lateinit var streamingEnd: MaterialButton
+    private lateinit var streamingRestart: MaterialButton
+    private lateinit var streamingPrevious: MaterialButton
+    private lateinit var streamingNext: MaterialButton
+    private lateinit var headphoneDetector: HeadphoneDetector
+    private var unregisterHeadphone: (() -> Unit)? = null
+    private var renderedGreen: Set<Int> = emptySet()
+    private var renderedText: String = ""
+
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted -> viewModel.onPermissionResult(granted) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // 从详情页进入：暂停详情页共享播放器，避免与影子跟读会话同时占用音频。
+        AudioPlayerProvider.get(this).pause()
+        setContentView(R.layout.activity_streaming_shadowing)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        supportActionBar?.title = getString(R.string.streaming_title)
+
+        headphoneDetector = HeadphoneDetector(getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+
+        stateView = findViewById(R.id.stateView)
+        streamingProgress = findViewById(R.id.streamingProgress)
+        streamingWords = findViewById(R.id.streamingWords)
+        streamingStatus = findViewById(R.id.streamingStatus)
+        streamingError = findViewById(R.id.streamingError)
+        streamingEnd = findViewById(R.id.streamingEnd)
+        streamingRestart = findViewById(R.id.streamingRestart)
+        streamingPrevious = findViewById(R.id.streamingPrevious)
+        streamingNext = findViewById(R.id.streamingNext)
+
+        streamingEnd.setOnClickListener { viewModel.endSession() }
+        streamingRestart.setOnClickListener { viewModel.restart() }
+        streamingPrevious.setOnClickListener { viewModel.previous() }
+        streamingNext.setOnClickListener { viewModel.next() }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.state.collect(::render)
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        unregisterHeadphone = headphoneDetector.registerHeadphoneLoss { viewModel.onHeadphoneLost() }
+    }
+
+    override fun onStop() {
+        unregisterHeadphone?.invoke()
+        unregisterHeadphone = null
+        super.onStop()
+        if (!isChangingConfigurations) viewModel.onScreenStopped()
+    }
+
+    private fun render(state: StreamingUiState) {
+        when (state) {
+            is StreamingUiState.Loading -> {
+                stateView.showLoading()
+            }
+            is StreamingUiState.LoadError -> {
+                stateView.showError(getString(state.messageRes)) { viewModel.reload() }
+            }
+            is StreamingUiState.NeedHeadphone -> {
+                stateView.showError(getString(R.string.streaming_need_headphone)) { viewModel.startSession() }
+            }
+            is StreamingUiState.NeedPermission -> {
+                stateView.showError(getString(R.string.shadowing_error_permission)) {
+                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            }
+            is StreamingUiState.ModelNotReady -> {
+                stateView.showError(modelMessage(state.model)) { viewModel.downloadModel() }
+            }
+            is StreamingUiState.Session -> {
+                stateView.hide()
+                renderSession(state)
+            }
+        }
+    }
+
+    private fun modelMessage(model: VoskModelState): String = when (model) {
+        VoskModelState.NotInstalled -> getString(R.string.streaming_model_missing)
+        is VoskModelState.Downloading -> getString(R.string.streaming_model_downloading, model.percent)
+        VoskModelState.Installing -> getString(R.string.streaming_model_installing)
+        is VoskModelState.Failed -> model.message
+        VoskModelState.Ready -> getString(R.string.streaming_model_missing)
+    }
+
+    private fun renderSession(session: StreamingUiState.Session) {
+        streamingProgress.text = getString(R.string.streaming_progress_format, session.index + 1, session.total)
+        if (session.text != renderedText || session.greenWords != renderedGreen) {
+            renderedText = session.text
+            renderedGreen = session.greenWords
+            streamingWords.text = wordsSpannable(session.text, session.greenWords)
+        }
+        streamingStatus.text = when (session.phase) {
+            Phase.COUNTDOWN -> getString(R.string.streaming_phase_countdown, session.countdownSeconds)
+            Phase.PLAYING -> getString(R.string.streaming_phase_playing)
+            Phase.TAIL -> getString(R.string.streaming_phase_tail)
+            Phase.ENDED -> getString(R.string.streaming_phase_ended)
+        }
+        if (session.errorRes != null) {
+            streamingError.text = getString(session.errorRes)
+            streamingError.visibility = android.view.View.VISIBLE
+        } else {
+            streamingError.visibility = android.view.View.GONE
+        }
+        streamingPrevious.isEnabled = session.index > 0
+        streamingNext.isEnabled = session.index < session.total - 1
+    }
+
+    private fun wordsSpannable(text: String, greenWords: Set<Int>): CharSequence {
+        if (greenWords.isEmpty()) return text
+        val tokens = WordTokenizer.tokenize(text)
+        val builder = SpannableStringBuilder(text)
+        val color = ContextCompat.getColor(this, R.color.streaming_word_green)
+        for (index in greenWords) {
+            val token = tokens.getOrNull(index) ?: continue
+            builder.setSpan(
+                ForegroundColorSpan(color),
+                token.spanStart,
+                token.spanEnd,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
+        return builder
+    }
+
+    companion object {
+        private const val EXTRA_ITEM_ID = "extra_streaming_item_id"
+
+        fun newIntent(context: Context, itemId: String): Intent =
+            Intent(context, StreamingShadowingActivity::class.java).putExtra(EXTRA_ITEM_ID, itemId)
+    }
+}

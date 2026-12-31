@@ -44,4 +44,11 @@
     <!-- 录音波形柱与环形光带；日间用品牌主色，夜间提亮以在 #121212 上可见。 -->
     <color name="recording_waveform_bar">#FF2E7D6A</color>
     <color name="recording_ring">#FF2E7D6A</color>
+
+    <!-- 影子跟读：独立青绿强调色与逐词高亮色。 -->
+    <color name="streaming_accent">#FF00897B</color>
+    <color name="streaming_accent_dark">#FF00695C</color>
+    <color name="streaming_word_green">#FF00897B</color>
+    <color name="streaming_card_bg">#FFE0F2F1</color>
+    <color name="streaming_card_stroke">#FF80CBC4</color>
 </resources>

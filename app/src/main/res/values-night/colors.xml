@@ -37,4 +37,9 @@
     <color name="pron_band_poor">#FFEF9A9A</color>
     <color name="recording_waveform_bar">#FF7FD1BE</color>
     <color name="recording_ring">#FF7FD1BE</color>
+
+    <color name="streaming_accent">#FF4DB6AC</color>
+    <color name="streaming_word_green">#FF4DB6AC</color>
+    <color name="streaming_card_bg">#FF1A2624</color>
+    <color name="streaming_card_stroke">#FF2E4A46</color>
 </resources>
