@@ -103,6 +103,8 @@ keystore.properties.example          release 签名配置模板
 | espeak-ng | 音素化与 G2P | 源码与预编译库随仓库分发（`app/src/main/cpp/`、`app/src/main/jniLibs/`） |
 | Silero VAD | 语音活动检测 | 模型文件由开发者本地放置，不入库 |
 | wav2vec2（量化） | 发音评测声学模型 | 模型文件由开发者本地放置，不入库 |
+| Vosk（vosk-android 0.3.75） | 流式语音识别 | Apache 2.0，以 Maven 依赖引入 |
+| vosk-model-small-en-us-0.15 | 英文小模型 | Apache 2.0，运行时下载，不入库 |
 
 各上游项目的许可证与分发义务以官方发布为准；对外分发前需逐项核对并随包附上必要的许可声明。本仓库当前不包含统一的许可证文件。
 
