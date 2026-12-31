@@ -28,6 +28,7 @@ import com.english.app.data.pronunciation.ModelDownloadState
 import com.english.app.data.pronunciation.ModelState
 import com.english.app.data.pronunciation.PronunciationModels
 import com.english.app.data.pronunciation.PronunciationProvider
+import com.english.app.data.settings.FollowEntryMode
 import com.english.app.data.settings.PronSettings
 import com.english.app.ui.common.UpNavigableActivity
 import com.google.android.material.button.MaterialButton
@@ -55,6 +56,7 @@ class SettingsActivity : UpNavigableActivity() {
 
     private var appVersionName: String = ""
     private var appVersionCode: Int = 0
+    private lateinit var settingsFollowEntryValue: TextView
 
     private val exportLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument(BackupProtocol.MIME_TYPE)) { uri ->
@@ -94,6 +96,12 @@ class SettingsActivity : UpNavigableActivity() {
             settings.setAutoRecordEnabled(checked)
         }
 
+        settingsFollowEntryValue = findViewById(R.id.settingsFollowEntryValue)
+        renderFollowEntry(settings)
+        findViewById<View>(R.id.settingsFollowEntryRow).setOnClickListener {
+            showFollowEntryChoice(settings)
+        }
+
         val manager = ModelDownloadManager.get(applicationContext)
         val models = PronunciationProvider.models(applicationContext)
         renderModelStatus(manager, models)
@@ -124,6 +132,39 @@ class SettingsActivity : UpNavigableActivity() {
                 info.versionCode
             }
         }
+    }
+
+    private fun renderFollowEntry(settings: PronSettings) {
+        settingsFollowEntryValue.text = getString(followEntryLabelRes(settings.followEntryMode))
+    }
+
+    private fun followEntryLabelRes(mode: FollowEntryMode): Int = when (mode) {
+        FollowEntryMode.ASK -> R.string.settings_follow_entry_ask
+        FollowEntryMode.INTENSIVE -> R.string.settings_follow_entry_intensive
+        FollowEntryMode.STREAMING -> R.string.settings_follow_entry_streaming
+    }
+
+    private fun showFollowEntryChoice(settings: PronSettings) {
+        val checked = when (settings.followEntryMode) {
+            FollowEntryMode.ASK -> 0
+            FollowEntryMode.INTENSIVE -> 1
+            FollowEntryMode.STREAMING -> 2
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.settings_follow_entry_choice_title)
+            .setSingleChoiceItems(R.array.settings_follow_entry_options, checked) { dialog, which ->
+                settings.setFollowEntryMode(indexToFollowEntryMode(which))
+                renderFollowEntry(settings)
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun indexToFollowEntryMode(index: Int): FollowEntryMode = when (index) {
+        1 -> FollowEntryMode.INTENSIVE
+        2 -> FollowEntryMode.STREAMING
+        else -> FollowEntryMode.ASK
     }
 
     private fun bindBackupEntry() {

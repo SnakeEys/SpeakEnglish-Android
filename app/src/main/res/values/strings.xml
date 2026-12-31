@@ -310,6 +310,11 @@
     <string name="follow_entry_confirm">确定</string>
     <string name="follow_entry_need_headphone_title">需要耳机</string>
     <string name="follow_entry_need_headphone_message">请佩戴耳机使用影子跟读</string>
+    <string name="settings_follow_entry_title">跟读入口</string>
+    <string name="settings_follow_entry_ask">每次询问</string>
+    <string name="settings_follow_entry_intensive">精听跟读</string>
+    <string name="settings_follow_entry_streaming">影子跟读（耳机）</string>
+    <string name="settings_follow_entry_choice_title">选择跟读入口</string>
 
     <!-- 影子跟读（耳机流式） -->
     <string name="streaming_title">影子跟读</string>
