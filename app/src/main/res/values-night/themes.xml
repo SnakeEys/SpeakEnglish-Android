@@ -25,9 +25,4 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
     </style>
-
-    <style name="Theme.SpeakEnglish.Streaming" parent="Theme.SpeakEnglish">
-        <item name="colorPrimary">@color/streaming_accent</item>
-        <item name="colorSecondary">@color/streaming_accent</item>
-    </style>
 </resources>

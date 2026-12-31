@@ -29,6 +29,7 @@ import com.english.app.domain.model.ShadowingSegment
 import com.english.app.domain.pronunciation.WordTokenizer
 import com.english.app.domain.shadowing.streaming.AsrResult
 import com.english.app.domain.shadowing.streaming.ReferenceMatcher
+import com.english.app.domain.shadowing.streaming.ShadowingCompletionDetector
 import com.english.app.domain.shadowing.streaming.StreamingAsr
 import com.english.app.domain.shadowing.streaming.StreamingSessionPlanner
 import com.english.app.ui.shadowing.shadowingMessageRes
@@ -60,6 +61,8 @@ sealed interface StreamingUiState {
         val phase: Phase,
         val errorRes: Int?,
         val countdownSeconds: Int = 0,
+        /** 跟读完成后自动进入下一段的倒计时秒数；0 表示未在倒计时。 */
+        val autoNextSeconds: Int = 0,
     ) : StreamingUiState
 }
 
@@ -85,6 +88,7 @@ class StreamingShadowingViewModel(
     private var modelJob: Job? = null
     private var countdownJob: Job? = null
     private var tailJob: Job? = null
+    private var autoNextJob: Job? = null
     private var segments: List<ShadowingSegment> = emptyList()
     private var currentIndex = 0
     private var pcmCache: ShortArray? = null
@@ -176,7 +180,7 @@ class StreamingShadowingViewModel(
     fun endSession() {
         viewModelScope.launch {
             stopSession()
-            updateSession { it.copy(phase = Phase.ENDED, countdownSeconds = 0) }
+            updateSession { it.copy(phase = Phase.ENDED, countdownSeconds = 0, autoNextSeconds = 0) }
         }
     }
 
@@ -235,6 +239,7 @@ class StreamingShadowingViewModel(
                     phase = Phase.ENDED,
                     errorRes = R.string.streaming_headphone_lost,
                     countdownSeconds = 0,
+                    autoNextSeconds = 0,
                 )
             }
         }
@@ -244,7 +249,7 @@ class StreamingShadowingViewModel(
     fun onScreenStopped() {
         viewModelScope.launch {
             stopSession()
-            updateSession { it.copy(phase = Phase.ENDED, countdownSeconds = 0) }
+            updateSession { it.copy(phase = Phase.ENDED, countdownSeconds = 0, autoNextSeconds = 0) }
         }
     }
 
@@ -297,6 +302,7 @@ class StreamingShadowingViewModel(
     private data class PreparedSession(
         val slice: ShortArray,
         val captureFrames: Int,
+        val demoFrames: Int,
         val asr: StreamingAsr,
         val matcher: ReferenceMatcher,
     )
@@ -317,6 +323,8 @@ class StreamingShadowingViewModel(
         }
         val slice = pcm.copyOfRange(range.first, range.last + 1)
         val captureFrames = StreamingSessionPlanner.captureFrames(range)
+        val demoFrames = (slice.size + StreamingSessionPlanner.FRAME_SAMPLES - 1) /
+            StreamingSessionPlanner.FRAME_SAMPLES
         val matcher = ReferenceMatcher(WordTokenizer.tokenize(segment.text))
         val createdAsr: StreamingAsr? = withContext(Dispatchers.IO) {
             try {
@@ -331,20 +339,26 @@ class StreamingShadowingViewModel(
             return null
         }
         Log.i(TAG, "prepare done slice=${slice.size} frames=$captureFrames")
-        return PreparedSession(slice, captureFrames, createdAsr, matcher)
+        return PreparedSession(slice, captureFrames, demoFrames, createdAsr, matcher)
     }
 
     private suspend fun runPrepared(prepared: PreparedSession, token: Int) {
         val captureFrames = prepared.captureFrames
         val source = headphoneDetector.preferredRecordSource()
+        val completion = ShadowingCompletionDetector()
         val started = withContext(Dispatchers.IO) {
             try {
                 val createdEngine = StreamingCaptureEngine { frame, _ ->
                     if (token != sessionToken) return@StreamingCaptureEngine
                     val results = prepared.asr.accept(frame, frame.size)
                     applyAsrResults(prepared.matcher, results)
-                    frameCounter.incrementAndGet()
-                    if (frameCounter.get() >= captureFrames) {
+                    val frameNo = frameCounter.incrementAndGet()
+                    val hasWords = results.any { it.words.isNotEmpty() }
+                    val demoDone = frameNo >= prepared.demoFrames
+                    if (completion.onFrame(hasWords, demoDone)) {
+                        viewModelScope.launch { onSegmentCompleted(token) }
+                    }
+                    if (frameNo >= captureFrames) {
                         viewModelScope.launch { completeSession(token) }
                     }
                 }
@@ -394,6 +408,41 @@ class StreamingShadowingViewModel(
 
     private fun completeSession(token: Int) {
         if (token != sessionToken) return
+        if (autoNextJob?.isActive == true) return
+        finishCapture()
+        if (token == sessionToken && autoNextJob?.isActive != true) {
+            updateSession { it.copy(phase = Phase.ENDED, countdownSeconds = 0, autoNextSeconds = 0) }
+        }
+    }
+
+    /** VAD 判定本段读完：先收敛已识别词，再倒计时进入下一段；已是最后一段则直接结束。 */
+    private fun onSegmentCompleted(token: Int) {
+        if (token != sessionToken) return
+        Log.i(TAG, "vad completed index=$currentIndex total=${segments.size}")
+        finishCapture()
+        if (token != sessionToken) return
+        if (currentIndex >= segments.lastIndex) {
+            updateSession { it.copy(phase = Phase.ENDED, countdownSeconds = 0, autoNextSeconds = 0) }
+            return
+        }
+        autoNextJob?.cancel()
+        autoNextJob = viewModelScope.launch {
+            for (seconds in AUTO_NEXT_SECONDS downTo 1) {
+                if (token != sessionToken) return@launch
+                updateSession {
+                    it.copy(phase = Phase.ENDED, countdownSeconds = 0, autoNextSeconds = seconds)
+                }
+                Log.i(TAG, "auto next countdown=$seconds index=$currentIndex")
+                delay(1000L)
+            }
+            if (token != sessionToken) return@launch
+            autoNextJob = null
+            switchTo(currentIndex + 1)
+        }
+    }
+
+    /** 停止采集引擎并把识别器尾部结果并入着色。 */
+    private fun finishCapture() {
         val currentEngine = engine
         engine = null
         val currentAsr = asr
@@ -405,9 +454,6 @@ class StreamingShadowingViewModel(
             val tailResults = currentAsr.finish()
             applyAsrResults(currentMatcher, tailResults)
             currentAsr.close()
-        }
-        if (token == sessionToken) {
-            updateSession { it.copy(phase = Phase.ENDED, countdownSeconds = 0) }
         }
     }
 
@@ -436,6 +482,8 @@ class StreamingShadowingViewModel(
         countdownJob = null
         tailJob?.cancel()
         tailJob = null
+        autoNextJob?.cancel()
+        autoNextJob = null
         val currentEngine = engine
         engine = null
         val currentAsr = asr
@@ -525,5 +573,6 @@ class StreamingShadowingViewModel(
     private companion object {
         const val TAG = "StreamingShadow"
         const val COUNTDOWN_SECONDS = 3
+        const val AUTO_NEXT_SECONDS = 3
     }
 }

@@ -18,7 +18,7 @@
             android:paddingEnd="24dp"
             android:paddingBottom="8dp"
             android:textAppearance="?attr/textAppearanceBody2"
-            android:textColor="@color/streaming_accent" />
+            android:textColor="@color/brand_primary" />
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/streamingCard"
@@ -26,10 +26,10 @@
             android:layout_height="0dp"
             android:layout_margin="16dp"
             android:layout_weight="1"
-            app:cardBackgroundColor="@color/streaming_card_bg"
+            app:cardBackgroundColor="?attr/colorSurface"
             app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
-            app:strokeColor="@color/streaming_card_stroke"
+            app:strokeColor="@color/divider_color"
             app:strokeWidth="1dp">
 
             <ScrollView

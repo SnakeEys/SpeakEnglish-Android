@@ -143,12 +143,16 @@ class StreamingShadowingActivity : UpNavigableActivity() {
             renderedGreen = session.greenWords
             streamingWords.text = wordsSpannable(session.text, session.greenWords)
         }
-        streamingStatus.text = when (session.phase) {
-            Phase.PREPARING -> getString(R.string.streaming_phase_preparing)
-            Phase.COUNTDOWN -> getString(R.string.streaming_phase_countdown, session.countdownSeconds)
-            Phase.PLAYING -> getString(R.string.streaming_phase_playing)
-            Phase.TAIL -> getString(R.string.streaming_phase_tail)
-            Phase.ENDED -> getString(R.string.streaming_phase_ended)
+        streamingStatus.text = if (session.autoNextSeconds > 0) {
+            getString(R.string.streaming_phase_auto_next, session.autoNextSeconds)
+        } else {
+            when (session.phase) {
+                Phase.PREPARING -> getString(R.string.streaming_phase_preparing)
+                Phase.COUNTDOWN -> getString(R.string.streaming_phase_countdown, session.countdownSeconds)
+                Phase.PLAYING -> getString(R.string.streaming_phase_playing)
+                Phase.TAIL -> getString(R.string.streaming_phase_tail)
+                Phase.ENDED -> getString(R.string.streaming_phase_ended)
+            }
         }
         if (session.errorRes != null) {
             streamingError.text = getString(session.errorRes)
@@ -164,7 +168,7 @@ class StreamingShadowingActivity : UpNavigableActivity() {
         if (greenWords.isEmpty()) return text
         val tokens = WordTokenizer.tokenize(text)
         val builder = SpannableStringBuilder(text)
-        val color = ContextCompat.getColor(this, R.color.streaming_word_green)
+        val color = ContextCompat.getColor(this, R.color.answer_correct)
         for (index in greenWords) {
             val token = tokens.getOrNull(index) ?: continue
             builder.setSpan(

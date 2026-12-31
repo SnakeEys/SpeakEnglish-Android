@@ -54,8 +54,7 @@
         <activity
             android:name=".ui.shadowing.streaming.StreamingShadowingActivity"
             android:exported="false"
-            android:label="@string/streaming_title"
-            android:theme="@style/Theme.SpeakEnglish.Streaming" />
+            android:label="@string/streaming_title" />
 
         <activity
             android:name=".ui.shadowing.ShadowingResultActivity"

@@ -3,7 +3,6 @@ package com.english.app.data.asr
 import android.content.Context
 import android.os.StatFs
 import android.util.Log
-import com.english.app.data.pronunciation.ModelDownloader
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -75,26 +74,15 @@ class VoskModelManager private constructor(private val appContext: Context) {
             }
 
             mutableState.value = VoskModelState.Downloading(0)
-            val downloader = ModelDownloader(downloadDir)
-            val download = downloader.download(VoskModelRemote.zipUrl()) { percent ->
-                mutableState.value = VoskModelState.Downloading(percent)
-            }
-            if (download.isFailure) {
-                val error = download.exceptionOrNull()
-                fail("下载失败：${error?.message ?: error?.javaClass?.simpleName ?: "未知错误"}")
-                return
-            }
-
-            // 复用 ModelDownloader 的 models.zip.part；收成正式 zip 文件再校验/解压。
-            val part = File(downloadDir, ModelDownloader.PART_FILE)
             val zip = File(downloadDir, VoskModelFiles.ZIP_FILE)
-            if (!part.isFile) {
-                fail("模型包不存在")
-                return
-            }
-            if (zip.exists()) zip.delete()
-            if (!part.renameTo(zip)) {
-                fail("无法保存模型包")
+            try {
+                createVoskModelSource(appContext).obtainZip(zip) { percent ->
+                    mutableState.value = VoskModelState.Downloading(percent)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                fail("下载失败：${e.message ?: e.javaClass.simpleName}")
                 return
             }
 

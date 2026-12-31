@@ -323,6 +323,7 @@
     <string name="streaming_phase_countdown">%1$d 秒后开始</string>
     <string name="streaming_phase_playing">正在播放示范</string>
     <string name="streaming_phase_tail">请继续跟读</string>
+    <string name="streaming_phase_auto_next">%1$d 秒后进入下一段</string>
     <string name="streaming_phase_ended">本段已结束</string>
     <string name="streaming_end">结束本段</string>
     <string name="streaming_restart">重来</string>
