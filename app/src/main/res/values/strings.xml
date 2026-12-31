@@ -301,4 +301,21 @@
     <string name="pron_selfcheck_failed">评分数据自检失败，本机暂时无法评分</string>
     <string name="pron_no_speech">未检测到语音，请靠近麦克风再试一次</string>
     <string name="pron_experimental_note">标准音匹配度 · 实验性阈值未校准</string>
+
+    <!-- 影子跟读（耳机流式） -->
+    <string name="streaming_title">影子跟读</string>
+    <string name="streaming_progress_format">第 %1$d / %2$d 段</string>
+    <string name="streaming_phase_countdown">%1$d 秒后开始</string>
+    <string name="streaming_phase_playing">正在播放示范</string>
+    <string name="streaming_phase_tail">请继续跟读</string>
+    <string name="streaming_phase_ended">本段已结束</string>
+    <string name="streaming_end">结束本段</string>
+    <string name="streaming_restart">重来</string>
+    <string name="streaming_previous">上一段</string>
+    <string name="streaming_next">下一段</string>
+    <string name="streaming_need_headphone">请连接耳机后继续</string>
+    <string name="streaming_headphone_lost">耳机已断开，请连接耳机后重试</string>
+    <string name="streaming_model_missing">需要下载语音识别模型（约 40 MB）</string>
+    <string name="streaming_model_downloading">正在下载模型 %1$d%%</string>
+    <string name="streaming_model_installing">正在安装模型…</string>
 </resources>

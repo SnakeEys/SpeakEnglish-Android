@@ -1,0 +1,503 @@
+package com.english.app.ui.shadowing.streaming
+
+import android.Manifest
+import android.app.Application
+import android.content.pm.PackageManager
+import android.media.AudioManager
+import android.util.Log
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.english.app.R
+import com.english.app.data.asr.VoskModelFiles
+import com.english.app.data.asr.VoskModelManager
+import com.english.app.data.asr.VoskModelState
+import com.english.app.data.asr.VoskStreamingAsr
+import com.english.app.data.audio.AudioPcmDecoder
+import com.english.app.data.audio.HeadphoneDetector
+import com.english.app.data.audio.StreamingCaptureEngine
+import com.english.app.data.library.ArticleRepository
+import com.english.app.data.library.CacheFiles
+import com.english.app.data.library.RemoteLibraryRepository
+import com.english.app.data.net.HttpBinaryFetcher
+import com.english.app.data.net.NetworkStatus
+import com.english.app.data.shadowing.ShadowingLoadResult
+import com.english.app.domain.model.MediaSource
+import com.english.app.domain.model.ShadowingSegment
+import com.english.app.domain.pronunciation.WordTokenizer
+import com.english.app.domain.shadowing.streaming.AsrResult
+import com.english.app.domain.shadowing.streaming.ReferenceMatcher
+import com.english.app.domain.shadowing.streaming.StreamingAsr
+import com.english.app.domain.shadowing.streaming.StreamingSessionPlanner
+import com.english.app.ui.shadowing.shadowingMessageRes
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+
+enum class Phase { COUNTDOWN, PLAYING, TAIL, ENDED }
+
+sealed interface StreamingUiState {
+    data object Loading : StreamingUiState
+    data class LoadError(val messageRes: Int) : StreamingUiState
+    data object NeedHeadphone : StreamingUiState
+    data object NeedPermission : StreamingUiState
+    data class ModelNotReady(val model: VoskModelState) : StreamingUiState
+    data class Session(
+        val index: Int,
+        val total: Int,
+        val text: String,
+        val greenWords: Set<Int>,
+        val phase: Phase,
+        val errorRes: Int?,
+        val countdownSeconds: Int = 0,
+    ) : StreamingUiState
+}
+
+/** 耳机流式影子跟读状态机：内容加载 → 权限/耳机/模型准备 → 倒计时 → 双音轨会话 → 逐词变绿。 */
+class StreamingShadowingViewModel(
+    application: Application,
+    private val itemId: String,
+) : AndroidViewModel(application) {
+
+    private val app: Application = application
+    private val remoteRepository = RemoteLibraryRepository(application.filesDir)
+    private val articleRepository = ArticleRepository(application.filesDir)
+    private val networkStatus = NetworkStatus(application)
+    private val modelManager = VoskModelManager.get(application)
+    private val audioManager = application.getSystemService(AudioManager::class.java)
+    private val headphoneDetector = HeadphoneDetector(audioManager)
+    private val binaryFetcher = HttpBinaryFetcher()
+
+    private val mutableState = MutableStateFlow<StreamingUiState>(StreamingUiState.Loading)
+    val state: StateFlow<StreamingUiState> = mutableState.asStateFlow()
+
+    private var loadJob: Job? = null
+    private var modelJob: Job? = null
+    private var countdownJob: Job? = null
+    private var tailJob: Job? = null
+    private var segments: List<ShadowingSegment> = emptyList()
+    private var currentIndex = 0
+    private var pcmCache: ShortArray? = null
+    private var pcmCachePath: String? = null
+
+    @Volatile
+    private var engine: StreamingCaptureEngine? = null
+
+    @Volatile
+    private var asr: StreamingAsr? = null
+
+    @Volatile
+    private var matcher: ReferenceMatcher? = null
+
+    @Volatile
+    private var sessionToken = 0
+
+    init {
+        load()
+    }
+
+    fun reload() {
+        load()
+    }
+
+    private fun load() {
+        if (loadJob?.isActive == true) return
+        mutableState.value = StreamingUiState.Loading
+        loadJob = viewModelScope.launch {
+            val item = remoteRepository.findCachedItem(itemId)
+            if (!networkStatus.isOnline() && (item == null || !articleRepository.isFullyCached(item))) {
+                mutableState.value = StreamingUiState.LoadError(R.string.shadowing_error_offline_no_cache)
+                return@launch
+            }
+            when (val result = remoteRepository.loadShadowing(itemId)) {
+                ShadowingLoadResult.Empty -> {
+                    mutableState.value = StreamingUiState.LoadError(R.string.shadowing_lesson_list_empty)
+                }
+                is ShadowingLoadResult.Failure -> {
+                    mutableState.value =
+                        StreamingUiState.LoadError(result.error.shadowingMessageRes())
+                }
+                is ShadowingLoadResult.Success -> {
+                    segments = result.segments
+                    currentIndex = 0
+                    mutableState.value = sessionState(
+                        greenWords = emptySet(),
+                        phase = Phase.ENDED,
+                        errorRes = null,
+                    )
+                    startSession()
+                }
+            }
+        }
+    }
+
+    // ---------- 对外控制 ----------
+
+    fun startSession() {
+        val segment = segments.getOrNull(currentIndex) ?: return
+        modelManager.refresh()
+        if (!checkReady()) return
+        countdownJob?.cancel()
+        tailJob?.cancel()
+        val token = ++sessionToken
+        mutableState.value = sessionState(
+            greenWords = emptySet(),
+            phase = Phase.COUNTDOWN,
+            errorRes = null,
+            countdownSeconds = COUNTDOWN_SECONDS,
+        )
+        countdownJob = viewModelScope.launch {
+            repeat(COUNTDOWN_SECONDS) { step ->
+                delay(1000L)
+                if (token != sessionToken) return@launch
+                updateSession { it.copy(countdownSeconds = COUNTDOWN_SECONDS - step - 1) }
+            }
+            runSession(segment, token)
+        }
+    }
+
+    fun endSession() {
+        viewModelScope.launch {
+            stopSession()
+            updateSession { it.copy(phase = Phase.ENDED, countdownSeconds = 0) }
+        }
+    }
+
+    fun restart() {
+        viewModelScope.launch { switchTo(currentIndex) }
+    }
+
+    fun previous() {
+        viewModelScope.launch { switchTo(currentIndex - 1) }
+    }
+
+    fun next() {
+        viewModelScope.launch { switchTo(currentIndex + 1) }
+    }
+
+    fun onPermissionResult(granted: Boolean) {
+        if (granted) {
+            startSession()
+        } else {
+            mutableState.value = StreamingUiState.NeedPermission
+        }
+    }
+
+    fun downloadModel() {
+        if (modelJob?.isActive == true) return
+        modelManager.refresh()
+        modelManager.download()
+        modelJob = viewModelScope.launch {
+            modelManager.state.collect { state ->
+                if (mutableState.value is StreamingUiState.ModelNotReady) {
+                    mutableState.value = StreamingUiState.ModelNotReady(state)
+                }
+                if (state == VoskModelState.Ready) {
+                    if (segments.isNotEmpty() && mutableState.value is StreamingUiState.ModelNotReady) {
+                        mutableState.value = sessionState(
+                            greenWords = emptySet(),
+                            phase = Phase.ENDED,
+                            errorRes = null,
+                        )
+                        startSession()
+                    }
+                    modelJob?.cancel()
+                }
+            }
+        }
+    }
+
+    /** 耳机断开：进行中的会话立即停止并提示。 */
+    fun onHeadphoneLost() {
+        val session = mutableState.value as? StreamingUiState.Session ?: return
+        if (session.phase == Phase.ENDED) return
+        viewModelScope.launch {
+            stopSession()
+            updateSession {
+                it.copy(
+                    phase = Phase.ENDED,
+                    errorRes = R.string.streaming_headphone_lost,
+                    countdownSeconds = 0,
+                )
+            }
+        }
+    }
+
+    /** 切后台：停止会话，不自动恢复。 */
+    fun onScreenStopped() {
+        viewModelScope.launch {
+            stopSession()
+            updateSession { it.copy(phase = Phase.ENDED, countdownSeconds = 0) }
+        }
+    }
+
+    override fun onCleared() {
+        runBlocking {
+            stopSession()
+            pcmCache = null
+            pcmCachePath = null
+        }
+        super.onCleared()
+    }
+
+    // ---------- 内部 ----------
+
+    private suspend fun switchTo(target: Int) {
+        if (segments.isEmpty()) return
+        val index = target.coerceIn(0, segments.lastIndex)
+        currentIndex = index
+        stopSession()
+        if (segments.getOrNull(index) == null) return
+        mutableState.value = sessionState(
+            greenWords = emptySet(),
+            phase = Phase.ENDED,
+            errorRes = null,
+        )
+        startSession()
+    }
+
+    private fun checkReady(): Boolean {
+        if (!hasRecordPermission()) {
+            mutableState.value = StreamingUiState.NeedPermission
+            return false
+        }
+        if (!headphoneDetector.hasHeadphoneOutput()) {
+            mutableState.value = StreamingUiState.NeedHeadphone
+            return false
+        }
+        val modelState = modelManager.state.value
+        if (modelState != VoskModelState.Ready) {
+            mutableState.value = StreamingUiState.ModelNotReady(modelState)
+            return false
+        }
+        return true
+    }
+
+    private fun hasRecordPermission(): Boolean =
+        ContextCompat.checkSelfPermission(app, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+
+    private suspend fun runSession(segment: ShadowingSegment, token: Int) {
+        val pcm = withContext(Dispatchers.IO) { ensurePcm(segment) }
+        if (token != sessionToken) return
+        if (pcm == null) {
+            updateSession { it.copy(phase = Phase.ENDED, errorRes = R.string.playback_error_network) }
+            return
+        }
+        val range = StreamingSessionPlanner.sampleRange(segment.startMs, segment.endMs, pcm.size)
+        if (range.isEmpty()) {
+            updateSession { it.copy(phase = Phase.ENDED, errorRes = R.string.playback_error_failed) }
+            return
+        }
+        val slice = pcm.copyOfRange(range.first, range.last + 1)
+        val captureFrames = StreamingSessionPlanner.captureFrames(range)
+        val tokens = WordTokenizer.tokenize(segment.text)
+        val newMatcher = ReferenceMatcher(tokens)
+
+        val started = withContext(Dispatchers.IO) {
+            try {
+                val createdAsr = VoskStreamingAsr(VoskModelFiles.modelDir(app.filesDir), segment.text)
+                val createdEngine = StreamingCaptureEngine { frame, _ ->
+                    if (token != sessionToken) return@StreamingCaptureEngine
+                    val results = createdAsr.accept(frame, frame.size)
+                    applyAsrResults(newMatcher, results)
+                    frameCounter.incrementAndGet()
+                    if (frameCounter.get() >= captureFrames) {
+                        viewModelScope.launch { completeSession(token) }
+                    }
+                }
+                createdAsrRef = createdAsr
+                createdEngineRef = createdEngine
+                frameCounter.set(0)
+                createdEngine.start(slice, captureFrames, headphoneDetector.preferredRecordSource())
+                Log.i(
+                    TAG,
+                    "session start index=$currentIndex frames=$captureFrames source=${headphoneDetector.preferredRecordSource()}",
+                )
+                true
+            } catch (e: Exception) {
+                Log.w(TAG, "session start failed", e)
+                createdAsrRef?.close()
+                createdAsrRef = null
+                false
+            }
+        }
+        if (token != sessionToken) {
+            withContext(Dispatchers.IO) {
+                createdEngineRef?.stop()
+                createdAsrRef?.close()
+            }
+            createdEngineRef = null
+            createdAsrRef = null
+            return
+        }
+        if (!started) {
+            updateSession { it.copy(phase = Phase.ENDED, errorRes = R.string.shadowing_error_recorder) }
+            return
+        }
+        asr = createdAsrRef
+        engine = createdEngineRef
+        matcher = newMatcher
+        updateSession { it.copy(phase = Phase.PLAYING) }
+        val demoMs = slice.size * 1000L / StreamingSessionPlanner.SAMPLE_RATE
+        tailJob = viewModelScope.launch {
+            delay(demoMs)
+            if (token != sessionToken) return@launch
+            val current = mutableState.value as? StreamingUiState.Session ?: return@launch
+            if (current.phase == Phase.PLAYING) {
+                updateSession { it.copy(phase = Phase.TAIL) }
+            }
+        }
+    }
+
+    private var createdAsrRef: StreamingAsr? = null
+    private var createdEngineRef: StreamingCaptureEngine? = null
+    private val frameCounter = java.util.concurrent.atomic.AtomicInteger(0)
+
+    private fun completeSession(token: Int) {
+        if (token != sessionToken) return
+        val currentEngine = engine
+        engine = null
+        val currentAsr = asr
+        asr = null
+        val currentMatcher = matcher
+        matcher = null
+        currentEngine?.stop()
+        if (currentAsr != null && currentMatcher != null) {
+            val tailResults = currentAsr.finish()
+            applyAsrResults(currentMatcher, tailResults)
+            currentAsr.close()
+        }
+        if (token == sessionToken) {
+            updateSession { it.copy(phase = Phase.ENDED, countdownSeconds = 0) }
+        }
+    }
+
+    private fun applyAsrResults(target: ReferenceMatcher, results: List<AsrResult>) {
+        if (results.isEmpty()) return
+        val newlyGreen = ArrayList<Int>()
+        for (result in results) {
+            for (word in result.words) {
+                newlyGreen += target.onRecognized(word.word, word.confidence)
+            }
+        }
+        if (newlyGreen.isEmpty()) return
+        Log.i(TAG, "GREEN idx=${newlyGreen.joinToString(",")}")
+        val added = newlyGreen.toSet()
+        mutableState.update { state ->
+            when (state) {
+                is StreamingUiState.Session -> state.copy(greenWords = state.greenWords + added)
+                else -> state
+            }
+        }
+    }
+
+    private suspend fun stopSession() {
+        sessionToken++
+        countdownJob?.cancel()
+        countdownJob = null
+        tailJob?.cancel()
+        tailJob = null
+        val currentEngine = engine
+        engine = null
+        val currentAsr = asr
+        asr = null
+        matcher = null
+        createdAsrRef = null
+        createdEngineRef = null
+        withContext(Dispatchers.IO) {
+            currentEngine?.stop()
+            currentAsr?.close()
+        }
+    }
+
+    private suspend fun ensurePcm(segment: ShadowingSegment): ShortArray? {
+        val path = audioPathFor(segment) ?: return null
+        val cached = pcmCache
+        if (cached != null && pcmCachePath == path) return cached
+        val pcm = try {
+            AudioPcmDecoder.decodeFile(path)
+        } catch (e: Exception) {
+            Log.w(TAG, "decode failed path=$path", e)
+            return null
+        }
+        pcmCache = pcm
+        pcmCachePath = path
+        return pcm
+    }
+
+    private suspend fun audioPathFor(segment: ShadowingSegment): String? = when (val audio = segment.audio) {
+        is MediaSource.LocalFile -> audio.path
+        is MediaSource.Remote -> {
+            val target = CacheFiles.audioFile(app.filesDir, audio.url)
+            if (target.isFile && target.length() > 0L) {
+                target.path
+            } else if (binaryFetcher.download(audio.url, target)) {
+                target.path
+            } else {
+                null
+            }
+        }
+        is MediaSource.Asset -> null
+    }
+
+    private fun sessionState(
+        greenWords: Set<Int>,
+        phase: Phase,
+        errorRes: Int?,
+        countdownSeconds: Int = 0,
+    ): StreamingUiState.Session {
+        val segment = segments.getOrNull(currentIndex) ?: return StreamingUiState.Session(
+            index = currentIndex,
+            total = segments.size,
+            text = "",
+            greenWords = greenWords,
+            phase = phase,
+            errorRes = errorRes,
+            countdownSeconds = countdownSeconds,
+        )
+        return StreamingUiState.Session(
+            index = currentIndex,
+            total = segments.size,
+            text = segment.text,
+            greenWords = greenWords,
+            phase = phase,
+            errorRes = errorRes,
+            countdownSeconds = countdownSeconds,
+        )
+    }
+
+    private fun updateSession(transform: (StreamingUiState.Session) -> StreamingUiState.Session) {
+        mutableState.update { state ->
+            if (state is StreamingUiState.Session) transform(state) else state
+        }
+    }
+
+    class Factory(
+        private val application: Application,
+        private val itemId: String,
+    ) : ViewModelProvider.Factory {
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(StreamingShadowingViewModel::class.java)) {
+                @Suppress("UNCHECKED_CAST")
+                return StreamingShadowingViewModel(application, itemId) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
+    }
+
+    private companion object {
+        const val TAG = "StreamingShadow"
+        const val COUNTDOWN_SECONDS = 3
+    }
+}
