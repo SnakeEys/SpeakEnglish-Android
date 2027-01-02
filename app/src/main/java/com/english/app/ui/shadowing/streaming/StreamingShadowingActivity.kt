@@ -12,6 +12,7 @@ import android.view.WindowManager
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.widget.TextViewCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -154,6 +155,21 @@ class StreamingShadowingActivity : UpNavigableActivity() {
                 Phase.ENDED -> getString(R.string.streaming_phase_ended)
             }
         }
+        val countdown = session.autoNextSeconds > 0 || session.phase == Phase.COUNTDOWN
+        TextViewCompat.setTextAppearance(
+            streamingStatus,
+            if (countdown) {
+                R.style.TextAppearance_SpeakEnglish_StreamingCountdown
+            } else {
+                R.style.TextAppearance_SpeakEnglish_StreamingStatus
+            },
+        )
+        streamingStatus.setTextColor(
+            ContextCompat.getColor(
+                this,
+                if (countdown) R.color.brand_primary else R.color.control_icon_color,
+            ),
+        )
         if (session.errorRes != null) {
             streamingError.text = getString(session.errorRes)
             streamingError.visibility = android.view.View.VISIBLE

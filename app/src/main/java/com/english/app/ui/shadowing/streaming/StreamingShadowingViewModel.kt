@@ -31,6 +31,7 @@ import com.english.app.domain.shadowing.streaming.AsrResult
 import com.english.app.domain.shadowing.streaming.ReferenceMatcher
 import com.english.app.domain.shadowing.streaming.ShadowingCompletionDetector
 import com.english.app.domain.shadowing.streaming.StreamingAsr
+import com.english.app.domain.shadowing.streaming.StreamingCountdownPolicy
 import com.english.app.domain.shadowing.streaming.StreamingSessionPlanner
 import com.english.app.ui.shadowing.shadowingMessageRes
 import java.io.File
@@ -147,7 +148,7 @@ class StreamingShadowingViewModel(
 
     // ---------- 对外控制 ----------
 
-    fun startSession() {
+    fun startSession(showCountdown: Boolean = true) {
         val segment = segments.getOrNull(currentIndex) ?: return
         modelManager.refresh()
         if (!checkReady()) return
@@ -165,12 +166,14 @@ class StreamingShadowingViewModel(
                 withContext(Dispatchers.IO) { prepared.asr.close() }
                 return@launch
             }
-            for (seconds in COUNTDOWN_SECONDS downTo 1) {
-                updateSession { it.copy(phase = Phase.COUNTDOWN, countdownSeconds = seconds) }
-                delay(1000L)
-                if (token != sessionToken) {
-                    withContext(Dispatchers.IO) { prepared.asr.close() }
-                    return@launch
+            if (showCountdown) {
+                for (seconds in COUNTDOWN_SECONDS downTo 1) {
+                    updateSession { it.copy(phase = Phase.COUNTDOWN, countdownSeconds = seconds) }
+                    delay(1000L)
+                    if (token != sessionToken) {
+                        withContext(Dispatchers.IO) { prepared.asr.close() }
+                        return@launch
+                    }
                 }
             }
             runPrepared(prepared, token)
@@ -264,7 +267,7 @@ class StreamingShadowingViewModel(
 
     // ---------- 内部 ----------
 
-    private suspend fun switchTo(target: Int) {
+    private suspend fun switchTo(target: Int, showCountdown: Boolean = true) {
         if (segments.isEmpty()) return
         val index = target.coerceIn(0, segments.lastIndex)
         currentIndex = index
@@ -275,7 +278,7 @@ class StreamingShadowingViewModel(
             phase = Phase.ENDED,
             errorRes = null,
         )
-        startSession()
+        startSession(showCountdown)
     }
 
     private fun checkReady(): Boolean {
@@ -437,7 +440,11 @@ class StreamingShadowingViewModel(
             }
             if (token != sessionToken) return@launch
             autoNextJob = null
-            switchTo(currentIndex + 1)
+            Log.i(TAG, "auto next start index=${currentIndex + 1}")
+            switchTo(
+                currentIndex + 1,
+                showCountdown = StreamingCountdownPolicy.showsStartCountdown(isAutoNext = true),
+            )
         }
     }
 
@@ -572,7 +579,7 @@ class StreamingShadowingViewModel(
 
     private companion object {
         const val TAG = "StreamingShadow"
-        const val COUNTDOWN_SECONDS = 3
-        const val AUTO_NEXT_SECONDS = 3
+        const val COUNTDOWN_SECONDS = StreamingCountdownPolicy.START_SECONDS
+        const val AUTO_NEXT_SECONDS = StreamingCountdownPolicy.AUTO_NEXT_SECONDS
     }
 }
