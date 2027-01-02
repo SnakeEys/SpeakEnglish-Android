@@ -132,7 +132,7 @@ private sealed interface LoadOutcome {
     data class Error(val messageRes: Int) : LoadOutcome
 }
 
-private fun ShadowingLoadError.shadowingMessageRes(): Int = when (this) {
+internal fun ShadowingLoadError.shadowingMessageRes(): Int = when (this) {
     ShadowingLoadError.LRC_MISSING -> R.string.shadowing_error_lrc_missing
     ShadowingLoadError.LRC_UNAVAILABLE -> R.string.shadowing_error_lrc_unavailable
     ShadowingLoadError.ITEM_UNAVAILABLE -> R.string.shadowing_error_item_unavailable

@@ -23,8 +23,8 @@ android {
         applicationId = "com.english.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 21202
-        versionName = "2.12.2"
+        versionCode = 21300
+        versionName = "2.13.0"
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -83,6 +83,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.onnxruntime.android)
+    implementation(libs.vosk.android)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)

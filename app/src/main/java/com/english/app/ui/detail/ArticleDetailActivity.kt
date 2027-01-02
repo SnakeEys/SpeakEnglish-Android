@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
+import android.media.AudioManager
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.TypedValue
@@ -13,12 +14,14 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.CheckBox
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.ViewCompat
 import androidx.core.view.isNotEmpty
 import androidx.core.view.WindowInsetsCompat
@@ -30,11 +33,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.english.app.R
+import com.english.app.data.audio.HeadphoneDetector
+import com.english.app.data.settings.FollowEntryMode
 import com.english.app.domain.detail.PlaybackTimeFormatter
 import com.english.app.domain.model.LibraryItem
 import com.english.app.domain.model.ShadowingState
 import com.english.app.ui.common.StateView
 import com.english.app.ui.common.UpNavigableActivity
+import com.english.app.ui.shadowing.streaming.StreamingShadowingActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -43,6 +49,10 @@ import kotlinx.coroutines.launch
 class ArticleDetailActivity : UpNavigableActivity() {
 
     private val item: LibraryItem by lazy { requireNotNull(parseItem()) }
+
+    private val headphoneDetector: HeadphoneDetector by lazy {
+        HeadphoneDetector(getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+    }
 
     private val viewModel: ArticleDetailViewModel by lazy {
         ViewModelProvider(
@@ -124,9 +134,7 @@ class ArticleDetailActivity : UpNavigableActivity() {
         }
 
         controlPlay.setOnClickListener { viewModel.togglePlayback() }
-        controlFollow.setOnClickListener {
-            viewModel.followIntent()?.let { startActivity(it) }
-        }
+        controlFollow.setOnClickListener { openFollowEntry() }
 
         positionSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) = Unit
@@ -189,6 +197,56 @@ class ArticleDetailActivity : UpNavigableActivity() {
             return true
         }
         return super.onOptionsItemSelected(item)
+    }
+
+    private fun openFollowEntry() {
+        when (viewModel.followEntryMode) {
+            FollowEntryMode.INTENSIVE -> launchIntensiveFollow()
+            FollowEntryMode.STREAMING -> launchStreamingFollow(remember = false)
+            FollowEntryMode.ASK -> showFollowEntryDialog()
+        }
+    }
+
+    private fun showFollowEntryDialog() {
+        val content = layoutInflater.inflate(R.layout.dialog_follow_entry, null)
+        val remember = content.findViewById<CheckBox>(R.id.followEntryRemember)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.follow_entry_title)
+            .setSingleChoiceItems(R.array.follow_entry_options, 0, null)
+            .setView(content)
+            .setPositiveButton(R.string.follow_entry_confirm) { dialog, _ ->
+                val which = (dialog as? AlertDialog)?.listView?.checkedItemPosition ?: 0
+                if (which == 1) {
+                    launchStreamingFollow(remember = remember.isChecked)
+                } else {
+                    launchIntensiveFollow(remember = remember.isChecked)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun launchIntensiveFollow(remember: Boolean = false) {
+        val intent = viewModel.followIntent() ?: return
+        startActivity(intent)
+        if (remember) viewModel.rememberFollowEntryMode(FollowEntryMode.INTENSIVE)
+    }
+
+    private fun launchStreamingFollow(remember: Boolean) {
+        if (!headphoneDetector.hasHeadphoneOutput()) {
+            showNoHeadphoneDialog()
+            return
+        }
+        startActivity(StreamingShadowingActivity.newIntent(this, item.id))
+        if (remember) viewModel.rememberFollowEntryMode(FollowEntryMode.STREAMING)
+    }
+
+    private fun showNoHeadphoneDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.follow_entry_need_headphone_title)
+            .setMessage(R.string.follow_entry_need_headphone_message)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     private fun confirmCache() {

@@ -17,6 +17,7 @@ import com.english.app.domain.shadowing.ShadowingScoredSegment
 import com.english.app.ui.common.ConfettiView
 import com.english.app.ui.common.UpNavigableActivity
 import com.english.app.ui.home.HomeActivity
+import com.english.app.ui.shadowing.streaming.StreamingShadowingActivity
 import com.google.android.material.button.MaterialButton
 import kotlin.math.roundToInt
 
@@ -38,6 +39,7 @@ class ShadowingResultActivity : UpNavigableActivity() {
     private var animationStarted = false
     private var navigating = false
     private var completionTitleRes = 0
+    private var streamingMode = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,6 +51,7 @@ class ShadowingResultActivity : UpNavigableActivity() {
         }
         source = parsedSource
         result = parsedResult
+        streamingMode = intent.getBooleanExtra(EXTRA_STREAMING, false)
         setContentView(R.layout.activity_shadowing_result)
         completionTitleRes = savedInstanceState?.getInt(KEY_COMPLETION_TITLE, 0)?.takeIf { it != 0 }
             ?: ShadowingCompletionMessages.pick()
@@ -88,6 +91,11 @@ class ShadowingResultActivity : UpNavigableActivity() {
             insets
         }
         render(result)
+        if (streamingMode) {
+            scoreBlock.isVisible = false
+            noScoreText.isVisible = false
+            bestWorstBlock.isVisible = false
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -140,6 +148,16 @@ class ShadowingResultActivity : UpNavigableActivity() {
     private fun retry() {
         if (navigating) return
         navigating = true
+        if (streamingMode) {
+            val remote = source as? ShadowingSource.RemoteItem
+            if (remote == null) {
+                navigating = false
+                return
+            }
+            startActivity(StreamingShadowingActivity.newIntent(this, remote.itemId))
+            finish()
+            return
+        }
         val intent = when (val current = source) {
             is ShadowingSource.AssetLesson -> ShadowingActivity.newIntent(this, current.lessonId)
             is ShadowingSource.RemoteItem ->
@@ -207,6 +225,7 @@ class ShadowingResultActivity : UpNavigableActivity() {
         private const val RESULT_ANIMATION_MS = 2_000L
         private const val KEY_ANIMATION_STARTED = "animation_started"
         private const val KEY_COMPLETION_TITLE = "completion_title"
+        private const val EXTRA_STREAMING = "extra_streaming"
         private const val EXTRA_SOURCE_KIND = "extra_source_kind"
         private const val EXTRA_SOURCE_ID = "extra_source_id"
         private const val EXTRA_TOTAL_SEGMENTS = "extra_total_segments"
@@ -220,6 +239,16 @@ class ShadowingResultActivity : UpNavigableActivity() {
         private const val EXTRA_LOWEST_SCORE = "extra_lowest_score"
         private const val SOURCE_KIND_ASSET = "asset"
         private const val SOURCE_KIND_REMOTE = "remote"
+
+        fun newStreamingIntent(
+            context: Context,
+            itemId: String,
+            totalSegments: Int,
+        ): Intent = Intent(context, ShadowingResultActivity::class.java)
+            .putExtra(EXTRA_STREAMING, true)
+            .putExtra(EXTRA_SOURCE_KIND, SOURCE_KIND_REMOTE)
+            .putExtra(EXTRA_SOURCE_ID, itemId)
+            .putExtra(EXTRA_TOTAL_SEGMENTS, totalSegments)
 
         fun newIntent(
             context: Context,

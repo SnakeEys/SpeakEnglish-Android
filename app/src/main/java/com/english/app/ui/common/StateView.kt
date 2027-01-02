@@ -51,12 +51,16 @@ class StateView @JvmOverloads constructor(
     }
 
     fun showError(message: CharSequence, onRetry: () -> Unit) {
+        showError(message, context.getString(R.string.state_retry), onRetry)
+    }
+
+    fun showError(message: CharSequence, actionLabel: CharSequence, onAction: () -> Unit) {
         visibility = View.VISIBLE
         progress.visibility = View.GONE
         messageView.text = message
-        actionButton.setText(R.string.state_retry)
+        actionButton.text = actionLabel
         actionButton.visibility = View.VISIBLE
-        actionButton.setOnClickListener { onRetry() }
+        actionButton.setOnClickListener { onAction() }
     }
 
     fun hide() {

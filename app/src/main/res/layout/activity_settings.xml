@@ -53,6 +53,34 @@
             android:text="@string/settings_auto_record_description"
             android:textAppearance="?attr/textAppearanceBody2" />
 
+        <LinearLayout
+            android:id="@+id/settingsFollowEntryRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:orientation="horizontal"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp">
+
+            <TextView
+                android:id="@+id/settingsFollowEntryLabel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_follow_entry_title"
+                android:textAppearance="?attr/textAppearanceSubtitle1" />
+
+            <TextView
+                android:id="@+id/settingsFollowEntryValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="?attr/textAppearanceBody1"
+                android:textColor="?attr/colorPrimary" />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/settingsModelTitle"
             android:layout_width="match_parent"
