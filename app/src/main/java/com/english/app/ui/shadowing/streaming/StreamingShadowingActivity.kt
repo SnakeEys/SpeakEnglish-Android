@@ -14,6 +14,7 @@ import android.text.style.ForegroundColorSpan
 import android.util.AndroidRuntimeException
 import android.view.WindowManager
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -168,7 +169,14 @@ class StreamingShadowingActivity : UpNavigableActivity() {
                 }
             }
             is StreamingUiState.ModelNotReady -> {
-                stateView.showError(modelMessage(state.model)) { viewModel.downloadModel() }
+                val model = state.model
+                stateView.showError(modelMessage(model)) {
+                    // 与精听跟读模型准备失败重试一致：先提示「模型准备失败，正在重试」，再重新触发准备。
+                    if (model is VoskModelState.Failed) {
+                        Toast.makeText(this, R.string.pron_model_failed, Toast.LENGTH_SHORT).show()
+                    }
+                    viewModel.downloadModel()
+                }
             }
             is StreamingUiState.Session -> {
                 stateView.hide()

@@ -214,28 +214,37 @@ class StreamingShadowingViewModel(
         }
     }
 
+    /** 模型下载/安装入口：失败后可重复调用，由 manager 单飞防并发（与精听跟读模型准备重试一致）。 */
     fun downloadModel() {
-        if (modelJob?.isActive == true) return
         modelManager.refresh()
-        modelManager.download()
-        modelJob = viewModelScope.launch {
-            modelManager.state.collect { state ->
-                if (mutableState.value is StreamingUiState.ModelNotReady) {
-                    mutableState.value = StreamingUiState.ModelNotReady(state)
-                }
-                if (state == VoskModelState.Ready) {
-                    if (segments.isNotEmpty() && mutableState.value is StreamingUiState.ModelNotReady) {
-                        mutableState.value = sessionState(
-                            greenWords = emptySet(),
-                            phase = Phase.ENDED,
-                            errorRes = null,
-                        )
-                        startSession()
+        if (modelManager.state.value == VoskModelState.Ready) {
+            onModelReady()
+            return
+        }
+        if (modelJob?.isActive != true) {
+            modelJob = viewModelScope.launch {
+                modelManager.state.collect { state ->
+                    if (mutableState.value is StreamingUiState.ModelNotReady) {
+                        mutableState.value = StreamingUiState.ModelNotReady(state)
                     }
-                    modelJob?.cancel()
+                    if (state == VoskModelState.Ready) {
+                        onModelReady()
+                        modelJob?.cancel()
+                    }
                 }
             }
         }
+        modelManager.download()
+    }
+
+    private fun onModelReady() {
+        if (segments.isEmpty() || mutableState.value !is StreamingUiState.ModelNotReady) return
+        mutableState.value = sessionState(
+            greenWords = emptySet(),
+            phase = Phase.ENDED,
+            errorRes = null,
+        )
+        startSession()
     }
 
     /** 耳机断开：进行中的会话立即停止并提示。 */
