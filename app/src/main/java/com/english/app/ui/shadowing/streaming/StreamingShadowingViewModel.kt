@@ -53,6 +53,7 @@ sealed interface StreamingUiState {
     data class LoadError(val messageRes: Int) : StreamingUiState
     data object NeedHeadphone : StreamingUiState
     data object NeedPermission : StreamingUiState
+    data object PieceCompleted : StreamingUiState
     data class ModelNotReady(val model: VoskModelState) : StreamingUiState
     data class Session(
         val index: Int,
@@ -84,6 +85,8 @@ class StreamingShadowingViewModel(
 
     private val mutableState = MutableStateFlow<StreamingUiState>(StreamingUiState.Loading)
     val state: StateFlow<StreamingUiState> = mutableState.asStateFlow()
+
+    val totalSegments: Int get() = segments.size
 
     private var loadJob: Job? = null
     private var modelJob: Job? = null
@@ -182,8 +185,12 @@ class StreamingShadowingViewModel(
 
     fun endSession() {
         viewModelScope.launch {
-            stopSession()
-            updateSession { it.copy(phase = Phase.ENDED, countdownSeconds = 0, autoNextSeconds = 0) }
+            if (isLastSegment()) {
+                completePiece()
+            } else {
+                stopSession()
+                updateSession { it.copy(phase = Phase.ENDED, countdownSeconds = 0, autoNextSeconds = 0) }
+            }
         }
     }
 
@@ -414,7 +421,11 @@ class StreamingShadowingViewModel(
         if (autoNextJob?.isActive == true) return
         finishCapture()
         if (token == sessionToken && autoNextJob?.isActive != true) {
-            updateSession { it.copy(phase = Phase.ENDED, countdownSeconds = 0, autoNextSeconds = 0) }
+            if (isLastSegment()) {
+                viewModelScope.launch { completePiece() }
+            } else {
+                updateSession { it.copy(phase = Phase.ENDED, countdownSeconds = 0, autoNextSeconds = 0) }
+            }
         }
     }
 
@@ -425,7 +436,7 @@ class StreamingShadowingViewModel(
         finishCapture()
         if (token != sessionToken) return
         if (currentIndex >= segments.lastIndex) {
-            updateSession { it.copy(phase = Phase.ENDED, countdownSeconds = 0, autoNextSeconds = 0) }
+            viewModelScope.launch { completePiece() }
             return
         }
         autoNextJob?.cancel()
@@ -446,6 +457,17 @@ class StreamingShadowingViewModel(
                 showCountdown = StreamingCountdownPolicy.showsStartCountdown(isAutoNext = true),
             )
         }
+    }
+
+    private fun isLastSegment(): Boolean =
+        segments.isNotEmpty() && currentIndex >= segments.lastIndex
+
+    /** 全篇完成：仅在最后一段 VAD 完成 / 尾部窗口到期 / 手动结束时调用，只进入一次终态。 */
+    private suspend fun completePiece() {
+        if (mutableState.value is StreamingUiState.PieceCompleted) return
+        stopSession()
+        mutableState.value = StreamingUiState.PieceCompleted
+        Log.i(TAG, "piece completed")
     }
 
     /** 停止采集引擎并把识别器尾部结果并入着色。 */
