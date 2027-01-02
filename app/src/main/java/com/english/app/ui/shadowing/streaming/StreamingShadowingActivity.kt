@@ -1,18 +1,22 @@
 package com.english.app.ui.shadowing.streaming
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.Bundle
+import android.provider.Settings
 import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
+import android.util.AndroidRuntimeException
 import android.view.WindowManager
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.core.widget.TextViewCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -58,10 +62,15 @@ class StreamingShadowingActivity : UpNavigableActivity() {
     private var renderedText: String = ""
     private var pieceCompletedLaunched = false
     private var autoPermissionRequested = false
+    private var permissionRequestAttempted = false
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { granted -> viewModel.onPermissionResult(granted) }
+    ) { granted ->
+        viewModel.onPermissionResult(granted)
+        // 拒绝后 VM 状态仍为同一个 NeedPermission 实例，StateFlow 不会重发；手动重渲染以切换重试/前往设置。
+        if (!granted) render(viewModel.state.value)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,6 +78,8 @@ class StreamingShadowingActivity : UpNavigableActivity() {
         AudioPlayerProvider.get(this).pause()
         pieceCompletedLaunched = savedInstanceState?.getBoolean(KEY_PIECE_LAUNCHED) == true
         autoPermissionRequested = savedInstanceState?.getBoolean(KEY_AUTO_PERMISSION) == true
+        permissionRequestAttempted =
+            savedInstanceState?.getBoolean(KEY_PERMISSION_REQUESTED) == true
         setContentView(R.layout.activity_streaming_shadowing)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         supportActionBar?.title = getString(R.string.streaming_title)
@@ -115,6 +126,7 @@ class StreamingShadowingActivity : UpNavigableActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(KEY_PIECE_LAUNCHED, pieceCompletedLaunched)
         outState.putBoolean(KEY_AUTO_PERMISSION, autoPermissionRequested)
+        outState.putBoolean(KEY_PERMISSION_REQUESTED, permissionRequestAttempted)
         super.onSaveInstanceState(outState)
     }
 
@@ -137,13 +149,22 @@ class StreamingShadowingActivity : UpNavigableActivity() {
                 stateView.showError(getString(R.string.streaming_need_headphone)) { viewModel.startSession() }
             }
             is StreamingUiState.NeedPermission -> {
-                stateView.showError(getString(R.string.shadowing_error_permission)) {
-                    autoPermissionRequested = true
-                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                }
-                if (!autoPermissionRequested) {
-                    autoPermissionRequested = true
-                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                val message = getString(R.string.shadowing_error_permission)
+                if (isPermissionPermanentlyDenied()) {
+                    stateView.showError(message, getString(R.string.shadowing_open_settings)) {
+                        openAppSettings()
+                    }
+                } else {
+                    stateView.showError(message) {
+                        autoPermissionRequested = true
+                        permissionRequestAttempted = true
+                        permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    }
+                    if (!autoPermissionRequested) {
+                        autoPermissionRequested = true
+                        permissionRequestAttempted = true
+                        permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    }
                 }
             }
             is StreamingUiState.ModelNotReady -> {
@@ -160,6 +181,35 @@ class StreamingShadowingActivity : UpNavigableActivity() {
                     ShadowingResultActivity.newStreamingIntent(this, itemId, viewModel.totalSegments),
                 )
                 finish()
+            }
+        }
+    }
+
+    /** 已申请过且系统不再展示权限框（USER_FIXED/永久拒绝）：重试无效，需要去系统设置开启。 */
+    private fun isPermissionPermanentlyDenied(): Boolean =
+        permissionRequestAttempted &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED &&
+            !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)
+
+    /** 设置页不可用时逐个回退，避免厂商精简设置导致崩溃（与精听跟读一致）。 */
+    private fun openAppSettings() {
+        val candidates = listOf(
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                "package:$packageName".toUri(),
+            ),
+            Intent(Settings.ACTION_SETTINGS),
+        )
+        for (intent in candidates) {
+            if (intent.resolveActivity(packageManager) == null) continue
+            try {
+                startActivity(intent)
+                return
+            } catch (e: ActivityNotFoundException) {
+                // 尝试下一个候选。
+            } catch (e: AndroidRuntimeException) {
+                // 厂商壳层拒绝启动该设置页；尝试下一个候选。
             }
         }
     }
@@ -236,6 +286,7 @@ class StreamingShadowingActivity : UpNavigableActivity() {
         private const val EXTRA_ITEM_ID = "extra_streaming_item_id"
         private const val KEY_PIECE_LAUNCHED = "piece_completed_launched"
         private const val KEY_AUTO_PERMISSION = "auto_permission_requested"
+        private const val KEY_PERMISSION_REQUESTED = "permission_request_attempted"
 
         fun newIntent(context: Context, itemId: String): Intent =
             Intent(context, StreamingShadowingActivity::class.java).putExtra(EXTRA_ITEM_ID, itemId)
