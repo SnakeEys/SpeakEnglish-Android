@@ -3,6 +3,7 @@ package com.english.app.ui.shadowing.streaming
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.Bundle
 import android.text.Spannable
@@ -56,6 +57,7 @@ class StreamingShadowingActivity : UpNavigableActivity() {
     private var renderedGreen: Set<Int> = emptySet()
     private var renderedText: String = ""
     private var pieceCompletedLaunched = false
+    private var autoPermissionRequested = false
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -66,6 +68,7 @@ class StreamingShadowingActivity : UpNavigableActivity() {
         // 从详情页进入：暂停详情页共享播放器，避免与影子跟读会话同时占用音频。
         AudioPlayerProvider.get(this).pause()
         pieceCompletedLaunched = savedInstanceState?.getBoolean(KEY_PIECE_LAUNCHED) == true
+        autoPermissionRequested = savedInstanceState?.getBoolean(KEY_AUTO_PERMISSION) == true
         setContentView(R.layout.activity_streaming_shadowing)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         supportActionBar?.title = getString(R.string.streaming_title)
@@ -99,8 +102,19 @@ class StreamingShadowingActivity : UpNavigableActivity() {
         unregisterHeadphone = headphoneDetector.registerHeadphoneLoss { viewModel.onHeadphoneLost() }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (viewModel.state.value is StreamingUiState.NeedPermission &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            viewModel.onPermissionResult(true)
+        }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(KEY_PIECE_LAUNCHED, pieceCompletedLaunched)
+        outState.putBoolean(KEY_AUTO_PERMISSION, autoPermissionRequested)
         super.onSaveInstanceState(outState)
     }
 
@@ -124,6 +138,11 @@ class StreamingShadowingActivity : UpNavigableActivity() {
             }
             is StreamingUiState.NeedPermission -> {
                 stateView.showError(getString(R.string.shadowing_error_permission)) {
+                    autoPermissionRequested = true
+                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
+                if (!autoPermissionRequested) {
+                    autoPermissionRequested = true
                     permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                 }
             }
@@ -216,6 +235,7 @@ class StreamingShadowingActivity : UpNavigableActivity() {
     companion object {
         private const val EXTRA_ITEM_ID = "extra_streaming_item_id"
         private const val KEY_PIECE_LAUNCHED = "piece_completed_launched"
+        private const val KEY_AUTO_PERMISSION = "auto_permission_requested"
 
         fun newIntent(context: Context, itemId: String): Intent =
             Intent(context, StreamingShadowingActivity::class.java).putExtra(EXTRA_ITEM_ID, itemId)
