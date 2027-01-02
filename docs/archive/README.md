@@ -122,7 +122,7 @@
 | 2.7.0 | [versions/2.7.x/2.7.0-data-backup-import-export.md](versions/2.7.x/2.7.0-data-backup-import-export.md) | 设置页导入/导出入口与弹窗内进度；单文件 JSON 协议（`schema_version=1`、规范化 SHA-256、四分区、事件无代理主键）；合并（幂等）与覆盖（二次确认，切到覆盖自动勾选流水）两档；四道预检各有独立文案；`data/backup/` 四个类与 28 例单测；真机 SM-G9500/API 28 验收 A-1…A-12 |
 | 2.7.1 | [versions/2.7.x/2.7.1-scoring-failure-fix.md](versions/2.7.x/2.7.1-scoring-failure-fix.md) | 评分链路修复（补丁）：`EspeakOutput` 空白切分与纯标点过滤、JNI 循环取音素、逐词容错与五类失败原因、`TextNormalizer`（年份/日期/邮箱/缩写）与 token→span、功能词弱读、选段预检查与启动自检；JVM 364 例与设备 G2P 5 例全绿 |
 
-当前进行中计划：无（`docs/plan/` 已空；2.7.1–2.12.0 批次拆分总表已归档为 [versions/version-split.md](versions/version-split.md)）。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x、2.2.x、2.3.x、2.4.x、2.5.x、2.6.x、2.7.x、2.8.x、2.9.x、2.10.x、2.11.x、2.12.x），roadmap 等长期文档不归档（见上表）。
+当前进行中计划：无（`docs/plan/` 已空；2.7.1–2.12.0 批次拆分总表已归档为 [versions/version-split.md](versions/version-split.md)；2.13.0 已归档至 `versions/2.13.x/`）。M0–M6 的计划归档到 `plan/`、验收证据归档到 `versions/<version>/`；1.2.x 起计划文档归档到 `versions/<version>/`（1.2.x、1.3.x、2.0.x、2.1.x、2.2.x、2.3.x、2.4.x、2.5.x、2.6.x、2.7.x、2.8.x、2.9.x、2.10.x、2.11.x、2.12.x、2.13.x），roadmap 等长期文档不归档（见上表）。
 
 ## 2.8.x 定版快照
 
@@ -165,6 +165,14 @@
 | 2.12.0 | [versions/2.12.x/2.12.0-completion-fallback.md](versions/2.12.x/2.12.0-completion-fallback.md) | `CompletionMode.SCORE_FAILED` 与 `SCORE > RECORD > SCORE_FAILED` 优先级；会话完成状态改 mode 映射且只升级不降级；`TOO_SHORT` 不标记、其余不可评原因记失败；选段列表三态；完成提示排除失败段；备份合并按优先级 |
 | 2.12.1 | [versions/2.12.x/2.12.1-acceptance-polish.md](versions/2.12.x/2.12.1-acceptance-polish.md) | 验收问题补丁：跟读/详情页常亮、回放结束不关闭单词弹窗、无本地模型不提示版本、我的页三卡顺序、跟读历史改最近 7 天 7 格；A-5 按要求忽略，A-12 部分覆盖 |
 | 2.12.2 | [versions/2.12.x/2.12.2-pronunciation-lifecycle-fixes.md](versions/2.12.x/2.12.2-pronunciation-lifecycle-fixes.md) | 评分生命周期与单词发音补丁：旋转不中断评分、真正离开取消评分并复位、`a` 强读/弱读分开展示、`answer` 英音覆盖、TTS 按 country voice 区分；A-1 通过（手动验证），A-3 部分覆盖 |
+
+## 2.13.x 定版快照
+
+2.13.0 为小版本（耳机流式影子跟读）。结论、准出证据与审计结论写在计划内；计划源文件已从 `docs/plan/` 移入本目录（唯一副本）。
+
+| 版本 | 归档文档 | 内容 |
+|---|---|---|
+| 2.13.0 | [versions/2.13.x/2.13.0-headphone-streaming-shadowing.md](versions/2.13.x/2.13.0-headphone-streaming-shadowing.md) | 统一跟读入口与设置项、耳机路径双音轨与 Vosk 流式识别逐词着色、VAD 自动续段（结束倒计时 5 秒、自动续段无开始倒计时）、共用完成界面、首次进入权限自动申请与永久拒绝「前往设置」、模型按构建变体来源（debug 内置 / release 远端）与失败可重复重试；T1–T13 + 验收反馈修订；A-1–A-23（A-8 release 远端下载、A-12 真机静默未覆盖）；JVM 438 例与仪器 46 例全绿 |
 
 ## 历史章节归档
 
@@ -214,3 +222,4 @@
 | 2026-12-05 | 归档批次拆分总表 | `docs/plan/version-split.md` 移入 `versions/version-split.md`（唯一副本），本批 2.7.1–2.12.0 的拆分索引与依赖关系随归档保留 |
 | 2026-12-06 | 归档 2.12.1 | 2.12.1 完成并审计后 2.12.x 表新增一行：计划自 `docs/plan/` 移入 `versions/2.12.x/`（唯一副本）并追加实现与审计结论；A-5 按负责人要求忽略，A-12 部分覆盖 |
 | 2026-12-07 | 归档 2.12.2 | 2.12.2 完成并审计后 2.12.x 表新增一行：计划自 `docs/plan/` 移入 `versions/2.12.x/`（唯一副本）并追加实现证据与审计结论；A-1 负责人手动验证通过，A-3 部分覆盖（换段取消已验证；返回/完成路径未单独复现） |
+| 2027-01-02 | 归档 2.13.0 | 2.13.0 验收通过并审计后新增 2.13.x 分组：计划自 `docs/plan/` 移入 `versions/2.13.x/`（唯一副本）并追加实现与审计结论；「当前进行中计划」保持「当前无进行中计划」 |
